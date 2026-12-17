@@ -779,3 +779,138 @@
     console.warn('[Pause] popup read failed', err);
   });
 })();
+
+(function () {
+  const STORE_KEY = 'pause_log_v1';
+  const COACH_KEY = 'pause_coach_v1';
+  const COACH_MAX_ENTRIES = 30;
+  const COACH_PROMPT =
+    'You are a concise thinking coach. You read a user\'s log of AI prompts, ' +
+    'their first thoughts, confidence before/after, whether their view changed, ' +
+    'and any notes. Return 3–5 short bullets: one pattern you notice, one ' +
+    'suggestion for the next experiment, and one encouraging line. Do not ' +
+    'flatter. Do not repeat the log. Address the user as "you". Max 120 words.';
+
+  function coachEsc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function readCoach() {
+    return chrome.storage.local.get(COACH_KEY).then(function (d) {
+      return d[COACH_KEY] || { endpoint: '', key: '' };
+    });
+  }
+
+  function writeCoach(patch) {
+    return readCoach().then(function (c) {
+      var next = { endpoint: c.endpoint || '', key: c.key || '' };
+      if ('endpoint' in patch) next.endpoint = patch.endpoint;
+      if ('key' in patch) next.key = patch.key;
+      return chrome.storage.local.set({ [COACH_KEY]: next });
+    });
+  }
+
+  function setCoachStatus(text) {
+    var el = document.getElementById('pp-coach-status');
+    if (el) el.textContent = text || '';
+  }
+
+  function setCoachAnswer(html) {
+    var el = document.getElementById('pp-coach-answer');
+    if (el) el.innerHTML = html || '';
+  }
+
+  function buildCoachMessages(log) {
+    var recent = log.slice(-COACH_MAX_ENTRIES);
+    var lines = recent.map(function (e) {
+      var parts = [];
+      parts.push('prompt: ' + (e.prompt || '').slice(0, 200));
+      parts.push('thought: ' + (e.thought || ''));
+      if (e.mode) parts.push('mode: ' + e.mode);
+      if (typeof e.confBefore === 'number') parts.push('confBefore: ' + e.confBefore);
+      if (typeof e.confAfter === 'number') parts.push('confAfter: ' + e.confAfter);
+      if (e.changed === true) parts.push('view: changed');
+      if (e.changed === false) parts.push('view: same');
+      if (e.note) parts.push('note: ' + e.note);
+      return '- ' + parts.join(' | ');
+    }).join('\n');
+    return [
+      { role: 'system', content: COACH_PROMPT },
+      { role: 'user', content: 'Here is my log (oldest to newest):\n' + lines }
+    ];
+  }
+
+  async function runCoach() {
+    var cfg = await readCoach();
+    if (!cfg.endpoint) {
+      setCoachStatus('set an endpoint first');
+      return;
+    }
+    var data = await chrome.storage.local.get(STORE_KEY);
+    var log = data[STORE_KEY] || [];
+    if (log.length < 3) {
+      setCoachStatus('need at least 3 entries');
+      return;
+    }
+    setCoachStatus('asking…');
+    setCoachAnswer('');
+    try {
+      var res = await fetch(cfg.endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': cfg.key ? 'Bearer ' + cfg.key : ''
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: buildCoachMessages(log),
+          temperature: 0.4,
+          max_tokens: 300
+        })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var json = await res.json();
+      var text = (json.choices && json.choices[0] && json.choices[0].message &&
+                  json.choices[0].message.content) || '(empty response)';
+      setCoachAnswer('<div>' + coachEsc(text).replace(/\n/g, '<br>') + '</div>');
+      setCoachStatus('done');
+    } catch (err) {
+      setCoachStatus('error');
+      setCoachAnswer('<div>' + coachEsc('Could not reach endpoint: ' + err.message) + '</div>');
+    }
+  }
+
+  function initCoach() {
+    var ep = document.getElementById('pp-coach-endpoint');
+    var ky = document.getElementById('pp-coach-key');
+    if (!ep || !ky) return;
+    readCoach().then(function (c) {
+      ep.value = c.endpoint || '';
+      ky.value = c.key || '';
+      if (c.endpoint) setCoachStatus('ready');
+    });
+    document.getElementById('pp-coach-save').addEventListener('click', function () {
+      writeCoach({ endpoint: ep.value.trim(), key: ky.value.trim() }).then(function () {
+        setCoachStatus('saved');
+      });
+    });
+    document.getElementById('pp-coach-clear').addEventListener('click', function () {
+      writeCoach({ key: '' }).then(function () {
+        ky.value = '';
+        setCoachStatus('key forgotten');
+      });
+    });
+    document.getElementById('pp-coach-run').addEventListener('click', function () {
+      runCoach();
+    });
+  }
+
+  // call initCoach when DOM is ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initCoach);
+  } else {
+    initCoach();
+  }
+})();
