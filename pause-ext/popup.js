@@ -1,6 +1,7 @@
 (function () {
   const STORE_KEY = 'pause_log_v1';
   const PROMPT_MAX = 140;
+  const EMPTY_HTML = 'No entries yet.<br>Send a prompt with a thought to see it here.';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -58,17 +59,81 @@
     ].join('');
   }
 
+  function setButtonsEnabled(enabled) {
+    var clear = document.getElementById('pp-clear');
+    var exp = document.getElementById('pp-export');
+    if (clear) clear.disabled = !enabled;
+    if (exp) exp.disabled = !enabled;
+  }
+
   function render(log) {
     var list = document.getElementById('pp-list');
     var count = document.getElementById('pp-count');
     if (!log || !log.length) {
       count.textContent = '';
+      list.innerHTML = '<div class="pp-empty">' + EMPTY_HTML + '</div>';
+      setButtonsEnabled(false);
       return;
     }
     var reversed = log.slice().reverse();
     count.textContent = reversed.length + (reversed.length === 1 ? ' entry' : ' entries');
     list.innerHTML = reversed.map(renderEntry).join('');
+    setButtonsEnabled(true);
   }
+
+  function readLog() {
+    return chrome.storage.local.get(STORE_KEY).then(function (data) {
+      return data[STORE_KEY] || [];
+    });
+  }
+
+  function buildFilename() {
+    var d = new Date();
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    return 'pause-log-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+  }
+
+  function handleExport() {
+    readLog().then(function (log) {
+      if (!log.length) return;
+      var payload = {
+        exportedAt: new Date().toISOString(),
+        version: 1,
+        count: log.length,
+        entries: log
+      };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = buildFilename();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      console.log('[Pause] exported ' + log.length + ' entries');
+    }).catch(function (err) {
+      console.warn('[Pause] export failed', err);
+    });
+  }
+
+  function handleClear() {
+    readLog().then(function (log) {
+      if (!log.length) return;
+      var n = log.length;
+      var msg = 'Clear all ' + n + (n === 1 ? ' entry' : ' entries') + '?\n\nThis cannot be undone.';
+      if (!window.confirm(msg)) return;
+      return chrome.storage.local.remove(STORE_KEY).then(function () {
+        console.log('[Pause] cleared ' + n + ' entries');
+        render([]);
+      });
+    }).catch(function (err) {
+      console.warn('[Pause] clear failed', err);
+    });
+  }
+
+  document.getElementById('pp-export').addEventListener('click', handleExport);
+  document.getElementById('pp-clear').addEventListener('click', handleClear);
 
   chrome.storage.local.get(STORE_KEY).then(function (data) {
     render(data[STORE_KEY] || []);

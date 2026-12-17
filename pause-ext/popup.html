@@ -61,6 +61,7 @@
     border: 1px solid #2a2d35;
     font-size: 12px;
     color: #c9ccd2;
+    word-break: break-word;
   }
   .pp-after b { color: #8a8f98; font-weight: 600; }
   .pp-flag {
@@ -74,6 +75,29 @@
   .pp-flag.changed { background: #2a3a5c; color: #9ec1ff; }
   .pp-flag.same { background: #2a3a2c; color: #a8e0b3; }
   .pp-flag.unreviewed { background: #3a2a2a; color: #e0b3a8; }
+  footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #2a2d35;
+  }
+  footer button {
+    background: #2a2d35;
+    color: #e8e8ea;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+  }
+  footer button:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+  footer button.danger { color: #e0b3a8; }
 </style>
 </head>
 <body>
@@ -82,6 +106,10 @@
     <span class="pp-count" id="pp-count"></span>
   </header>
   <div id="pp-list"><div class="pp-empty">No entries yet.<br>Send a prompt with a thought to see it here.</div></div>
+  <footer>
+    <button type="button" id="pp-export">Export</button>
+    <button type="button" id="pp-clear" class="danger">Clear</button>
+  </footer>
   <script src="popup.js"></script>
 </body>
 </html>
