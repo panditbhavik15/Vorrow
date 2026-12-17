@@ -29,6 +29,14 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 
 ## Screenshots
 
+**Before — send a prompt straight away**
+
+![Before using Pause](docs/screenshots/before.png)
+
+**After — Pause adds your first thought and asks if your view changed**
+
+![After using Pause](docs/screenshots/after.png)
+
 **Popup — your saved thought log**
 
 ![Pause popup](docs/screenshots/popup.png)
