@@ -41,9 +41,17 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 
 ![Pause popup](docs/screenshots/popup.png)
 
-**Pause panel — first thought before you send**
+**Pause panel on ChatGPT — first thought before you send**
 
-![Pause panel on a chat page](docs/screenshots/panel.png)
+![Pause panel on ChatGPT](docs/screenshots/panel.png)
+
+**Pause panel on Claude — first thought before you send**
+
+![Pause panel on Claude](docs/screenshots/claude.png)
+
+**Pause panel on Gemini — first thought before you send**
+
+![Pause panel on Gemini](docs/screenshots/gemini.png)
 
 **Focus mode — answer covered until you are ready**
 
