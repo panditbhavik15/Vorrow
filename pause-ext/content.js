@@ -1,11 +1,14 @@
 (function () {
   const PANEL_ID = 'pause-panel';
+  const AFTER_ID = 'pause-after';
   const STORE_KEY = 'pause_log_v1';
   const MAX_LOG = 500;
+  const AFTER_DELAY_MS = 15000;
   let panel = null;
   let thoughtEl = null;
   let activeEditor = null;
   let bypass = false;
+  let afterTimer = null;
 
   const EDITOR_SELECTORS = [
     'div#prompt-textarea[contenteditable="true"]',
@@ -52,6 +55,19 @@
     }
   }
 
+  async function updateLast(patch) {
+    try {
+      var data = await chrome.storage.local.get(STORE_KEY);
+      var log = data[STORE_KEY] || [];
+      if (!log.length) return;
+      Object.assign(log[log.length - 1], patch);
+      await chrome.storage.local.set({ [STORE_KEY]: log });
+      console.log('[Pause] entry updated');
+    } catch (err) {
+      console.warn('[Pause] update failed', err);
+    }
+  }
+
   function buildPanel() {
     if (panel && document.body.contains(panel)) return;
     panel = document.createElement('div');
@@ -80,6 +96,41 @@
 
   function hidePanel() {
     if (panel) panel.classList.add('hidden');
+  }
+
+  function removeAfterCheck() {
+    var el = document.getElementById(AFTER_ID);
+    if (el) el.remove();
+  }
+
+  function scheduleAfterCheck() {
+    if (afterTimer) { clearTimeout(afterTimer); afterTimer = null; }
+    removeAfterCheck();
+    afterTimer = setTimeout(function () {
+      afterTimer = null;
+      showAfterCheck();
+    }, AFTER_DELAY_MS);
+  }
+
+  function showAfterCheck() {
+    if (document.getElementById(AFTER_ID)) return;
+    var d = document.createElement('div');
+    d.id = AFTER_ID;
+    d.innerHTML = [
+      '<div class="pp-title">Did your view change?</div>',
+      '<textarea placeholder="Briefly — what shifted, if anything?"></textarea>',
+      '<div class="pp-row">',
+      '  <button type="button" class="pp-dismiss">Dismiss</button>',
+      '  <button type="button" class="pp-save primary">Save</button>',
+      '</div>'
+    ].join('');
+    document.body.appendChild(d);
+    d.querySelector('.pp-dismiss').addEventListener('click', function () { d.remove(); });
+    d.querySelector('.pp-save').addEventListener('click', async function () {
+      var note = d.querySelector('textarea').value.trim();
+      await updateLast({ changed: !!note, note: note });
+      d.remove();
+    });
   }
 
   function getEditorText(el) {
@@ -143,6 +194,7 @@
       changed: null,
       note: ''
     });
+    scheduleAfterCheck();
 
     bypass = true;
     setTimeout(function () { dispatchEnter(editor); }, 40);
@@ -179,5 +231,5 @@
   }).observe(document.body, { childList: true });
 
   buildPanel();
-  console.log('[Pause] ready (interception + logging)');
+  console.log('[Pause] ready (interception + logging + after-check)');
 })();
