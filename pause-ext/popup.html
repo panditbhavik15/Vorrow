@@ -37,6 +37,19 @@
   .pp-divider {
     border-top: 1px solid #2a2d35; margin: 10px 0 10px; padding-top: 0;
   }
+  .pp-filters {
+    display: flex; flex-direction: column; gap: 6px;
+    margin-bottom: 10px;
+  }
+  .pp-filters input[type="search"],
+  .pp-filters select {
+    background: #0f1115; color: #e8e8ea;
+    border: 1px solid #2a2d35; border-radius: 6px;
+    padding: 5px 6px; font: inherit; font-size: 12px;
+    box-sizing: border-box; width: 100%;
+  }
+  .pp-filters-row { display: flex; gap: 6px; }
+  .pp-filters-row select { flex: 1; min-width: 0; }
   .pp-empty {
     color: #8a8f98; padding: 18px 0; text-align: center; font-size: 12px;
   }
@@ -103,9 +116,24 @@
     </label>
   </div>
   <div class="pp-divider"></div>
+  <div class="pp-filters">
+    <input type="search" id="pp-search" placeholder="Search prompt, thought, note…">
+    <div class="pp-filters-row">
+      <select id="pp-host-filter">
+        <option value="">All hosts</option>
+      </select>
+      <select id="pp-flag-filter">
+        <option value="">All flags</option>
+        <option value="changed">View changed</option>
+        <option value="same">Reviewed — same</option>
+        <option value="unreviewed">Not reviewed</option>
+      </select>
+    </div>
+  </div>
   <div id="pp-list"><div class="pp-empty">No entries yet.<br>Send a prompt with a thought to see it here.</div></div>
   <footer>
-    <button type="button" id="pp-export">Export</button>
+    <button type="button" id="pp-export">Export JSON</button>
+    <button type="button" id="pp-export-csv">Export CSV</button>
     <button type="button" id="pp-clear" class="danger">Clear</button>
   </footer>
   <script src="popup.js"></script>

@@ -5,6 +5,10 @@
   const SESSION_GATE_KEY = 'pause_session_gate_v1';
   const PROMPT_MAX = 140;
   const EMPTY_HTML = 'No entries yet.<br>Send a prompt with a thought to see it here.';
+  const NO_MATCH_HTML = 'No entries match these filters.';
+
+  let allLog = [];
+  let filters = { search: '', host: '', flag: '' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -76,21 +80,65 @@
   function setButtonsEnabled(enabled) {
     var clear = document.getElementById('pp-clear');
     var exp = document.getElementById('pp-export');
+    var csv = document.getElementById('pp-export-csv');
     if (clear) clear.disabled = !enabled;
     if (exp) exp.disabled = !enabled;
+    if (csv) csv.disabled = !enabled;
   }
 
-  function render(log) {
+  function matchesFilters(e) {
+    if (filters.host && (e.host || '') !== filters.host) return false;
+    if (filters.flag === 'changed' && e.changed !== true) return false;
+    if (filters.flag === 'same' && e.changed !== false) return false;
+    if (filters.flag === 'unreviewed' && e.changed !== null && e.changed !== undefined) return false;
+    if (filters.search) {
+      var hay = [e.prompt, e.thought, e.note].join(' ').toLowerCase();
+      if (hay.indexOf(filters.search.toLowerCase()) === -1) return false;
+    }
+    return true;
+  }
+
+  function rebuildHostOptions() {
+    var sel = document.getElementById('pp-host-filter');
+    if (!sel) return;
+    var current = sel.value;
+    var hosts = [];
+    for (var i = 0; i < allLog.length; i++) {
+      var h = allLog[i].host || '';
+      if (h && hosts.indexOf(h) === -1) hosts.push(h);
+    }
+    hosts.sort();
+    var html = '<option value="">All hosts</option>';
+    for (var j = 0; j < hosts.length; j++) {
+      html += '<option value="' + esc(hosts[j]) + '">' + esc(hosts[j]) + '</option>';
+    }
+    sel.innerHTML = html;
+    if (hosts.indexOf(current) !== -1) sel.value = current;
+    else sel.value = '';
+    filters.host = sel.value;
+  }
+
+  function renderList() {
     var list = document.getElementById('pp-list');
     var count = document.getElementById('pp-count');
-    if (!log || !log.length) {
+    var total = allLog.length;
+    if (!total) {
       count.textContent = '';
       list.innerHTML = '<div class="pp-empty">' + EMPTY_HTML + '</div>';
       setButtonsEnabled(false);
       return;
     }
-    var reversed = log.slice().reverse();
-    count.textContent = reversed.length + (reversed.length === 1 ? ' entry' : ' entries');
+    var filtered = allLog.filter(matchesFilters);
+    var reversed = filtered.slice().reverse();
+    if (!filtered.length) {
+      count.textContent = '0 of ' + total + (total === 1 ? ' entry' : ' entries');
+      list.innerHTML = '<div class="pp-empty">' + NO_MATCH_HTML + '</div>';
+      setButtonsEnabled(true);
+      return;
+    }
+    count.textContent = (filtered.length === total)
+      ? total + (total === 1 ? ' entry' : ' entries')
+      : filtered.length + ' of ' + total + (total === 1 ? ' entry' : ' entries');
     list.innerHTML = reversed.map(renderEntry).join('');
     setButtonsEnabled(true);
   }
@@ -101,10 +149,36 @@
     });
   }
 
-  function buildFilename() {
+  function buildFilename(ext) {
     var d = new Date();
     function pad(n) { return n < 10 ? '0' + n : '' + n; }
-    return 'pause-log-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.json';
+    return 'pause-log-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.' + (ext || 'json');
+  }
+
+  function csvEscape(v) {
+    var s = (v == null) ? '' : String(v);
+    if (/[",\n\r]/.test(s)) {
+      return '"' + s.replace(/"/g, '""') + '"';
+    }
+    return s;
+  }
+
+  function entryToCsvRow(e) {
+    var changed = '';
+    if (e.changed === true) changed = 'true';
+    else if (e.changed === false) changed = 'false';
+    var confB = (typeof e.confBefore === 'number') ? e.confBefore : '';
+    var confA = (typeof e.confAfter === 'number') ? e.confAfter : '';
+    return [
+      (e.ts == null ? '' : e.ts),
+      (e.host == null ? '' : e.host),
+      (e.prompt == null ? '' : e.prompt),
+      (e.thought == null ? '' : e.thought),
+      changed,
+      (e.note == null ? '' : e.note),
+      confB,
+      confA
+    ].map(csvEscape).join(',');
   }
 
   function handleExport() {
@@ -115,13 +189,32 @@
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
       a.href = url;
-      a.download = buildFilename();
+      a.download = buildFilename('json');
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       console.log('[Pause] exported ' + log.length + ' entries');
     }).catch(function (err) { console.warn('[Pause] export failed', err); });
+  }
+
+  function handleExportCsv() {
+    readLog().then(function (log) {
+      if (!log.length) return;
+      var header = ['ts', 'host', 'prompt', 'thought', 'changed', 'note', 'confBefore', 'confAfter'].join(',');
+      var rows = log.map(function (e) { return entryToCsvRow(e); });
+      var csv = header + '\n' + rows.join('\n') + '\n';
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = buildFilename('csv');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      console.log('[Pause] exported ' + log.length + ' entries (csv)');
+    }).catch(function (err) { console.warn('[Pause] export csv failed', err); });
   }
 
   function handleClear() {
@@ -132,7 +225,10 @@
       if (!window.confirm(msg)) return;
       return chrome.storage.local.remove(STORE_KEY).then(function () {
         console.log('[Pause] cleared ' + n + ' entries');
-        render([]);
+        allLog = [];
+        resetFilterControls();
+        rebuildHostOptions();
+        renderList();
       });
     }).catch(function (err) { console.warn('[Pause] clear failed', err); });
   }
@@ -163,8 +259,34 @@
     ]);
   }
 
+  function resetFilterControls() {
+    filters = { search: '', host: '', flag: '' };
+    var s = document.getElementById('pp-search');
+    var h = document.getElementById('pp-host-filter');
+    var f = document.getElementById('pp-flag-filter');
+    if (s) s.value = '';
+    if (h) h.value = '';
+    if (f) f.value = '';
+  }
+
   document.getElementById('pp-export').addEventListener('click', handleExport);
+  document.getElementById('pp-export-csv').addEventListener('click', handleExportCsv);
   document.getElementById('pp-clear').addEventListener('click', handleClear);
+
+  document.getElementById('pp-search').addEventListener('input', function (e) {
+    filters.search = e.target.value.trim();
+    renderList();
+  });
+
+  document.getElementById('pp-host-filter').addEventListener('change', function (e) {
+    filters.host = e.target.value;
+    renderList();
+  });
+
+  document.getElementById('pp-flag-filter').addEventListener('change', function (e) {
+    filters.flag = e.target.value;
+    renderList();
+  });
 
   document.getElementById('pp-frequency').addEventListener('change', function (e) {
     var freq = e.target.value;
@@ -195,7 +317,9 @@
   });
 
   chrome.storage.local.get(STORE_KEY).then(function (data) {
-    render(data[STORE_KEY] || []);
+    allLog = data[STORE_KEY] || [];
+    rebuildHostOptions();
+    renderList();
   }).catch(function (err) {
     console.warn('[Pause] popup read failed', err);
   });
