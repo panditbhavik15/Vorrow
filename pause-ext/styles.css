@@ -1,0 +1,55 @@
+#pause-panel {
+  position: fixed;
+  bottom: 110px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(440px, 92vw);
+  box-sizing: border-box;
+  background: #16181d;
+  color: #e8e8ea;
+  border: 1px solid #2a2d35;
+  border-radius: 14px;
+  padding: 12px 14px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+  z-index: 2147483647;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: left;
+}
+#pause-panel.hidden { display: none; }
+#pause-panel .pp-title { font-weight: 600; margin-bottom: 6px; }
+#pause-panel textarea {
+  display: block;
+  width: 100%;
+  min-height: 54px;
+  resize: vertical;
+  box-sizing: border-box;
+  background: #0f1115;
+  color: #e8e8ea;
+  border: 1px solid #2a2d35;
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+}
+#pause-panel .pp-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+#pause-panel .pp-hint {
+  margin-right: auto;
+  color: #8a8f98;
+  font-size: 12px;
+}
+#pause-panel button {
+  background: #2a2d35;
+  color: #e8e8ea;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font: inherit;
+}
