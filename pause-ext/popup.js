@@ -1,74 +1,78 @@
 (function () {
-  var STORE_KEY = 'pause_log_v1';
-  var list = document.getElementById('list');
+  const STORE_KEY = 'pause_log_v1';
+  const PROMPT_MAX = 140;
 
-  function changedLabel(changed) {
-    if (changed === true) return 'Changed view';
-    if (changed === false) return 'Did not change view';
-    return 'Not reviewed';
-  }
-
-  function changedClass(changed) {
-    if (changed === true) return 'changed-true';
-    if (changed === false) return 'changed-false';
-    return 'changed-null';
-  }
-
-  function makeRow(label, text, cls) {
-    var row = document.createElement('div');
-    row.className = 'row';
-    var l = document.createElement('span');
-    l.className = 'label';
-    l.textContent = label;
-    var v = document.createElement('span');
-    if (cls) v.className = cls;
-    v.textContent = text;
-    row.appendChild(l);
-    row.appendChild(v);
-    return row;
-  }
-
-  function render(log) {
-    list.textContent = '';
-    if (!log || !log.length) {
-      var empty = document.createElement('div');
-      empty.className = 'empty';
-      empty.textContent = 'No entries yet.';
-      list.appendChild(empty);
-      return;
-    }
-    var entries = log.slice().reverse();
-    for (var i = 0; i < entries.length; i++) {
-      var e = entries[i] || {};
-      var card = document.createElement('div');
-      card.className = 'entry';
-
-      var meta = document.createElement('div');
-      meta.className = 'meta';
-      var when = e.ts ? new Date(e.ts).toLocaleString() : 'Unknown time';
-      meta.textContent = when + (e.host ? ' · ' + e.host : '');
-      card.appendChild(meta);
-
-      card.appendChild(makeRow('Prompt', e.prompt || '(empty)', 'prompt'));
-      card.appendChild(makeRow('Your first thought', e.thought || '(none)', 'prompt'));
-      card.appendChild(makeRow('Did your view change?', changedLabel(e.changed), changedClass(e.changed)));
-      card.appendChild(makeRow('Note', e.note || '(none)', 'prompt'));
-
-      list.appendChild(card);
-    }
-  }
-
-  function load() {
-    chrome.storage.local.get(STORE_KEY, function (data) {
-      render(data[STORE_KEY] || []);
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
 
-  chrome.storage.onChanged.addListener(function (changes, area) {
-    if (area === 'local' && changes[STORE_KEY]) {
-      render(changes[STORE_KEY].newValue || []);
-    }
-  });
+  function truncate(s, n) {
+    var str = String(s == null ? '' : s);
+    if (str.length <= n) return str;
+    return str.slice(0, n - 1).trimEnd() + '\u2026';
+  }
 
-  load();
+  function relativeTime(ts) {
+    var diff = Date.now() - ts;
+    var s = Math.floor(diff / 1000);
+    if (s < 60) return s + 's ago';
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + 'm ago';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + 'h ago';
+    var d = Math.floor(h / 24);
+    if (d < 14) return d + 'd ago';
+    return new Date(ts).toLocaleDateString();
+  }
+
+  function changedFlag(changed) {
+    if (changed === true) {
+      return '<span class="pp-flag changed">view changed</span>';
+    }
+    if (changed === false) {
+      return '<span class="pp-flag same">reviewed \u2014 same</span>';
+    }
+    return '<span class="pp-flag unreviewed">not reviewed</span>';
+  }
+
+  function renderEntry(e) {
+    var thoughtHtml = '<div class="pp-thought"><b>First thought:</b> ' + esc(e.thought) + '</div>';
+    var afterHtml = '';
+    if (e.changed === false) {
+      afterHtml = '<div class="pp-after"><b>After:</b> reviewed, view unchanged</div>';
+    } else if (e.changed === true) {
+      afterHtml = '<div class="pp-after"><b>After:</b> ' + (e.note ? esc(e.note) : '(view changed, no note)') + '</div>';
+    }
+    return [
+      '<div class="pp-entry">',
+      '  <div class="pp-meta">',
+      '    <span>' + esc(e.host || '') + '</span>',
+      '    <span>' + esc(relativeTime(e.ts)) + changedFlag(e.changed) + '</span>',
+      '  </div>',
+      '  <div class="pp-prompt">' + esc(truncate(e.prompt, PROMPT_MAX)) + '</div>',
+      '  ' + thoughtHtml,
+      '  ' + afterHtml,
+      '</div>'
+    ].join('');
+  }
+
+  function render(log) {
+    var list = document.getElementById('pp-list');
+    var count = document.getElementById('pp-count');
+    if (!log || !log.length) {
+      count.textContent = '';
+      return;
+    }
+    var reversed = log.slice().reverse();
+    count.textContent = reversed.length + (reversed.length === 1 ? ' entry' : ' entries');
+    list.innerHTML = reversed.map(renderEntry).join('');
+  }
+
+  chrome.storage.local.get(STORE_KEY).then(function (data) {
+    render(data[STORE_KEY] || []);
+  }).catch(function (err) {
+    console.warn('[Pause] popup read failed', err);
+  });
 })();

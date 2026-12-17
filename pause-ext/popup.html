@@ -2,42 +2,86 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>Pause — log</title>
 <style>
-  body {
+  html, body {
     margin: 0;
-    padding: 12px;
-    width: 360px;
-    max-height: 520px;
-    overflow-y: auto;
-    background: #0f1115;
-    color: #e8e8ea;
-    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-    font-size: 13px;
-    line-height: 1.4;
-  }
-  h1 { font-size: 14px; margin: 0 0 10px; }
-  .empty { color: #8a8f98; }
-  .entry {
+    padding: 0;
     background: #16181d;
-    border: 1px solid #2a2d35;
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
+    color: #e8e8ea;
+    font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   }
-  .row { margin-bottom: 6px; }
-  .row:last-child { margin-bottom: 0; }
-  .label { color: #8a8f98; font-size: 11px; display: block; }
-  .prompt { white-space: pre-wrap; word-break: break-word; }
-  .changed-true { color: #6ee7a0; }
-  .changed-false { color: #f0a35e; }
-  .changed-null { color: #8a8f98; }
-  .meta { color: #8a8f98; font-size: 11px; margin-bottom: 6px; }
+  body { width: 380px; padding: 12px 14px 14px; box-sizing: border-box; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  header .pp-h {
+    font-weight: 600;
+    font-size: 13px;
+  }
+  header .pp-count {
+    color: #8a8f98;
+    font-size: 11px;
+  }
+  .pp-empty {
+    color: #8a8f98;
+    padding: 18px 0;
+    text-align: center;
+    font-size: 12px;
+  }
+  .pp-entry {
+    border-top: 1px solid #2a2d35;
+    padding: 10px 0 12px;
+  }
+  .pp-entry:first-of-type { border-top: none; padding-top: 0; }
+  .pp-meta {
+    display: flex;
+    justify-content: space-between;
+    color: #8a8f98;
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+  .pp-prompt {
+    font-weight: 600;
+    margin-bottom: 4px;
+    word-break: break-word;
+  }
+  .pp-thought {
+    color: #c9ccd2;
+    word-break: break-word;
+  }
+  .pp-thought b { color: #8a8f98; font-weight: 600; }
+  .pp-after {
+    margin-top: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: #0f1115;
+    border: 1px solid #2a2d35;
+    font-size: 12px;
+    color: #c9ccd2;
+  }
+  .pp-after b { color: #8a8f98; font-weight: 600; }
+  .pp-flag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 6px;
+    font-size: 10px;
+    margin-left: 4px;
+    vertical-align: 1px;
+  }
+  .pp-flag.changed { background: #2a3a5c; color: #9ec1ff; }
+  .pp-flag.same { background: #2a3a2c; color: #a8e0b3; }
+  .pp-flag.unreviewed { background: #3a2a2a; color: #e0b3a8; }
 </style>
 </head>
 <body>
-  <h1>Pause — your log</h1>
-  <div id="list"></div>
+  <header>
+    <span class="pp-h">Pause — recent thoughts</span>
+    <span class="pp-count" id="pp-count"></span>
+  </header>
+  <div id="pp-list"><div class="pp-empty">No entries yet.<br>Send a prompt with a thought to see it here.</div></div>
   <script src="popup.js"></script>
 </body>
 </html>
