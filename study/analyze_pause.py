@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-"""Pause Phase 9 validation study analysis (Python 3 standard library only).
 
 Usage:
   py -3 analyze_pause.py --logs <log_folder> --surveys <survey_folder> --out <output_folder>
