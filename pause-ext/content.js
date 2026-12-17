@@ -21,7 +21,7 @@
   let bypass = false;
   let afterTimer = null;
   let triageTimer = null;
-  let settings = { frequency: 'every', triage: false, mode: 'quick', focusMode: false, coach: true };
+  let settings = { frequency: 'every', triage: false, mode: 'quick', focusMode: false, coach: true, adaptive: true };
   let dayGateDate = '';
   let sessionGateDone = false;
   let confBeforeSel = null;
@@ -253,6 +253,90 @@
     }, 300);
   }
 
+  function localDayKeyFromTs(ts) {
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return null;
+    var y = d.getFullYear();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return y + '-' + (m < 10 ? '0' + m : '' + m) + '-' + (day < 10 ? '0' + day : '' + day);
+  }
+
+  function localDayStreak(log) {
+    var list = Array.isArray(log) ? log : [];
+    var days = {};
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (!e || typeof e.ts !== 'number' || !isFinite(e.ts)) continue;
+      var key = localDayKeyFromTs(e.ts);
+      if (key) days[key] = true;
+    }
+    var streak = 0;
+    var now = new Date();
+    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (!days[localDayKeyFromTs(end.getTime())]) {
+      end.setDate(end.getDate() - 1);
+      if (!days[localDayKeyFromTs(end.getTime())]) end = null;
+    }
+    if (end) {
+      while (days[localDayKeyFromTs(end.getTime())]) {
+        streak++;
+        end.setDate(end.getDate() - 1);
+      }
+    }
+    return streak;
+  }
+
+  function momentumTier(log, adaptiveOn) {
+    if (!adaptiveOn) return { tier: 'steady', message: '' };
+    var list = Array.isArray(log) ? log : [];
+    if (list.length < 3) return { tier: 'steady', message: '' };
+    var newest = null;
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (e && typeof e.ts === 'number' && isFinite(e.ts)) {
+        if (newest === null || e.ts > newest) newest = e.ts;
+      }
+    }
+    if (newest !== null) {
+      var today = new Date();
+      var todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      var newestDay = new Date(newest);
+      var newestStart = new Date(newestDay.getFullYear(), newestDay.getMonth(), newestDay.getDate());
+      var gapDays = Math.round((todayStart.getTime() - newestStart.getTime()) / 86400000);
+      if (gapDays >= 5) return { tier: 'nudge', message: 'It\'s been a while \u2014 one sentence is enough.' };
+    }
+    var recent = list.slice(-10);
+    var reviewed = 0;
+    for (var j = 0; j < recent.length; j++) {
+      var r = recent[j];
+      if (r && (r.changed === true || r.changed === false)) reviewed++;
+    }
+    var recentRate = recent.length ? reviewed / recent.length : 0;
+    if (recentRate < 0.3) return { tier: 'nudge', message: 'Reviews take 10 seconds and make your log useful.' };
+    var streak = localDayStreak(list);
+    if (streak >= 5 && recentRate >= 0.5) {
+      return { tier: 'light', message: 'You\'re on a ' + streak + '-day streak \u2014 keep it up.' };
+    }
+    return { tier: 'steady', message: '' };
+  }
+
+  function applyMomentum(panelRef) {
+    chrome.storage.local.get(STORE_KEY).then(function (data) {
+      if (panel !== panelRef || !document.body.contains(panelRef)) return;
+      var old = panelRef.querySelector('.pp-momentum-line');
+      if (old) old.remove();
+      var result = momentumTier(data[STORE_KEY] || [], settings.adaptive);
+      if (result.tier === 'steady' || !result.message) return;
+      var line = document.createElement('div');
+      line.className = 'pp-momentum-line';
+      line.textContent = result.message;
+      var ta = panelRef.querySelector('.pp-thought-input');
+      if (ta) panelRef.insertBefore(line, ta);
+      else panelRef.appendChild(line);
+    }).catch(function (err) { console.warn('[Pause] momentum read failed', err); });
+  }
+
   function buildPanel() {
     if (panel && panelMode === settings.mode && document.body.contains(panel)) return;
     if (panel && document.body.contains(panel)) panel.remove();
@@ -313,6 +397,7 @@
       });
     }
     setConfUI(panel, confBeforeSel);
+    applyMomentum(panel);
   }
 
   function showPanel() {
@@ -560,7 +645,8 @@
           triage: !!s.triage,
           mode: s.mode || 'quick',
           focusMode: !!s.focusMode,
-          coach: s.coach !== false
+          coach: s.coach !== false,
+          adaptive: s.adaptive !== false
         };
         if (prevMode !== settings.mode) {
           buildPanel();
@@ -582,7 +668,7 @@
   });
 
   Promise.all([
-    chrome.storage.local.get([SETTINGS_KEY, DAY_GATE_KEY]),
+    chrome.storage.local.get([SETTINGS_KEY, DAY_GATE_KEY, STORE_KEY]),
     chrome.storage.session.get(SESSION_GATE_KEY).catch(function () { return {}; })
   ]).then(function (results) {
     var localData = results[0] || {};
@@ -593,11 +679,13 @@
       triage: !!s.triage,
       mode: s.mode || 'quick',
       focusMode: !!s.focusMode,
-      coach: s.coach !== false
+      coach: s.coach !== false,
+      adaptive: s.adaptive !== false
     };
     dayGateDate = (localData[DAY_GATE_KEY] || {}).date || '';
     sessionGateDone = !!((sessionData[SESSION_GATE_KEY] || {}).done);
     buildPanel();
-    console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on, mode: ' + settings.mode + ', focus: ' + (settings.focusMode ? 'on' : 'off') + ', coach: ' + (settings.coach ? 'on' : 'off') + ')');
+    var readyMomentum = momentumTier(localData[STORE_KEY] || [], settings.adaptive).tier;
+    console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on, mode: ' + settings.mode + ', focus: ' + (settings.focusMode ? 'on' : 'off') + ', coach: ' + (settings.coach ? 'on' : 'off') + ', momentum: ' + readyMomentum + ')');
   });
 })();

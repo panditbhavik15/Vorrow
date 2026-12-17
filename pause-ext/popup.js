@@ -393,7 +393,8 @@
         triage: !!s.triage,
         mode: s.mode || 'quick',
         focusMode: !!s.focusMode,
-        coach: s.coach !== false
+        coach: s.coach !== false,
+        adaptive: s.adaptive !== false
       };
     });
   }
@@ -405,13 +406,15 @@
         triage: current.triage,
         mode: current.mode,
         focusMode: current.focusMode,
-        coach: current.coach
+        coach: current.coach,
+        adaptive: current.adaptive
       };
       if ('frequency' in patch) next.frequency = patch.frequency;
       if ('triage' in patch) next.triage = patch.triage;
       if ('mode' in patch) next.mode = patch.mode;
       if ('focusMode' in patch) next.focusMode = patch.focusMode;
       if ('coach' in patch) next.coach = patch.coach;
+      if ('adaptive' in patch) next.adaptive = patch.adaptive;
       return chrome.storage.local.set({ [SETTINGS_KEY]: next });
     });
   }
@@ -514,6 +517,13 @@
     });
   });
 
+  document.getElementById('pp-adaptive').addEventListener('change', function (e) {
+    var enabled = e.target.checked;
+    writeSettings({ adaptive: enabled }).then(function () {
+      console.log('[Pause] adaptive panel ' + (enabled ? 'on' : 'off'));
+    });
+  });
+
   document.getElementById('pp-reset-gate').addEventListener('click', function () {
     resetGate().then(function () {
       console.log('[Pause] gate reset');
@@ -526,6 +536,7 @@
     document.getElementById('pp-focus').checked = s.focusMode;
     document.getElementById('pp-triage').checked = s.triage;
     document.getElementById('pp-coach').checked = s.coach;
+    document.getElementById('pp-adaptive').checked = s.adaptive;
   });
 
   chrome.storage.local.get(STORE_KEY).then(function (data) {
