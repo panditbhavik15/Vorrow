@@ -27,6 +27,16 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 - Log is kept under the storage key `pause_log_v1` and holds up to 500 entries.
 - All text from storage is escaped before it is shown in the popup.
 
+## Screenshots
+
+![Pause popup](docs/screenshots/popup.png)
+
+![Pause panel on a chat page](docs/screenshots/panel.png)
+
+![Focus mode curtain](docs/screenshots/focus-curtain.png)
+
+![Insights section](docs/screenshots/insights.png)
+
 ## Install locally
 
 1. Download or clone this repository.
