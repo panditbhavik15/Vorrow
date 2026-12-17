@@ -29,11 +29,19 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 
 ## Screenshots
 
+**Popup — your saved thought log**
+
 ![Pause popup](docs/screenshots/popup.png)
+
+**Pause panel — first thought before you send**
 
 ![Pause panel on a chat page](docs/screenshots/panel.png)
 
+**Focus mode — answer covered until you are ready**
+
 ![Focus mode curtain](docs/screenshots/focus-curtain.png)
+
+**Insights — streak, stats, and mode comparison**
 
 ![Insights section](docs/screenshots/insights.png)
 
@@ -52,12 +60,32 @@ To update after a code change, open `chrome://extensions` and click the reload i
 
 1. Open ChatGPT, Claude or Gemini and click the prompt box.
 2. The Pause panel appears. Type your first thought in one sentence.
-3. Type your prompt and press **Enter**. Your prompt is sent with the thought at the top.
-4. After 15 seconds, the **Did your view change?** box appears in the bottom-right corner.
+3. Optional: if a tip shows in the panel, read it and change your thought if you want to.
+   - A blue bar line shows your recent momentum, such as a streak reminder.
+   - The italic tip line under the boxes gives a short hint about your thought.
+4. Type your prompt and press **Enter**. Your prompt is sent with the thought at the top.
+5. After 15 seconds, the **Did your view change?** box appears in the bottom-right corner.
    - Type a note and click **Save** if your view changed.
    - Leave the note empty and click **Save** if you reviewed it and your view stayed the same.
    - Click **Dismiss** to skip the review.
-5. Click the **Pause** icon in the Chrome toolbar to open the log.
+6. Click the **Pause** icon in the Chrome toolbar to open the log. The popup shows all saved entries, newest first.
+
+### Popup controls
+
+- **Ask me** — pick **every prompt**, **once per day**, or **once per session**. Click **reset gate** to ask again in the same day or session.
+- **Mode** — pick **quick**, **deep**, or **reflect**:
+  - **quick** asks for one sentence.
+  - **deep** also asks what you already tried and your hypothesis.
+  - **reflect** adds a checkbox to confirm that you tried to think first.
+- **Focus mode** — tick it to cover the answer with a dark curtain after you send. Click **Show answer** or press **Escape** to close the curtain.
+- **Skip panel for trivial prompts** — tick it to hide the panel for short, simple prompts.
+- **Thinking coach tips** — tick it to show short tips in the panel while you type.
+- **Adaptive panel** — tick it to show a momentum line from your own log, such as a gap or streak reminder.
+- **Search and filters** — search your prompt or thought, and filter by host, review flag, or mode.
+- **Insights** — click the **Insights** button to open or close the weekly summary. It shows your streak, total entries, active days, review rate, view-changed rate, confidence shift, and a table that compares quick, deep, reflect, and legacy entries. Click it again to close it.
+- **Export JSON** — save all entries as a JSON file.
+- **Export CSV** — save all entries as a CSV file with 12 columns.
+- **Clear** — delete all saved entries. Click **OK** to confirm. Your settings stay.
 
 ## Log flags in the popup
 
