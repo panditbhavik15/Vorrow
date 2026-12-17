@@ -42,6 +42,15 @@
     return null;
   }
 
+  function isSendButton(target) {
+    if (!target || !target.closest) return null;
+    for (var i = 0; i < SEND_BUTTON_SELECTORS.length; i++) {
+      var btn = target.closest(SEND_BUTTON_SELECTORS[i]);
+      if (btn && !btn.disabled) return btn;
+    }
+    return null;
+  }
+
   async function logEntry(entry) {
     try {
       var data = await chrome.storage.local.get(STORE_KEY);
@@ -168,19 +177,7 @@
     }));
   }
 
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
-    var editor = findEditor();
-    if (!editor) return;
-    if (e.target !== editor && !editor.contains(e.target)) return;
-    if (bypass) { bypass = false; return; }
-
-    var thought = thoughtEl ? thoughtEl.value.trim() : '';
-    if (!thought) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-
+  function runInterception(editor, thought) {
     var originalPrompt = getEditorText(editor);
     var prefix = 'My initial thought: ' + thought + '\n\n';
     injectPrefix(editor, prefix);
@@ -195,6 +192,22 @@
       note: ''
     });
     scheduleAfterCheck();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    var editor = findEditor();
+    if (!editor) return;
+    if (e.target !== editor && !editor.contains(e.target)) return;
+    if (bypass) { bypass = false; return; }
+
+    var thought = thoughtEl ? thoughtEl.value.trim() : '';
+    if (!thought) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    runInterception(editor, thought);
 
     bypass = true;
     setTimeout(function () { dispatchEnter(editor); }, 40);
@@ -204,6 +217,32 @@
       if (getEditorText(editor).length > 0) {
         var btn = findSendButton();
         if (btn) btn.click();
+      }
+    }, 400);
+  }, true);
+
+  document.addEventListener('click', function (e) {
+    if (bypass) { bypass = false; return; }
+    var btn = isSendButton(e.target);
+    if (!btn) return;
+    var editor = findEditor();
+    if (!editor) return;
+    var thought = thoughtEl ? thoughtEl.value.trim() : '';
+    if (!thought) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    runInterception(editor, thought);
+
+    bypass = true;
+    setTimeout(function () { btn.click(); }, 40);
+
+    setTimeout(function () {
+      bypass = false;
+      if (getEditorText(editor).length > 0) {
+        var b = findSendButton();
+        if (b) b.click();
       }
     }, 400);
   }, true);
@@ -231,5 +270,5 @@
   }).observe(document.body, { childList: true });
 
   buildPanel();
-  console.log('[Pause] ready (interception + logging + after-check)');
+  console.log('[Pause] ready (Enter + click interception)');
 })();
