@@ -471,6 +471,118 @@
     }).catch(function (err) { console.warn('[Pause] clear failed', err); });
   }
 
+  function pad2(n) {
+    return n < 10 ? '0' + n : '' + n;
+  }
+
+  function backupFilename() {
+    var d = new Date();
+    return 'pause-backup-' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+      '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
+  }
+
+  function backupAll() {
+    readSettings().then(function (settings) {
+      var payload = {
+        exportedAt: new Date().toISOString(),
+        kind: 'pause-backup',
+        version: 1,
+        settings: settings,
+        entries: allLog
+      };
+      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = backupFilename();
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      console.log('[Pause] backup written (' + allLog.length + ' entries)');
+    }).catch(function (err) { console.warn('[Pause] backup failed', err); });
+  }
+
+  function restoreFromFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onerror = function () {
+      window.alert('Could not read the backup file.');
+    };
+    reader.onload = function () {
+      var data;
+      try {
+        data = JSON.parse(reader.result);
+      } catch (err) {
+        window.alert('This file is not a valid Pause backup.');
+        return;
+      }
+      if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        window.alert('This file is not a valid Pause backup.');
+        return;
+      }
+      if (data.kind !== 'pause-backup') {
+        window.alert('This file is not a Pause backup.');
+        return;
+      }
+      if (data.version !== 1) {
+        window.alert('This backup version is not supported.');
+        return;
+      }
+      var rawSettings = data.settings;
+      if (!rawSettings || typeof rawSettings !== 'object' || Array.isArray(rawSettings)) {
+        window.alert('This backup has no valid settings.');
+        return;
+      }
+      if (!Array.isArray(data.entries)) {
+        window.alert('This backup has no valid entries.');
+        return;
+      }
+      var clean = [];
+      var skipped = 0;
+      for (var i = 0; i < data.entries.length; i++) {
+        var e = data.entries[i];
+        if (!e || typeof e !== 'object' || Array.isArray(e) || typeof e.ts !== 'number' || !isFinite(e.ts)) {
+          skipped++;
+          continue;
+        }
+        clean.push(e);
+      }
+      var msg = 'Restore ' + clean.length + ' entries and overwrite settings? This replaces your current log.';
+      if (!window.confirm(msg)) return;
+      var has = Object.prototype.hasOwnProperty;
+      var next = {
+        frequency: (rawSettings.frequency === 'every' || rawSettings.frequency === 'day' || rawSettings.frequency === 'session') ? rawSettings.frequency : 'every',
+        triage: has.call(rawSettings, 'triage') ? !!rawSettings.triage : false,
+        mode: (rawSettings.mode === 'quick' || rawSettings.mode === 'deep' || rawSettings.mode === 'reflect') ? rawSettings.mode : 'quick',
+        focusMode: has.call(rawSettings, 'focusMode') ? !!rawSettings.focusMode : false,
+        coach: has.call(rawSettings, 'coach') ? !!rawSettings.coach : true,
+        adaptive: has.call(rawSettings, 'adaptive') ? !!rawSettings.adaptive : true
+      };
+      chrome.storage.local.set({ [STORE_KEY]: clean, [SETTINGS_KEY]: next }).then(function () {
+        allLog = clean;
+        console.log('[Pause] restored ' + clean.length + ' entries (' + skipped + ' skipped)');
+        document.getElementById('pp-frequency').value = next.frequency;
+        document.getElementById('pp-mode').value = next.mode;
+        document.getElementById('pp-focus').checked = next.focusMode;
+        document.getElementById('pp-triage').checked = next.triage;
+        document.getElementById('pp-coach').checked = next.coach;
+        document.getElementById('pp-adaptive').checked = next.adaptive;
+        resetFilterControls();
+        rebuildHostOptions();
+        renderList();
+        var insSec = document.getElementById('pp-insights');
+        if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
+        var trSec = document.getElementById('pp-trends');
+        if (trSec && !trSec.classList.contains('pp-trends-hidden')) renderTrends();
+      }).catch(function (err) {
+        window.alert('Restore failed.');
+        console.warn('[Pause] restore failed', err);
+      });
+    };
+    reader.readAsText(file);
+  }
+
   function readSettings() {
     return chrome.storage.local.get(SETTINGS_KEY).then(function (data) {
       var s = data[SETTINGS_KEY] || {};
@@ -562,6 +674,22 @@
   document.getElementById('pp-export').addEventListener('click', handleExport);
   document.getElementById('pp-export-csv').addEventListener('click', handleExportCsv);
   document.getElementById('pp-clear').addEventListener('click', handleClear);
+  document.getElementById('pp-backup').addEventListener('click', backupAll);
+  document.getElementById('pp-restore').addEventListener('click', function () {
+    var input = document.getElementById('pp-restore-file');
+    if (input) {
+      input.value = '';
+      input.click();
+    }
+  });
+  var restoreInput = document.getElementById('pp-restore-file');
+  if (restoreInput) {
+    restoreInput.addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (file) restoreFromFile(file);
+      restoreInput.value = '';
+    });
+  }
 
   document.getElementById('pp-search').addEventListener('input', function (e) {
     filters.search = e.target.value.trim();

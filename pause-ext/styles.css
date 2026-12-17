@@ -348,3 +348,17 @@
   gap: 6px;
 }
 #pp-insights #pp-trends .pp-stat-value { white-space: pre-line; }
+
+#pp-backup, #pp-restore {
+  background: #2a2d35;
+  color: #e8e8ea;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+}
+#pp-backup:hover, #pp-restore:hover { background: #343844; }
+#pp-backup:focus, #pp-restore:focus { outline: 1px solid #4f7cff; }
+#pp-restore-file { display: none; }
