@@ -2,13 +2,18 @@
   const PANEL_ID = 'pause-panel';
   const AFTER_ID = 'pause-after';
   const STORE_KEY = 'pause_log_v1';
+  const SETTINGS_KEY = 'pause_settings_v1';
+  const DAY_GATE_KEY = 'pause_day_gate_v1';
   const MAX_LOG = 500;
   const AFTER_DELAY_MS = 15000;
+
   let panel = null;
   let thoughtEl = null;
   let activeEditor = null;
   let bypass = false;
   let afterTimer = null;
+  let settings = { frequency: 'every' };
+  let dayGateDate = '';
 
   const EDITOR_SELECTORS = [
     'div#prompt-textarea[contenteditable="true"]',
@@ -25,6 +30,27 @@
     'button[aria-label*="send message" i]',
     'button[type="submit"]'
   ];
+
+  function todayLocal() {
+    var d = new Date();
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function shouldGate() {
+    if (settings.frequency === 'every') return true;
+    if (settings.frequency === 'day') return dayGateDate !== todayLocal();
+    return true;
+  }
+
+  function markGateDone() {
+    if (settings.frequency === 'day') {
+      var today = todayLocal();
+      dayGateDate = today;
+      return chrome.storage.local.set({ [DAY_GATE_KEY]: { date: today } });
+    }
+    return Promise.resolve();
+  }
 
   function findEditor() {
     for (var i = 0; i < EDITOR_SELECTORS.length; i++) {
@@ -83,7 +109,7 @@
     panel.id = PANEL_ID;
     panel.classList.add('hidden');
     panel.innerHTML = [
-      '<div class="pp-title">Before you ask — what\u2019s your first thought?</div>',
+      '<div class="pp-title">Before you ask \u2014 what\u2019s your first thought?</div>',
       '<textarea placeholder="One sentence is enough. Your own guess, before the AI answers."></textarea>',
       '<div class="pp-row">',
       '  <span class="pp-hint">Your thought gets attached to the prompt</span>',
@@ -95,6 +121,7 @@
     panel.querySelector('.pp-skip').addEventListener('click', function () {
       if (thoughtEl) thoughtEl.value = '';
       hidePanel();
+      markGateDone();
     });
   }
 
@@ -127,7 +154,7 @@
     d.id = AFTER_ID;
     d.innerHTML = [
       '<div class="pp-title">Did your view change?</div>',
-      '<textarea placeholder="Briefly — what shifted, if anything?"></textarea>',
+      '<textarea placeholder="Briefly \u2014 what shifted, if anything?"></textarea>',
       '<div class="pp-row">',
       '  <button type="button" class="pp-dismiss">Dismiss</button>',
       '  <button type="button" class="pp-save primary">Save</button>',
@@ -192,6 +219,8 @@
       note: ''
     });
     scheduleAfterCheck();
+    markGateDone();
+    if (thoughtEl) thoughtEl.value = '';
   }
 
   document.addEventListener('keydown', function (e) {
@@ -252,7 +281,7 @@
     if (!ed) return;
     if (e.target === ed || ed.contains(e.target)) {
       activeEditor = ed;
-      showPanel();
+      if (shouldGate()) showPanel(); else hidePanel();
     }
   });
 
@@ -269,6 +298,21 @@
     }
   }).observe(document.body, { childList: true });
 
-  buildPanel();
-  console.log('[Pause] ready (Enter + click interception)');
+  chrome.storage.onChanged.addListener(function (changes, areaName) {
+    if (areaName !== 'local') return;
+    if (changes[SETTINGS_KEY]) {
+      settings = changes[SETTINGS_KEY].newValue || { frequency: 'every' };
+    }
+    if (changes[DAY_GATE_KEY]) {
+      var g = changes[DAY_GATE_KEY].newValue || {};
+      dayGateDate = g.date || '';
+    }
+  });
+
+  chrome.storage.local.get([SETTINGS_KEY, DAY_GATE_KEY]).then(function (data) {
+    settings = data[SETTINGS_KEY] || { frequency: 'every' };
+    dayGateDate = (data[DAY_GATE_KEY] || {}).date || '';
+    buildPanel();
+    console.log('[Pause] ready (frequency: ' + settings.frequency + ')');
+  });
 })();

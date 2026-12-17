@@ -1,5 +1,7 @@
 (function () {
   const STORE_KEY = 'pause_log_v1';
+  const SETTINGS_KEY = 'pause_settings_v1';
+  const DAY_GATE_KEY = 'pause_day_gate_v1';
   const PROMPT_MAX = 140;
   const EMPTY_HTML = 'No entries yet.<br>Send a prompt with a thought to see it here.';
 
@@ -29,12 +31,8 @@
   }
 
   function changedFlag(changed) {
-    if (changed === true) {
-      return '<span class="pp-flag changed">view changed</span>';
-    }
-    if (changed === false) {
-      return '<span class="pp-flag same">reviewed \u2014 same</span>';
-    }
+    if (changed === true) return '<span class="pp-flag changed">view changed</span>';
+    if (changed === false) return '<span class="pp-flag same">reviewed \u2014 same</span>';
     return '<span class="pp-flag unreviewed">not reviewed</span>';
   }
 
@@ -96,12 +94,7 @@
   function handleExport() {
     readLog().then(function (log) {
       if (!log.length) return;
-      var payload = {
-        exportedAt: new Date().toISOString(),
-        version: 1,
-        count: log.length,
-        entries: log
-      };
+      var payload = { exportedAt: new Date().toISOString(), version: 1, count: log.length, entries: log };
       var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
       var url = URL.createObjectURL(blob);
       var a = document.createElement('a');
@@ -112,9 +105,7 @@
       a.remove();
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       console.log('[Pause] exported ' + log.length + ' entries');
-    }).catch(function (err) {
-      console.warn('[Pause] export failed', err);
-    });
+    }).catch(function (err) { console.warn('[Pause] export failed', err); });
   }
 
   function handleClear() {
@@ -127,13 +118,44 @@
         console.log('[Pause] cleared ' + n + ' entries');
         render([]);
       });
-    }).catch(function (err) {
-      console.warn('[Pause] clear failed', err);
+    }).catch(function (err) { console.warn('[Pause] clear failed', err); });
+  }
+
+  function readFrequency() {
+    return chrome.storage.local.get(SETTINGS_KEY).then(function (data) {
+      return (data[SETTINGS_KEY] || {}).frequency || 'every';
     });
+  }
+
+  function writeFrequency(freq) {
+    return chrome.storage.local.set({ [SETTINGS_KEY]: { frequency: freq } });
+  }
+
+  function resetGate() {
+    return chrome.storage.local.remove(DAY_GATE_KEY);
   }
 
   document.getElementById('pp-export').addEventListener('click', handleExport);
   document.getElementById('pp-clear').addEventListener('click', handleClear);
+
+  document.getElementById('pp-frequency').addEventListener('change', function (e) {
+    var freq = e.target.value;
+    writeFrequency(freq).then(function () {
+      if (freq === 'day') return resetGate();
+    }).then(function () {
+      console.log('[Pause] frequency set to ' + freq);
+    });
+  });
+
+  document.getElementById('pp-reset-gate').addEventListener('click', function () {
+    resetGate().then(function () {
+      console.log('[Pause] gate reset');
+    });
+  });
+
+  readFrequency().then(function (freq) {
+    document.getElementById('pp-frequency').value = freq;
+  });
 
   chrome.storage.local.get(STORE_KEY).then(function (data) {
     render(data[STORE_KEY] || []);

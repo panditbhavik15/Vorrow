@@ -4,99 +4,70 @@
 <meta charset="utf-8">
 <style>
   html, body {
-    margin: 0;
-    padding: 0;
-    background: #16181d;
-    color: #e8e8ea;
+    margin: 0; padding: 0;
+    background: #16181d; color: #e8e8ea;
     font: 13px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   }
   body { width: 380px; padding: 12px 14px 14px; box-sizing: border-box; }
   header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
+    display: flex; justify-content: space-between; align-items: baseline;
     margin-bottom: 10px;
   }
-  header .pp-h {
-    font-weight: 600;
-    font-size: 13px;
+  header .pp-h { font-weight: 600; font-size: 13px; }
+  header .pp-count { color: #8a8f98; font-size: 11px; }
+  .pp-settings {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 12px; font-size: 12px; color: #8a8f98;
   }
-  header .pp-count {
-    color: #8a8f98;
-    font-size: 11px;
+  .pp-settings select {
+    background: #0f1115; color: #e8e8ea;
+    border: 1px solid #2a2d35; border-radius: 6px;
+    padding: 3px 6px; font: inherit; font-size: 12px; cursor: pointer;
   }
+  .pp-settings .pp-link {
+    background: none; border: none; color: #9ec1ff;
+    cursor: pointer; font: inherit; font-size: 11px;
+    padding: 0; text-decoration: underline;
+  }
+  .pp-settings .pp-link:hover { color: #c0d8ff; }
   .pp-empty {
-    color: #8a8f98;
-    padding: 18px 0;
-    text-align: center;
-    font-size: 12px;
+    color: #8a8f98; padding: 18px 0; text-align: center; font-size: 12px;
   }
-  .pp-entry {
-    border-top: 1px solid #2a2d35;
-    padding: 10px 0 12px;
-  }
+  .pp-entry { border-top: 1px solid #2a2d35; padding: 10px 0 12px; }
   .pp-entry:first-of-type { border-top: none; padding-top: 0; }
   .pp-meta {
-    display: flex;
-    justify-content: space-between;
-    color: #8a8f98;
-    font-size: 11px;
-    margin-bottom: 4px;
+    display: flex; justify-content: space-between;
+    color: #8a8f98; font-size: 11px; margin-bottom: 4px;
   }
   .pp-prompt {
-    font-weight: 600;
-    margin-bottom: 4px;
-    word-break: break-word;
+    font-weight: 600; margin-bottom: 4px; word-break: break-word;
   }
-  .pp-thought {
-    color: #c9ccd2;
-    word-break: break-word;
-  }
+  .pp-thought { color: #c9ccd2; word-break: break-word; }
   .pp-thought b { color: #8a8f98; font-weight: 600; }
   .pp-after {
-    margin-top: 6px;
-    padding: 6px 8px;
-    border-radius: 8px;
-    background: #0f1115;
-    border: 1px solid #2a2d35;
-    font-size: 12px;
-    color: #c9ccd2;
-    word-break: break-word;
+    margin-top: 6px; padding: 6px 8px; border-radius: 8px;
+    background: #0f1115; border: 1px solid #2a2d35;
+    font-size: 12px; color: #c9ccd2; word-break: break-word;
   }
   .pp-after b { color: #8a8f98; font-weight: 600; }
   .pp-flag {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 6px;
-    font-size: 10px;
-    margin-left: 4px;
-    vertical-align: 1px;
+    display: inline-block; padding: 1px 6px; border-radius: 6px;
+    font-size: 10px; margin-left: 4px; vertical-align: 1px;
   }
   .pp-flag.changed { background: #2a3a5c; color: #9ec1ff; }
   .pp-flag.same { background: #2a3a2c; color: #a8e0b3; }
   .pp-flag.unreviewed { background: #3a2a2a; color: #e0b3a8; }
   footer {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 12px;
-    padding-top: 10px;
+    display: flex; justify-content: flex-end; gap: 8px;
+    margin-top: 12px; padding-top: 10px;
     border-top: 1px solid #2a2d35;
   }
   footer button {
-    background: #2a2d35;
-    color: #e8e8ea;
-    border: none;
-    border-radius: 8px;
-    padding: 6px 12px;
-    cursor: pointer;
-    font: inherit;
-    font-size: 12px;
+    background: #2a2d35; color: #e8e8ea; border: none;
+    border-radius: 8px; padding: 6px 12px; cursor: pointer;
+    font: inherit; font-size: 12px;
   }
-  footer button:disabled {
-    opacity: 0.4;
-    cursor: default;
-  }
+  footer button:disabled { opacity: 0.4; cursor: default; }
   footer button.danger { color: #e0b3a8; }
 </style>
 </head>
@@ -105,6 +76,14 @@
     <span class="pp-h">Pause — recent thoughts</span>
     <span class="pp-count" id="pp-count"></span>
   </header>
+  <div class="pp-settings">
+    <label for="pp-frequency">Ask me</label>
+    <select id="pp-frequency">
+      <option value="every">every prompt</option>
+      <option value="day">once per day</option>
+    </select>
+    <button type="button" id="pp-reset-gate" class="pp-link">reset gate</button>
+  </div>
   <div id="pp-list"><div class="pp-empty">No entries yet.<br>Send a prompt with a thought to see it here.</div></div>
   <footer>
     <button type="button" id="pp-export">Export</button>
