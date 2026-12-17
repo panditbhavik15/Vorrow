@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "Pause — think first",
+  "version": "0.1.0",
+  "description": "Asks for your own first thought before you prompt an AI.",
+  "permissions": ["storage"],
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
