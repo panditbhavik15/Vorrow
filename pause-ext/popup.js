@@ -459,11 +459,11 @@
       if (!window.confirm(msg)) return;
       return chrome.storage.local.remove(STORE_KEY).then(function () {
         console.log('[Pause] cleared ' + n + ' entries');
+        allLog = [];
         var insSec = document.getElementById('pp-insights');
         if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
         var trSec = document.getElementById('pp-trends');
         if (trSec && !trSec.classList.contains('pp-trends-hidden')) renderTrends();
-        allLog = [];
         resetFilterControls();
         rebuildHostOptions();
         renderList();
