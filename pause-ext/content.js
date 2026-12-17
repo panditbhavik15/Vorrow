@@ -21,7 +21,7 @@
   let bypass = false;
   let afterTimer = null;
   let triageTimer = null;
-  let settings = { frequency: 'every', triage: false, mode: 'quick', focusMode: false };
+  let settings = { frequency: 'every', triage: false, mode: 'quick', focusMode: false, coach: true };
   let dayGateDate = '';
   let sessionGateDone = false;
   let confBeforeSel = null;
@@ -223,6 +223,36 @@
     }
   }
 
+  let coachTimer = null;
+
+  function coachTip(mode, thought, tried, reflectChecked) {
+    var t = String(thought == null ? '' : thought).trim();
+    if (t.length < 15) return 'One full sentence works best \u2014 what do you already suspect?';
+    if (t.indexOf('?') !== -1) return 'Before asking \u2014 write your own best guess as the thought.';
+    if (mode === 'deep' && !String(tried == null ? '' : tried).trim()) return 'Fill in what you\u2019ve already tried \u2014 even one line helps.';
+    if (mode === 'reflect' && !reflectChecked) return 'Tick the box only if you really gave it a moment first.';
+    return '';
+  }
+
+  function updateCoachTip() {
+    if (!panel) return;
+    var tipEl = panel.querySelector('.pp-coach-tip');
+    if (!tipEl) return;
+    var thought = thoughtEl ? thoughtEl.value : '';
+    var tried = triedEl ? triedEl.value : '';
+    var reflectChecked = reflectEl ? !!reflectEl.checked : false;
+    tipEl.textContent = coachTip(settings.mode, thought, tried, reflectChecked);
+  }
+
+  function scheduleCoachTip() {
+    if (!settings.coach) return;
+    if (coachTimer) clearTimeout(coachTimer);
+    coachTimer = setTimeout(function () {
+      coachTimer = null;
+      updateCoachTip();
+    }, 300);
+  }
+
   function buildPanel() {
     if (panel && panelMode === settings.mode && document.body.contains(panel)) return;
     if (panel && document.body.contains(panel)) panel.remove();
@@ -240,6 +270,9 @@
     }
     if (settings.mode === 'reflect') {
       parts.push('<label class="pp-reflect"><input type="checkbox" class="pp-reflect-check"> I\u2019ve already tried thinking about this myself</label>');
+    }
+    if (settings.coach) {
+      parts.push('<div class="pp-coach-tip"></div>');
     }
     parts.push(buildConfRow('How sure are you?'));
     parts.push('<div class="pp-row">');
@@ -264,6 +297,19 @@
     if (thoughtEl) {
       thoughtEl.addEventListener('input', function () {
         if (settings.triage) scheduleTriageCheck();
+        if (settings.coach) scheduleCoachTip();
+      });
+    }
+    if (triedEl) {
+      triedEl.addEventListener('input', function () {
+        if (settings.coach) scheduleCoachTip();
+      });
+    }
+    if (reflectEl) {
+      reflectEl.addEventListener('change', function () {
+        if (!settings.coach) return;
+        if (coachTimer) { clearTimeout(coachTimer); coachTimer = null; }
+        updateCoachTip();
       });
     }
     setConfUI(panel, confBeforeSel);
@@ -283,6 +329,11 @@
     if (triedEl) triedEl.value = '';
     if (hypothesisEl) hypothesisEl.value = '';
     if (reflectEl) reflectEl.checked = false;
+    if (coachTimer) { clearTimeout(coachTimer); coachTimer = null; }
+    if (panel) {
+      var tipEl = panel.querySelector('.pp-coach-tip');
+      if (tipEl) tipEl.textContent = '';
+    }
     confBeforeSel = null;
     if (panel) setConfUI(panel, null);
   }
@@ -508,7 +559,8 @@
           frequency: s.frequency || 'every',
           triage: !!s.triage,
           mode: s.mode || 'quick',
-          focusMode: !!s.focusMode
+          focusMode: !!s.focusMode,
+          coach: s.coach !== false
         };
         if (prevMode !== settings.mode) {
           buildPanel();
@@ -540,11 +592,12 @@
       frequency: s.frequency || 'every',
       triage: !!s.triage,
       mode: s.mode || 'quick',
-      focusMode: !!s.focusMode
+      focusMode: !!s.focusMode,
+      coach: s.coach !== false
     };
     dayGateDate = (localData[DAY_GATE_KEY] || {}).date || '';
     sessionGateDone = !!((sessionData[SESSION_GATE_KEY] || {}).done);
     buildPanel();
-    console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on, mode: ' + settings.mode + ', focus: ' + (settings.focusMode ? 'on' : 'off') + ')');
+    console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on, mode: ' + settings.mode + ', focus: ' + (settings.focusMode ? 'on' : 'off') + ', coach: ' + (settings.coach ? 'on' : 'off') + ')');
   });
 })();

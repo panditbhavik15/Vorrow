@@ -295,3 +295,15 @@
 }
 #pp-insights #pp-mode-table td:first-child { text-align: left; color: #e8e8ea; }
 #pp-insights #pp-mode-table tbody tr:last-child td { border-bottom: none; }
+
+#pause-panel .pp-coach-tip {
+  min-height: 16px;
+  margin-top: 6px;
+  color: #8a8f98;
+  font-size: 12px;
+  font-style: italic;
+  line-height: 1.35;
+}
+#pp-coach {
+  cursor: pointer;
+}
