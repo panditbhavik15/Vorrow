@@ -244,6 +244,129 @@
     }).catch(function (err) { console.warn('[Pause] export csv failed', err); });
   }
 
+  function localDayKey(ts) {
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return null;
+    var y = d.getFullYear();
+    var m = d.getMonth() + 1;
+    var day = d.getDate();
+    return y + '-' + (m < 10 ? '0' + m : '' + m) + '-' + (day < 10 ? '0' + day : '' + day);
+  }
+
+  function roundOne(n) {
+    return Math.round(n * 10) / 10;
+  }
+
+  function formatShift(v) {
+    if (v === null || typeof v !== 'number' || !isFinite(v)) return '\u2014';
+    var r = roundOne(v);
+    if (r === 0) return '0.0';
+    return (r > 0 ? '+' : '-') + Math.abs(r).toFixed(1);
+  }
+
+  function emptyModeBucket() {
+    return { entries: 0, reviewed: 0, changed: 0, confSum: 0, confPairs: 0 };
+  }
+
+  function summarizeBucket(b) {
+    return {
+      entries: b.entries,
+      changedRate: b.reviewed ? Math.round(b.changed / b.reviewed * 100) : null,
+      confShift: b.confPairs ? roundOne(b.confSum / b.confPairs) : null,
+      confPairs: b.confPairs
+    };
+  }
+
+  function computeInsights(log) {
+    var list = Array.isArray(log) ? log : [];
+    var total = list.length;
+    var days = {};
+    var reviewed = 0;
+    var changedTrue = 0;
+    var confSum = 0;
+    var confPairs = 0;
+    var buckets = { quick: emptyModeBucket(), deep: emptyModeBucket(), reflect: emptyModeBucket(), legacy: emptyModeBucket() };
+    for (var i = 0; i < total; i++) {
+      var e = list[i] || {};
+      var key = localDayKey(e.ts);
+      if (key) days[key] = true;
+      var wasReviewed = (e.changed === true || e.changed === false);
+      if (wasReviewed) reviewed++;
+      if (e.changed === true) changedTrue++;
+      var b = buckets[(e.mode === 'quick' || e.mode === 'deep' || e.mode === 'reflect') ? e.mode : 'legacy'];
+      b.entries++;
+      if (wasReviewed) b.reviewed++;
+      if (e.changed === true) b.changed++;
+      if (typeof e.confBefore === 'number' && isFinite(e.confBefore) && typeof e.confAfter === 'number' && isFinite(e.confAfter)) {
+        var diff = e.confAfter - e.confBefore;
+        confSum += diff;
+        confPairs++;
+        b.confSum += diff;
+        b.confPairs++;
+      }
+    }
+    var activeDays = Object.keys(days).length;
+    var streak = 0;
+    var now = new Date();
+    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (!days[localDayKey(end.getTime())]) {
+      end.setDate(end.getDate() - 1);
+      if (!days[localDayKey(end.getTime())]) end = null;
+    }
+    if (end) {
+      while (days[localDayKey(end.getTime())]) {
+        streak++;
+        end.setDate(end.getDate() - 1);
+      }
+    }
+    var byMode = {
+      quick: summarizeBucket(buckets.quick),
+      deep: summarizeBucket(buckets.deep),
+      reflect: summarizeBucket(buckets.reflect),
+      legacy: summarizeBucket(buckets.legacy)
+    };
+    return {
+      streak: streak,
+      total: total,
+      activeDays: activeDays,
+      reviewRate: total ? Math.round(reviewed / total * 100) : 0,
+      changedRate: reviewed ? Math.round(changedTrue / reviewed * 100) : null,
+      confShift: confPairs ? roundOne(confSum / confPairs) : null,
+      confPairs: confPairs,
+      byMode: byMode
+    };
+  }
+
+  function setInsightText(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
+  }
+
+  function renderInsights() {
+    var ins = computeInsights(allLog);
+    setInsightText('pp-streak', ins.streak > 0 ? ins.streak + '-day streak' : 'No streak yet');
+    setInsightText('pp-stat-total', String(ins.total));
+    setInsightText('pp-stat-days', String(ins.activeDays));
+    setInsightText('pp-stat-reviewrate', ins.reviewRate + '%');
+    setInsightText('pp-stat-changedrate', ins.changedRate === null ? '\u2014' : ins.changedRate + '%');
+    setInsightText('pp-stat-confshift', ins.confShift === null ? '\u2014' : formatShift(ins.confShift) + ' (' + ins.confPairs + (ins.confPairs === 1 ? ' pair' : ' pairs') + ')');
+    var tbody = document.getElementById('pp-mode-tbody');
+    if (tbody) {
+      var order = ['quick', 'deep', 'reflect', 'legacy'];
+      var rows = [];
+      for (var i = 0; i < order.length; i++) {
+        var name = order[i];
+        var r = ins.byMode[name];
+        rows.push(
+          '<tr><td>' + name + '</td><td>' + r.entries + '</td><td>' +
+          (r.changedRate === null ? '\u2014' : r.changedRate + '%') + '</td><td>' +
+          (r.confShift === null ? '\u2014' : formatShift(r.confShift)) + '</td></tr>'
+        );
+      }
+      tbody.innerHTML = rows.join('');
+    }
+  }
+
   function handleClear() {
     readLog().then(function (log) {
       if (!log.length) return;
@@ -252,6 +375,8 @@
       if (!window.confirm(msg)) return;
       return chrome.storage.local.remove(STORE_KEY).then(function () {
         console.log('[Pause] cleared ' + n + ' entries');
+        var insSec = document.getElementById('pp-insights');
+        if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
         allLog = [];
         resetFilterControls();
         rebuildHostOptions();
@@ -305,6 +430,23 @@
     if (h) h.value = '';
     if (f) f.value = '';
     if (m) m.value = '';
+  }
+
+  var insightsToggle = document.getElementById('pp-insights-toggle');
+  var insightsSection = document.getElementById('pp-insights');
+  var insightsOpened = false;
+  if (insightsToggle && insightsSection) {
+    insightsToggle.addEventListener('click', function () {
+      var hidden = insightsSection.classList.toggle('pp-insights-hidden');
+      insightsToggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
+      if (!hidden) {
+        renderInsights();
+        if (!insightsOpened) {
+          insightsOpened = true;
+          console.log('[Pause] insights rendered');
+        }
+      }
+    });
   }
 
   document.getElementById('pp-export').addEventListener('click', handleExport);
