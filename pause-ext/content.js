@@ -3,6 +3,7 @@
   let panel = null;
   let thoughtEl = null;
   let activeEditor = null;
+  let bypass = false;
 
   const EDITOR_SELECTORS = [
     'div#prompt-textarea[contenteditable="true"]',
@@ -13,10 +14,25 @@
     'textarea[data-id="root"]'
   ];
 
+  const SEND_BUTTON_SELECTORS = [
+    'button[data-testid="send-button"]',
+    'button[aria-label*="Send" i]',
+    'button[aria-label*="send message" i]',
+    'button[type="submit"]'
+  ];
+
   function findEditor() {
-    for (const sel of EDITOR_SELECTORS) {
-      const el = document.querySelector(sel);
+    for (var i = 0; i < EDITOR_SELECTORS.length; i++) {
+      var el = document.querySelector(EDITOR_SELECTORS[i]);
       if (el) return el;
+    }
+    return null;
+  }
+
+  function findSendButton() {
+    for (var i = 0; i < SEND_BUTTON_SELECTORS.length; i++) {
+      var b = document.querySelector(SEND_BUTTON_SELECTORS[i]);
+      if (b && !b.disabled) return b;
     }
     return null;
   }
@@ -51,8 +67,72 @@
     if (panel) panel.classList.add('hidden');
   }
 
+  function getEditorText(el) {
+    if (!el) return '';
+    return el.tagName === 'TEXTAREA' ? el.value : (el.innerText || '').trim();
+  }
+
+  function injectPrefix(editor, prefix) {
+    if (editor.tagName === 'TEXTAREA') {
+      editor.value = prefix + editor.value;
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    editor.focus();
+    var sel = window.getSelection();
+    var range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    var ok = false;
+    try { ok = document.execCommand('insertText', false, prefix); } catch (err) { ok = false; }
+    if (!ok) {
+      editor.textContent = prefix + editor.textContent;
+      editor.dispatchEvent(new InputEvent('input', {
+        bubbles: true, inputType: 'insertText', data: prefix
+      }));
+    }
+  }
+
+  function dispatchEnter(editor) {
+    editor.dispatchEvent(new KeyboardEvent('keydown', {
+      key: 'Enter', code: 'Enter', keyCode: 13, which: 13,
+      bubbles: true, cancelable: true
+    }));
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
+    var editor = findEditor();
+    if (!editor) return;
+    if (e.target !== editor && !editor.contains(e.target)) return;
+    if (bypass) { bypass = false; return; }
+
+    var thought = thoughtEl ? thoughtEl.value.trim() : '';
+    if (!thought) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    var prefix = 'My initial thought: ' + thought + '\n\n';
+    injectPrefix(editor, prefix);
+    hidePanel();
+
+    bypass = true;
+    setTimeout(function () { dispatchEnter(editor); }, 40);
+
+    setTimeout(function () {
+      bypass = false;
+      if (getEditorText(editor).length > 0) {
+        var btn = findSendButton();
+        if (btn) btn.click();
+      }
+    }, 400);
+  }, true);
+
   document.addEventListener('focusin', function (e) {
-    const ed = findEditor();
+    var ed = findEditor();
     if (!ed) return;
     if (e.target === ed || ed.contains(e.target)) {
       activeEditor = ed;
@@ -74,5 +154,5 @@
   }).observe(document.body, { childList: true });
 
   buildPanel();
-  console.log('[Pause] panel ready');
+  console.log('[Pause] ready (interception on)');
 })();
