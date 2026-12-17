@@ -19,6 +19,8 @@
   let settings = { frequency: 'every', triage: false };
   let dayGateDate = '';
   let sessionGateDone = false;
+  let confBeforeSel = null;
+  let confAfterSel = null;
 
   const EDITOR_SELECTORS = [
     'div#prompt-textarea[contenteditable="true"]',
@@ -173,6 +175,43 @@
     }, TRIAGE_DEBOUNCE_MS);
   }
 
+  function setConfUI(container, value) {
+    if (!container) return;
+    var btns = container.querySelectorAll('.pp-conf button');
+    for (var i = 0; i < btns.length; i++) {
+      var v = parseInt(btns[i].getAttribute('data-v'), 10);
+      if (v === value) btns[i].classList.add('active');
+      else btns[i].classList.remove('active');
+    }
+  }
+
+  function buildConfRow(labelText) {
+    return [
+      '<div class="pp-conf">',
+      '  <span class="pp-conf-label">' + labelText + '</span>',
+      '  <button type="button" data-v="1" aria-label="Confidence 1 of 5">1</button>',
+      '  <button type="button" data-v="2" aria-label="Confidence 2 of 5">2</button>',
+      '  <button type="button" data-v="3" aria-label="Confidence 3 of 5">3</button>',
+      '  <button type="button" data-v="4" aria-label="Confidence 4 of 5">4</button>',
+      '  <button type="button" data-v="5" aria-label="Confidence 5 of 5">5</button>',
+      '</div>'
+    ].join('');
+  }
+
+  function wireConfButtons(container, getSel, setSel) {
+    var btns = container.querySelectorAll('.pp-conf button');
+    for (var i = 0; i < btns.length; i++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          var v = parseInt(btn.getAttribute('data-v'), 10);
+          var current = getSel();
+          setSel(current === v ? null : v);
+          setConfUI(container, getSel());
+        });
+      })(btns[i]);
+    }
+  }
+
   function buildPanel() {
     if (panel && document.body.contains(panel)) return;
     panel = document.createElement('div');
@@ -181,6 +220,7 @@
     panel.innerHTML = [
       '<div class="pp-title">Before you ask \u2014 what\u2019s your first thought?</div>',
       '<textarea placeholder="One sentence is enough. Your own guess, before the AI answers."></textarea>',
+      buildConfRow('How sure are you?'),
       '<div class="pp-row">',
       '  <span class="pp-hint">Your thought gets attached to the prompt</span>',
       '  <button type="button" class="pp-skip">Skip</button>',
@@ -190,9 +230,12 @@
     thoughtEl = panel.querySelector('textarea');
     panel.querySelector('.pp-skip').addEventListener('click', function () {
       if (thoughtEl) thoughtEl.value = '';
+      confBeforeSel = null;
+      setConfUI(panel, null);
       hidePanel();
       markGateDone();
     });
+    wireConfButtons(panel, function () { return confBeforeSel; }, function (v) { confBeforeSel = v; });
     if (thoughtEl) {
       thoughtEl.addEventListener('input', function () {
         if (settings.triage) scheduleTriageCheck();
@@ -225,21 +268,24 @@
 
   function showAfterCheck() {
     if (document.getElementById(AFTER_ID)) return;
+    confAfterSel = null;
     var d = document.createElement('div');
     d.id = AFTER_ID;
     d.innerHTML = [
       '<div class="pp-title">Did your view change?</div>',
       '<textarea placeholder="Briefly \u2014 what shifted, if anything?"></textarea>',
+      buildConfRow('How sure now?'),
       '<div class="pp-row">',
       '  <button type="button" class="pp-dismiss">Dismiss</button>',
       '  <button type="button" class="pp-save primary">Save</button>',
       '</div>'
     ].join('');
     document.body.appendChild(d);
+    wireConfButtons(d, function () { return confAfterSel; }, function (v) { confAfterSel = v; });
     d.querySelector('.pp-dismiss').addEventListener('click', function () { d.remove(); });
     d.querySelector('.pp-save').addEventListener('click', async function () {
       var note = d.querySelector('textarea').value.trim();
-      await updateLast({ changed: !!note, note: note });
+      await updateLast({ changed: !!note, note: note, confAfter: confAfterSel });
       d.remove();
     });
   }
@@ -286,11 +332,15 @@
       prompt: originalPrompt,
       thought: thought,
       changed: null,
-      note: ''
+      note: '',
+      confBefore: confBeforeSel,
+      confAfter: null
     });
     scheduleAfterCheck();
     markGateDone();
     if (thoughtEl) thoughtEl.value = '';
+    confBeforeSel = null;
+    setConfUI(panel, null);
   }
 
   document.addEventListener('keydown', function (e) {
@@ -374,6 +424,7 @@
   new MutationObserver(function () {
     if (panel && !document.body.contains(panel)) {
       document.body.appendChild(panel);
+      setConfUI(panel, confBeforeSel);
     }
   }).observe(document.body, { childList: true });
 
@@ -409,6 +460,6 @@
     dayGateDate = (localData[DAY_GATE_KEY] || {}).date || '';
     sessionGateDone = !!((sessionData[SESSION_GATE_KEY] || {}).done);
     buildPanel();
-    console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ')');
+    console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on)');
   });
 })();

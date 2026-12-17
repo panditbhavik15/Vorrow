@@ -37,8 +37,22 @@
     return '<span class="pp-flag unreviewed">not reviewed</span>';
   }
 
+  function renderConfidence(e) {
+    var b = (typeof e.confBefore === 'number') ? e.confBefore : null;
+    var a = (typeof e.confAfter === 'number') ? e.confAfter : null;
+    if (b === null && a === null) return '';
+    if (b !== null && a !== null) {
+      return '<div class="pp-conf-inline"><b>Confidence:</b> ' + b + '/5 \u2192 ' + a + '/5</div>';
+    }
+    if (b !== null) {
+      return '<div class="pp-conf-inline"><b>Confidence:</b> ' + b + '/5</div>';
+    }
+    return '<div class="pp-conf-inline"><b>Confidence after:</b> ' + a + '/5</div>';
+  }
+
   function renderEntry(e) {
     var thoughtHtml = '<div class="pp-thought"><b>First thought:</b> ' + esc(e.thought) + '</div>';
+    var confHtml = renderConfidence(e);
     var afterHtml = '';
     if (e.changed === false) {
       afterHtml = '<div class="pp-after"><b>After:</b> reviewed, view unchanged</div>';
@@ -53,6 +67,7 @@
       '  </div>',
       '  <div class="pp-prompt">' + esc(truncate(e.prompt, PROMPT_MAX)) + '</div>',
       '  ' + thoughtHtml,
+      '  ' + confHtml,
       '  ' + afterHtml,
       '</div>'
     ].join('');
