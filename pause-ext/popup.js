@@ -367,6 +367,90 @@
     }
   }
 
+  function computeTrends(log, now) {
+    var ref = now instanceof Date ? now : new Date();
+    var list = Array.isArray(log) ? log : [];
+    var y = ref.getFullYear();
+    var mo = ref.getMonth();
+    var da = ref.getDate();
+    var thisWeekStart = new Date(y, mo, da - 6).getTime();
+    var prevWeekStart = new Date(y, mo, da - 13).getTime();
+    var volThis = 0;
+    var volPrev = 0;
+    var reviewed = 0;
+    var changedTrue = 0;
+    var recentConfSum = 0;
+    var recentConfCount = 0;
+    var allConfSum = 0;
+    var allConfCount = 0;
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (!e || typeof e.ts !== 'number' || !isFinite(e.ts)) continue;
+      var d = new Date(e.ts);
+      if (isNaN(d.getTime())) continue;
+      var ts = e.ts;
+      if (ts >= thisWeekStart) volThis++;
+      else if (ts >= prevWeekStart) volPrev++;
+      var inRecent = ts >= prevWeekStart;
+      if (inRecent) {
+        if (e.changed === true || e.changed === false) {
+          reviewed++;
+          if (e.changed === true) changedTrue++;
+        }
+      }
+      if (typeof e.confBefore === 'number' && isFinite(e.confBefore)) {
+        allConfSum += e.confBefore;
+        allConfCount++;
+        if (inRecent) {
+          recentConfSum += e.confBefore;
+          recentConfCount++;
+        }
+      }
+    }
+    return {
+      volThis: volThis,
+      volPrev: volPrev,
+      delta: volThis - volPrev,
+      viewChangedPct: reviewed ? Math.round(changedTrue / reviewed * 100) : null,
+      hasReviews: reviewed > 0,
+      confRecent: recentConfCount ? roundOne(recentConfSum / recentConfCount) : null,
+      confAll: allConfCount ? roundOne(allConfSum / allConfCount) : null,
+      hasConfRecent: recentConfCount > 0,
+      hasConfAll: allConfCount > 0
+    };
+  }
+
+  function formatConfAvg(v) {
+    var r = roundOne(v);
+    if (r === 0) r = 0;
+    return r.toFixed(1);
+  }
+
+  function renderTrends() {
+    var tr = computeTrends(allLog, new Date());
+    var volumeText = 'Prompts: ' + tr.volThis + ' this week vs ' + tr.volPrev + ' last week';
+    if (tr.volPrev >= 1) {
+      if (tr.delta > 0) volumeText += '\nChange: +' + tr.delta + ' vs last week';
+      else if (tr.delta < 0) volumeText += '\nChange: ' + tr.delta + ' vs last week';
+      else volumeText += '\nSame as last week';
+    }
+    setInsightText('pp-trend-volume', volumeText);
+    setInsightText('pp-trend-viewchanged', tr.hasReviews
+      ? 'AI changed your view in ' + tr.viewChangedPct + '% of reviewed prompts (14d)'
+      : 'AI changed your view in \u2014 (no reviews yet)');
+    var confText;
+    if (!tr.hasConfRecent && !tr.hasConfAll) {
+      confText = 'Starting confidence: \u2014';
+    } else if (tr.hasConfRecent && tr.hasConfAll) {
+      confText = 'Starting confidence: ' + formatConfAvg(tr.confRecent) + ' (14d avg) vs ' + formatConfAvg(tr.confAll) + ' (all-time avg)';
+    } else if (tr.hasConfRecent) {
+      confText = 'Starting confidence: ' + formatConfAvg(tr.confRecent) + ' (14d avg)';
+    } else {
+      confText = 'Starting confidence: ' + formatConfAvg(tr.confAll) + ' (all-time avg)';
+    }
+    setInsightText('pp-trend-conf', confText);
+  }
+
   function handleClear() {
     readLog().then(function (log) {
       if (!log.length) return;
@@ -377,6 +461,8 @@
         console.log('[Pause] cleared ' + n + ' entries');
         var insSec = document.getElementById('pp-insights');
         if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
+        var trSec = document.getElementById('pp-trends');
+        if (trSec && !trSec.classList.contains('pp-trends-hidden')) renderTrends();
         allLog = [];
         resetFilterControls();
         rebuildHostOptions();
@@ -438,6 +524,23 @@
     if (m) m.value = '';
   }
 
+  var trendsToggle = document.getElementById('pp-trends-toggle');
+  var trendsSection = document.getElementById('pp-trends');
+  var trendsOpened = false;
+  if (trendsToggle && trendsSection) {
+    trendsToggle.addEventListener('click', function () {
+      var tHidden = trendsSection.classList.toggle('pp-trends-hidden');
+      trendsToggle.setAttribute('aria-expanded', tHidden ? 'false' : 'true');
+      if (!tHidden) {
+        renderTrends();
+        if (!trendsOpened) {
+          trendsOpened = true;
+          console.log('[Pause] trends rendered');
+        }
+      }
+    });
+  }
+
   var insightsToggle = document.getElementById('pp-insights-toggle');
   var insightsSection = document.getElementById('pp-insights');
   var insightsOpened = false;
@@ -447,6 +550,7 @@
       insightsToggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
       if (!hidden) {
         renderInsights();
+        if (trendsSection && !trendsSection.classList.contains('pp-trends-hidden')) renderTrends();
         if (!insightsOpened) {
           insightsOpened = true;
           console.log('[Pause] insights rendered');
