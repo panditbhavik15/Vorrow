@@ -1,6 +1,7 @@
 (function () {
   const PANEL_ID = 'pause-panel';
   const AFTER_ID = 'pause-after';
+  const FOCUS_ID = 'pause-focus-curtain';
   const STORE_KEY = 'pause_log_v1';
   const SETTINGS_KEY = 'pause_settings_v1';
   const DAY_GATE_KEY = 'pause_day_gate_v1';
@@ -11,12 +12,16 @@
   const TRIAGE_DEBOUNCE_MS = 500;
 
   let panel = null;
+  let panelMode = null;
   let thoughtEl = null;
+  let triedEl = null;
+  let hypothesisEl = null;
+  let reflectEl = null;
   let activeEditor = null;
   let bypass = false;
   let afterTimer = null;
   let triageTimer = null;
-  let settings = { frequency: 'every', triage: false };
+  let settings = { frequency: 'every', triage: false, mode: 'quick', focusMode: false };
   let dayGateDate = '';
   let sessionGateDone = false;
   let confBeforeSel = null;
@@ -37,6 +42,12 @@
     'button[aria-label*="send message" i]',
     'button[type="submit"]'
   ];
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
 
   function todayLocal() {
     var d = new Date();
@@ -213,25 +224,39 @@
   }
 
   function buildPanel() {
-    if (panel && document.body.contains(panel)) return;
+    if (panel && panelMode === settings.mode && document.body.contains(panel)) return;
+    if (panel && document.body.contains(panel)) panel.remove();
     panel = document.createElement('div');
     panel.id = PANEL_ID;
     panel.classList.add('hidden');
-    panel.innerHTML = [
-      '<div class="pp-title">Before you ask \u2014 what\u2019s your first thought?</div>',
-      '<textarea placeholder="One sentence is enough. Your own guess, before the AI answers."></textarea>',
-      buildConfRow('How sure are you?'),
-      '<div class="pp-row">',
-      '  <span class="pp-hint">Your thought gets attached to the prompt</span>',
-      '  <button type="button" class="pp-skip">Skip</button>',
-      '</div>'
-    ].join('');
+    panelMode = settings.mode;
+
+    var parts = [];
+    parts.push('<div class="pp-title">Before you ask \u2014 what\u2019s your first thought?</div>');
+    parts.push('<textarea class="pp-thought-input" placeholder="One sentence is enough. Your own guess, before the AI answers."></textarea>');
+    if (settings.mode === 'deep') {
+      parts.push('<textarea class="pp-deep-tried" placeholder="What have I already tried? (optional)"></textarea>');
+      parts.push('<textarea class="pp-deep-hyp" placeholder="My hypothesis \u2014 what do I think is true? (optional)"></textarea>');
+    }
+    if (settings.mode === 'reflect') {
+      parts.push('<label class="pp-reflect"><input type="checkbox" class="pp-reflect-check"> I\u2019ve already tried thinking about this myself</label>');
+    }
+    parts.push(buildConfRow('How sure are you?'));
+    parts.push('<div class="pp-row">');
+    parts.push('  <span class="pp-hint">Your thought gets attached to the prompt</span>');
+    parts.push('  <button type="button" class="pp-skip">Skip</button>');
+    parts.push('</div>');
+
+    panel.innerHTML = parts.join('');
     document.body.appendChild(panel);
-    thoughtEl = panel.querySelector('textarea');
+
+    thoughtEl = panel.querySelector('.pp-thought-input');
+    triedEl = panel.querySelector('.pp-deep-tried');
+    hypothesisEl = panel.querySelector('.pp-deep-hyp');
+    reflectEl = panel.querySelector('.pp-reflect-check');
+
     panel.querySelector('.pp-skip').addEventListener('click', function () {
-      if (thoughtEl) thoughtEl.value = '';
-      confBeforeSel = null;
-      setConfUI(panel, null);
+      clearPanelState();
       hidePanel();
       markGateDone();
     });
@@ -241,6 +266,7 @@
         if (settings.triage) scheduleTriageCheck();
       });
     }
+    setConfUI(panel, confBeforeSel);
   }
 
   function showPanel() {
@@ -250,6 +276,15 @@
 
   function hidePanel() {
     if (panel) panel.classList.add('hidden');
+  }
+
+  function clearPanelState() {
+    if (thoughtEl) thoughtEl.value = '';
+    if (triedEl) triedEl.value = '';
+    if (hypothesisEl) hypothesisEl.value = '';
+    if (reflectEl) reflectEl.checked = false;
+    confBeforeSel = null;
+    if (panel) setConfUI(panel, null);
   }
 
   function removeAfterCheck() {
@@ -290,6 +325,29 @@
     });
   }
 
+  function showFocusCurtain(thought, mode, tried, hypothesis) {
+    if (document.getElementById(FOCUS_ID)) return;
+    var extras = '';
+    if (mode === 'deep') {
+      if (tried) extras += '<div class="pp-focus-line"><b>You tried:</b> ' + esc(tried) + '</div>';
+      if (hypothesis) extras += '<div class="pp-focus-line"><b>Your hypothesis:</b> ' + esc(hypothesis) + '</div>';
+    }
+    var c = document.createElement('div');
+    c.id = FOCUS_ID;
+    c.innerHTML = [
+      '<div class="pp-focus-card">',
+      '  <div class="pp-focus-title">Focus mode</div>',
+      '  <div class="pp-focus-label">Your first thought</div>',
+      '  <div class="pp-focus-thought">' + esc(thought) + '</div>',
+      '  ' + extras,
+      '  <div class="pp-focus-hint">Read your own thought again. Then reveal the answer.</div>',
+      '  <button type="button" class="pp-focus-show">Show answer</button>',
+      '</div>'
+    ].join('');
+    document.body.appendChild(c);
+    c.querySelector('.pp-focus-show').addEventListener('click', function () { c.remove(); });
+  }
+
   function injectPrefix(editor, prefix) {
     if (editor.tagName === 'TEXTAREA') {
       editor.value = prefix + editor.value;
@@ -326,6 +384,10 @@
     injectPrefix(editor, prefix);
     hidePanel();
 
+    var tried = triedEl ? triedEl.value.trim() : '';
+    var hypothesis = hypothesisEl ? hypothesisEl.value.trim() : '';
+    var reflectConfirmed = reflectEl ? !!reflectEl.checked : null;
+
     logEntry({
       ts: Date.now(),
       host: location.hostname,
@@ -334,16 +396,25 @@
       changed: null,
       note: '',
       confBefore: confBeforeSel,
-      confAfter: null
+      confAfter: null,
+      mode: settings.mode,
+      tried: settings.mode === 'deep' ? (tried || null) : null,
+      hypothesis: settings.mode === 'deep' ? (hypothesis || null) : null,
+      reflectConfirmed: settings.mode === 'reflect' ? reflectConfirmed : null
     });
     scheduleAfterCheck();
     markGateDone();
-    if (thoughtEl) thoughtEl.value = '';
-    confBeforeSel = null;
-    setConfUI(panel, null);
+    if (settings.focusMode) {
+      showFocusCurtain(thought, settings.mode, tried, hypothesis);
+    }
+    clearPanelState();
   }
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      var c = document.getElementById(FOCUS_ID);
+      if (c) { c.remove(); return; }
+    }
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
     var editor = findEditor();
     if (!editor) return;
@@ -432,7 +503,16 @@
     if (areaName === 'local') {
       if (changes[SETTINGS_KEY]) {
         var s = changes[SETTINGS_KEY].newValue || {};
-        settings = { frequency: s.frequency || 'every', triage: !!s.triage };
+        var prevMode = settings.mode;
+        settings = {
+          frequency: s.frequency || 'every',
+          triage: !!s.triage,
+          mode: s.mode || 'quick',
+          focusMode: !!s.focusMode
+        };
+        if (prevMode !== settings.mode) {
+          buildPanel();
+        }
         updatePanelVisibility();
       }
       if (changes[DAY_GATE_KEY]) {
@@ -456,10 +536,15 @@
     var localData = results[0] || {};
     var sessionData = results[1] || {};
     var s = localData[SETTINGS_KEY] || {};
-    settings = { frequency: s.frequency || 'every', triage: !!s.triage };
+    settings = {
+      frequency: s.frequency || 'every',
+      triage: !!s.triage,
+      mode: s.mode || 'quick',
+      focusMode: !!s.focusMode
+    };
     dayGateDate = (localData[DAY_GATE_KEY] || {}).date || '';
     sessionGateDone = !!((sessionData[SESSION_GATE_KEY] || {}).done);
     buildPanel();
-    console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on)');
+    console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on, mode: ' + settings.mode + ', focus: ' + (settings.focusMode ? 'on' : 'off') + ')');
   });
 })();

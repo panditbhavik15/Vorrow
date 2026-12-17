@@ -31,6 +31,7 @@
   border-radius: 8px;
   padding: 8px;
   font: inherit;
+  margin-top: 6px;
 }
 #pause-panel .pp-row {
   display: flex;
@@ -53,6 +54,16 @@
   cursor: pointer;
   font: inherit;
 }
+#pause-panel .pp-reflect {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 8px;
+  color: #c9ccd2;
+  font-size: 12px;
+  cursor: pointer;
+}
+#pause-panel .pp-reflect input[type="checkbox"] { cursor: pointer; }
 
 #pause-after {
   position: fixed;
@@ -136,3 +147,72 @@
   color: #fff;
   border-color: #4f7cff;
 }
+
+#pause-focus-curtain {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 11, 15, 0.90);
+  z-index: 2147483646;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #e8e8ea;
+}
+#pause-focus-curtain .pp-focus-card {
+  max-width: min(520px, 92vw);
+  padding: 22px 24px;
+  background: #16181d;
+  border: 1px solid #2a2d35;
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  box-sizing: border-box;
+}
+#pause-focus-curtain .pp-focus-title {
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8a8f98;
+  margin-bottom: 10px;
+}
+#pause-focus-curtain .pp-focus-label {
+  font-size: 11px;
+  color: #8a8f98;
+  margin-bottom: 4px;
+}
+#pause-focus-curtain .pp-focus-thought {
+  font-size: 15px;
+  font-weight: 600;
+  color: #e8e8ea;
+  word-break: break-word;
+  margin-bottom: 12px;
+}
+#pause-focus-curtain .pp-focus-line {
+  font-size: 12px;
+  color: #c9ccd2;
+  margin-bottom: 6px;
+  word-break: break-word;
+}
+#pause-focus-curtain .pp-focus-line b { color: #8a8f98; font-weight: 600; }
+#pause-focus-curtain .pp-focus-hint {
+  font-size: 12px;
+  color: #8a8f98;
+  margin-top: 8px;
+  margin-bottom: 14px;
+}
+#pause-focus-curtain .pp-focus-show {
+  background: #4f7cff;
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+#pause-focus-curtain .pp-focus-show:hover { background: #5f8cff; }

@@ -8,7 +8,7 @@
   const NO_MATCH_HTML = 'No entries match these filters.';
 
   let allLog = [];
-  let filters = { search: '', host: '', flag: '' };
+  let filters = { search: '', host: '', flag: '', mode: '' };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -41,6 +41,11 @@
     return '<span class="pp-flag unreviewed">not reviewed</span>';
   }
 
+  function modeBadge(mode) {
+    if (!mode) return '';
+    return '<span class="pp-flag mode">' + esc(mode) + '</span>';
+  }
+
   function renderConfidence(e) {
     var b = (typeof e.confBefore === 'number') ? e.confBefore : null;
     var a = (typeof e.confAfter === 'number') ? e.confAfter : null;
@@ -54,8 +59,21 @@
     return '<div class="pp-conf-inline"><b>Confidence after:</b> ' + a + '/5</div>';
   }
 
+  function renderModeExtra(e) {
+    var out = [];
+    if (e.mode === 'deep') {
+      if (e.tried) out.push('<div class="pp-thought"><b>Tried:</b> ' + esc(e.tried) + '</div>');
+      if (e.hypothesis) out.push('<div class="pp-thought"><b>Hypothesis:</b> ' + esc(e.hypothesis) + '</div>');
+    }
+    if (e.mode === 'reflect' && e.reflectConfirmed === true) {
+      out.push('<div class="pp-thought"><b>Confirmed:</b> tried thinking first</div>');
+    }
+    return out.join('');
+  }
+
   function renderEntry(e) {
     var thoughtHtml = '<div class="pp-thought"><b>First thought:</b> ' + esc(e.thought) + '</div>';
+    var modeExtraHtml = renderModeExtra(e);
     var confHtml = renderConfidence(e);
     var afterHtml = '';
     if (e.changed === false) {
@@ -66,11 +84,12 @@
     return [
       '<div class="pp-entry">',
       '  <div class="pp-meta">',
-      '    <span>' + esc(e.host || '') + '</span>',
+      '    <span>' + esc(e.host || '') + modeBadge(e.mode) + '</span>',
       '    <span>' + esc(relativeTime(e.ts)) + changedFlag(e.changed) + '</span>',
       '  </div>',
       '  <div class="pp-prompt">' + esc(truncate(e.prompt, PROMPT_MAX)) + '</div>',
       '  ' + thoughtHtml,
+      '  ' + modeExtraHtml,
       '  ' + confHtml,
       '  ' + afterHtml,
       '</div>'
@@ -88,11 +107,12 @@
 
   function matchesFilters(e) {
     if (filters.host && (e.host || '') !== filters.host) return false;
+    if (filters.mode && (e.mode || '') !== filters.mode) return false;
     if (filters.flag === 'changed' && e.changed !== true) return false;
     if (filters.flag === 'same' && e.changed !== false) return false;
     if (filters.flag === 'unreviewed' && e.changed !== null && e.changed !== undefined) return false;
     if (filters.search) {
-      var hay = [e.prompt, e.thought, e.note].join(' ').toLowerCase();
+      var hay = [e.prompt, e.thought, e.note, e.tried, e.hypothesis].join(' ').toLowerCase();
       if (hay.indexOf(filters.search.toLowerCase()) === -1) return false;
     }
     return true;
@@ -169,6 +189,9 @@
     else if (e.changed === false) changed = 'false';
     var confB = (typeof e.confBefore === 'number') ? e.confBefore : '';
     var confA = (typeof e.confAfter === 'number') ? e.confAfter : '';
+    var reflect = '';
+    if (e.reflectConfirmed === true) reflect = 'true';
+    else if (e.reflectConfirmed === false) reflect = 'false';
     return [
       (e.ts == null ? '' : e.ts),
       (e.host == null ? '' : e.host),
@@ -177,7 +200,11 @@
       changed,
       (e.note == null ? '' : e.note),
       confB,
-      confA
+      confA,
+      (e.mode == null ? '' : e.mode),
+      (e.tried == null ? '' : e.tried),
+      (e.hypothesis == null ? '' : e.hypothesis),
+      reflect
     ].map(csvEscape).join(',');
   }
 
@@ -201,7 +228,7 @@
   function handleExportCsv() {
     readLog().then(function (log) {
       if (!log.length) return;
-      var header = ['ts', 'host', 'prompt', 'thought', 'changed', 'note', 'confBefore', 'confAfter'].join(',');
+      var header = ['ts', 'host', 'prompt', 'thought', 'changed', 'note', 'confBefore', 'confAfter', 'mode', 'tried', 'hypothesis', 'reflectConfirmed'].join(',');
       var rows = log.map(function (e) { return entryToCsvRow(e); });
       var csv = header + '\n' + rows.join('\n') + '\n';
       var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -238,16 +265,25 @@
       var s = data[SETTINGS_KEY] || {};
       return {
         frequency: s.frequency || 'every',
-        triage: !!s.triage
+        triage: !!s.triage,
+        mode: s.mode || 'quick',
+        focusMode: !!s.focusMode
       };
     });
   }
 
   function writeSettings(patch) {
     return readSettings().then(function (current) {
-      var next = { frequency: current.frequency, triage: current.triage };
+      var next = {
+        frequency: current.frequency,
+        triage: current.triage,
+        mode: current.mode,
+        focusMode: current.focusMode
+      };
       if ('frequency' in patch) next.frequency = patch.frequency;
       if ('triage' in patch) next.triage = patch.triage;
+      if ('mode' in patch) next.mode = patch.mode;
+      if ('focusMode' in patch) next.focusMode = patch.focusMode;
       return chrome.storage.local.set({ [SETTINGS_KEY]: next });
     });
   }
@@ -260,13 +296,15 @@
   }
 
   function resetFilterControls() {
-    filters = { search: '', host: '', flag: '' };
+    filters = { search: '', host: '', flag: '', mode: '' };
     var s = document.getElementById('pp-search');
     var h = document.getElementById('pp-host-filter');
     var f = document.getElementById('pp-flag-filter');
+    var m = document.getElementById('pp-mode-filter');
     if (s) s.value = '';
     if (h) h.value = '';
     if (f) f.value = '';
+    if (m) m.value = '';
   }
 
   document.getElementById('pp-export').addEventListener('click', handleExport);
@@ -288,6 +326,11 @@
     renderList();
   });
 
+  document.getElementById('pp-mode-filter').addEventListener('change', function (e) {
+    filters.mode = e.target.value;
+    renderList();
+  });
+
   document.getElementById('pp-frequency').addEventListener('change', function (e) {
     var freq = e.target.value;
     writeSettings({ frequency: freq }).then(function () {
@@ -295,6 +338,20 @@
       if (freq === 'session') return chrome.storage.session.remove(SESSION_GATE_KEY).catch(function () {});
     }).then(function () {
       console.log('[Pause] frequency set to ' + freq);
+    });
+  });
+
+  document.getElementById('pp-mode').addEventListener('change', function (e) {
+    var mode = e.target.value;
+    writeSettings({ mode: mode }).then(function () {
+      console.log('[Pause] mode set to ' + mode);
+    });
+  });
+
+  document.getElementById('pp-focus').addEventListener('change', function (e) {
+    var enabled = e.target.checked;
+    writeSettings({ focusMode: enabled }).then(function () {
+      console.log('[Pause] focus mode ' + (enabled ? 'on' : 'off'));
     });
   });
 
@@ -313,6 +370,8 @@
 
   readSettings().then(function (s) {
     document.getElementById('pp-frequency').value = s.frequency;
+    document.getElementById('pp-mode').value = s.mode;
+    document.getElementById('pp-focus').checked = s.focusMode;
     document.getElementById('pp-triage').checked = s.triage;
   });
 
