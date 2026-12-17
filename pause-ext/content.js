@@ -4,16 +4,21 @@
   const STORE_KEY = 'pause_log_v1';
   const SETTINGS_KEY = 'pause_settings_v1';
   const DAY_GATE_KEY = 'pause_day_gate_v1';
+  const SESSION_GATE_KEY = 'pause_session_gate_v1';
   const MAX_LOG = 500;
   const AFTER_DELAY_MS = 15000;
+  const TRIAGE_THRESHOLD = 0;
+  const TRIAGE_DEBOUNCE_MS = 500;
 
   let panel = null;
   let thoughtEl = null;
   let activeEditor = null;
   let bypass = false;
   let afterTimer = null;
-  let settings = { frequency: 'every' };
+  let triageTimer = null;
+  let settings = { frequency: 'every', triage: false };
   let dayGateDate = '';
+  let sessionGateDone = false;
 
   const EDITOR_SELECTORS = [
     'div#prompt-textarea[contenteditable="true"]',
@@ -40,6 +45,7 @@
   function shouldGate() {
     if (settings.frequency === 'every') return true;
     if (settings.frequency === 'day') return dayGateDate !== todayLocal();
+    if (settings.frequency === 'session') return !sessionGateDone;
     return true;
   }
 
@@ -48,6 +54,11 @@
       var today = todayLocal();
       dayGateDate = today;
       return chrome.storage.local.set({ [DAY_GATE_KEY]: { date: today } });
+    }
+    if (settings.frequency === 'session') {
+      sessionGateDone = true;
+      return chrome.storage.session.set({ [SESSION_GATE_KEY]: { done: true } })
+        .catch(function (err) { console.warn('[Pause] session gate write failed', err); });
     }
     return Promise.resolve();
   }
@@ -103,6 +114,65 @@
     }
   }
 
+  function getEditorText(el) {
+    if (!el) return '';
+    return el.tagName === 'TEXTAREA' ? el.value : (el.innerText || '').trim();
+  }
+
+  function scorePrompt(text) {
+    if (!text) return 0;
+    var s = String(text).trim();
+    if (!s) return 0;
+    var lower = s.toLowerCase();
+    var score = 0;
+    if (s.length > 500) score += 4;
+    else if (s.length > 200) score += 3;
+    else if (s.length > 100) score += 2;
+    else if (s.length > 50) score += 1;
+    if (s.length < 20) score -= 2;
+    if (s.indexOf('?') >= 0) score += 1;
+    if ((s.match(/\?/g) || []).length >= 2) score += 2;
+    if (/\b(how|why)\b/.test(lower)) score += 1;
+    if (/\b(explain|analyze|analyse|compare|contrast|evaluate|assess)\b/.test(lower)) score += 2;
+    if (/\b(debug|refactor|design|architect|optimize|optimise|fix)\b/.test(lower)) score += 2;
+    if (/\b(write|draft|compose|create)\b/.test(lower)) score += 2;
+    if (/\b(should i|what if|how should|what would)\b/.test(lower)) score += 2;
+    if (/\b(trade-?off|pros and cons|advantages and disadvantages)\b/.test(lower)) score += 2;
+    if (/\bdifference between\b/.test(lower)) score += 1;
+    if ((s.match(/[.!?]+/g) || []).length >= 2) score += 1;
+    if (/\btranslate\b/.test(lower)) score -= 2;
+    if (/\bcapital of\b/.test(lower)) score -= 2;
+    if (/\bspell\b/.test(lower)) score -= 2;
+    if (/\bwhat time\b|\bwhat day\b|\bwhat year\b|\bwhat date\b/.test(lower)) score -= 2;
+    if (/\bconvert\b/.test(lower)) score -= 1;
+    return score;
+  }
+
+  function shouldShowPanel() {
+    if (!shouldGate()) return false;
+    if (!settings.triage) return true;
+    var ed = findEditor();
+    if (!ed) return false;
+    var text = getEditorText(ed).trim();
+    if (!text) return true;
+    var thought = thoughtEl ? thoughtEl.value.trim() : '';
+    if (thought) return true;
+    return scorePrompt(text) >= TRIAGE_THRESHOLD;
+  }
+
+  function updatePanelVisibility() {
+    if (shouldShowPanel()) showPanel(); else hidePanel();
+  }
+
+  function scheduleTriageCheck() {
+    if (!settings.triage) return;
+    if (triageTimer) clearTimeout(triageTimer);
+    triageTimer = setTimeout(function () {
+      triageTimer = null;
+      updatePanelVisibility();
+    }, TRIAGE_DEBOUNCE_MS);
+  }
+
   function buildPanel() {
     if (panel && document.body.contains(panel)) return;
     panel = document.createElement('div');
@@ -123,6 +193,11 @@
       hidePanel();
       markGateDone();
     });
+    if (thoughtEl) {
+      thoughtEl.addEventListener('input', function () {
+        if (settings.triage) scheduleTriageCheck();
+      });
+    }
   }
 
   function showPanel() {
@@ -167,11 +242,6 @@
       await updateLast({ changed: !!note, note: note });
       d.remove();
     });
-  }
-
-  function getEditorText(el) {
-    if (!el) return '';
-    return el.tagName === 'TEXTAREA' ? el.value : (el.innerText || '').trim();
   }
 
   function injectPrefix(editor, prefix) {
@@ -281,9 +351,18 @@
     if (!ed) return;
     if (e.target === ed || ed.contains(e.target)) {
       activeEditor = ed;
-      if (shouldGate()) showPanel(); else hidePanel();
+      updatePanelVisibility();
     }
   });
+
+  document.addEventListener('input', function (e) {
+    if (!settings.triage) return;
+    var ed = findEditor();
+    if (!ed) return;
+    if (e.target === ed || ed.contains(e.target)) {
+      scheduleTriageCheck();
+    }
+  }, true);
 
   document.addEventListener('mousedown', function (e) {
     if (!panel || panel.classList.contains('hidden')) return;
@@ -299,20 +378,37 @@
   }).observe(document.body, { childList: true });
 
   chrome.storage.onChanged.addListener(function (changes, areaName) {
-    if (areaName !== 'local') return;
-    if (changes[SETTINGS_KEY]) {
-      settings = changes[SETTINGS_KEY].newValue || { frequency: 'every' };
-    }
-    if (changes[DAY_GATE_KEY]) {
-      var g = changes[DAY_GATE_KEY].newValue || {};
-      dayGateDate = g.date || '';
+    if (areaName === 'local') {
+      if (changes[SETTINGS_KEY]) {
+        var s = changes[SETTINGS_KEY].newValue || {};
+        settings = { frequency: s.frequency || 'every', triage: !!s.triage };
+        updatePanelVisibility();
+      }
+      if (changes[DAY_GATE_KEY]) {
+        var g = changes[DAY_GATE_KEY].newValue || {};
+        dayGateDate = g.date || '';
+        updatePanelVisibility();
+      }
+    } else if (areaName === 'session') {
+      if (changes[SESSION_GATE_KEY]) {
+        var s2 = changes[SESSION_GATE_KEY].newValue || {};
+        sessionGateDone = !!s2.done;
+        updatePanelVisibility();
+      }
     }
   });
 
-  chrome.storage.local.get([SETTINGS_KEY, DAY_GATE_KEY]).then(function (data) {
-    settings = data[SETTINGS_KEY] || { frequency: 'every' };
-    dayGateDate = (data[DAY_GATE_KEY] || {}).date || '';
+  Promise.all([
+    chrome.storage.local.get([SETTINGS_KEY, DAY_GATE_KEY]),
+    chrome.storage.session.get(SESSION_GATE_KEY).catch(function () { return {}; })
+  ]).then(function (results) {
+    var localData = results[0] || {};
+    var sessionData = results[1] || {};
+    var s = localData[SETTINGS_KEY] || {};
+    settings = { frequency: s.frequency || 'every', triage: !!s.triage };
+    dayGateDate = (localData[DAY_GATE_KEY] || {}).date || '';
+    sessionGateDone = !!((sessionData[SESSION_GATE_KEY] || {}).done);
     buildPanel();
-    console.log('[Pause] ready (frequency: ' + settings.frequency + ')');
+    console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ')');
   });
 })();

@@ -2,6 +2,7 @@
   const STORE_KEY = 'pause_log_v1';
   const SETTINGS_KEY = 'pause_settings_v1';
   const DAY_GATE_KEY = 'pause_day_gate_v1';
+  const SESSION_GATE_KEY = 'pause_session_gate_v1';
   const PROMPT_MAX = 140;
   const EMPTY_HTML = 'No entries yet.<br>Send a prompt with a thought to see it here.';
 
@@ -121,18 +122,30 @@
     }).catch(function (err) { console.warn('[Pause] clear failed', err); });
   }
 
-  function readFrequency() {
+  function readSettings() {
     return chrome.storage.local.get(SETTINGS_KEY).then(function (data) {
-      return (data[SETTINGS_KEY] || {}).frequency || 'every';
+      var s = data[SETTINGS_KEY] || {};
+      return {
+        frequency: s.frequency || 'every',
+        triage: !!s.triage
+      };
     });
   }
 
-  function writeFrequency(freq) {
-    return chrome.storage.local.set({ [SETTINGS_KEY]: { frequency: freq } });
+  function writeSettings(patch) {
+    return readSettings().then(function (current) {
+      var next = { frequency: current.frequency, triage: current.triage };
+      if ('frequency' in patch) next.frequency = patch.frequency;
+      if ('triage' in patch) next.triage = patch.triage;
+      return chrome.storage.local.set({ [SETTINGS_KEY]: next });
+    });
   }
 
   function resetGate() {
-    return chrome.storage.local.remove(DAY_GATE_KEY);
+    return Promise.all([
+      chrome.storage.local.remove(DAY_GATE_KEY),
+      chrome.storage.session.remove(SESSION_GATE_KEY).catch(function () {})
+    ]);
   }
 
   document.getElementById('pp-export').addEventListener('click', handleExport);
@@ -140,10 +153,18 @@
 
   document.getElementById('pp-frequency').addEventListener('change', function (e) {
     var freq = e.target.value;
-    writeFrequency(freq).then(function () {
-      if (freq === 'day') return resetGate();
+    writeSettings({ frequency: freq }).then(function () {
+      if (freq === 'day') return chrome.storage.local.remove(DAY_GATE_KEY);
+      if (freq === 'session') return chrome.storage.session.remove(SESSION_GATE_KEY).catch(function () {});
     }).then(function () {
       console.log('[Pause] frequency set to ' + freq);
+    });
+  });
+
+  document.getElementById('pp-triage').addEventListener('change', function (e) {
+    var enabled = e.target.checked;
+    writeSettings({ triage: enabled }).then(function () {
+      console.log('[Pause] triage ' + (enabled ? 'on' : 'off'));
     });
   });
 
@@ -153,8 +174,9 @@
     });
   });
 
-  readFrequency().then(function (freq) {
-    document.getElementById('pp-frequency').value = freq;
+  readSettings().then(function (s) {
+    document.getElementById('pp-frequency').value = s.frequency;
+    document.getElementById('pp-triage').checked = s.triage;
   });
 
   chrome.storage.local.get(STORE_KEY).then(function (data) {
