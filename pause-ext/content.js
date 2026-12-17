@@ -1,5 +1,7 @@
 (function () {
   const PANEL_ID = 'pause-panel';
+  const STORE_KEY = 'pause_log_v1';
+  const MAX_LOG = 500;
   let panel = null;
   let thoughtEl = null;
   let activeEditor = null;
@@ -35,6 +37,19 @@
       if (b && !b.disabled) return b;
     }
     return null;
+  }
+
+  async function logEntry(entry) {
+    try {
+      var data = await chrome.storage.local.get(STORE_KEY);
+      var log = data[STORE_KEY] || [];
+      log.push(entry);
+      if (log.length > MAX_LOG) log = log.slice(-MAX_LOG);
+      await chrome.storage.local.set({ [STORE_KEY]: log });
+      console.log('[Pause] entry logged');
+    } catch (err) {
+      console.warn('[Pause] log failed', err);
+    }
   }
 
   function buildPanel() {
@@ -115,9 +130,19 @@
     e.preventDefault();
     e.stopPropagation();
 
+    var originalPrompt = getEditorText(editor);
     var prefix = 'My initial thought: ' + thought + '\n\n';
     injectPrefix(editor, prefix);
     hidePanel();
+
+    logEntry({
+      ts: Date.now(),
+      host: location.hostname,
+      prompt: originalPrompt,
+      thought: thought,
+      changed: null,
+      note: ''
+    });
 
     bypass = true;
     setTimeout(function () { dispatchEnter(editor); }, 40);
@@ -154,5 +179,5 @@
   }).observe(document.body, { childList: true });
 
   buildPanel();
-  console.log('[Pause] ready (interception on)');
+  console.log('[Pause] ready (interception + logging)');
 })();
