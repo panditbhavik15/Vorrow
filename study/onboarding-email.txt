@@ -1,0 +1,20 @@
+Subject: Welcome to the Pause study
+
+Hi [NAME],
+
+Pause is a Chrome extension that asks for your own first thought before you send a prompt to ChatGPT, Claude or Gemini, then adds that thought to the top of your message and keeps a private log on your computer.
+
+To install Pause:
+1. Open chrome://extensions in Chrome.
+2. Turn on Developer mode (top right).
+3. Click Load unpacked and select the pause-ext folder.
+
+The study lasts two weeks. Please use Pause as you normally use AI. Your log stays local in your browser. You will export it from the Pause popup on Day 7 and Day 14, rename the file with your participant code, and email it to [RESEARCHER EMAIL]. I will not read individual entries unless you flag a specific entry for me to look at.
+
+Day 7: [DATE]
+Day 14: [DATE]
+
+Please reply "I agree" to confirm that you agree to take part and to send your exported logs.
+
+Thanks,
+[RESEARCHER NAME]
