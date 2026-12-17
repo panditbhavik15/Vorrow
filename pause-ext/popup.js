@@ -790,6 +790,33 @@
     'and any notes. Return 3–5 short bullets: one pattern you notice, one ' +
     'suggestion for the next experiment, and one encouraging line. Do not ' +
     'flatter. Do not repeat the log. Address the user as "you". Max 120 words.';
+  const COACH_PRESETS = {
+    custom: {
+      endpoint: '',
+      model: 'gpt-4o-mini',
+      hint: 'Any OpenAI-compatible /v1/chat/completions endpoint.'
+    },
+    openai: {
+      endpoint: 'https://api.openai.com/v1/chat/completions',
+      model: 'gpt-4o-mini',
+      hint: 'OpenAI. Requires an API key. Data leaves your browser.'
+    },
+    openrouter: {
+      endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+      model: 'openai/gpt-4o-mini',
+      hint: 'OpenRouter. Requires an API key. Data leaves your browser.'
+    },
+    ollama: {
+      endpoint: 'http://localhost:11434/v1/chat/completions',
+      model: 'llama3.1',
+      hint: 'Ollama running locally. No key needed. Data stays on this machine.'
+    },
+    lmstudio: {
+      endpoint: 'http://localhost:1234/v1/chat/completions',
+      model: 'local-model',
+      hint: 'LM Studio running locally. No key needed. Data stays on this machine.'
+    }
+  };
 
   function coachEsc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -799,17 +826,36 @@
 
   function readCoach() {
     return chrome.storage.local.get(COACH_KEY).then(function (d) {
-      return d[COACH_KEY] || { endpoint: '', key: '' };
+      var c = d[COACH_KEY] || {};
+      return {
+        endpoint: c.endpoint || '',
+        key: c.key || '',
+        model: c.model || 'gpt-4o-mini',
+        preset: c.preset || 'custom'
+      };
     });
   }
 
   function writeCoach(patch) {
     return readCoach().then(function (c) {
-      var next = { endpoint: c.endpoint || '', key: c.key || '' };
+      var next = {
+        endpoint: c.endpoint,
+        key: c.key,
+        model: c.model,
+        preset: c.preset
+      };
       if ('endpoint' in patch) next.endpoint = patch.endpoint;
       if ('key' in patch) next.key = patch.key;
+      if ('model' in patch) next.model = patch.model;
+      if ('preset' in patch) next.preset = patch.preset;
       return chrome.storage.local.set({ [COACH_KEY]: next });
     });
+  }
+
+  function applyPresetUI(name) {
+    var p = COACH_PRESETS[name] || COACH_PRESETS.custom;
+    var hint = document.getElementById('pp-coach-hint');
+    if (hint) hint.textContent = p.hint;
   }
 
   function setCoachStatus(text) {
@@ -822,7 +868,7 @@
     if (el) el.innerHTML = html || '';
   }
 
-  function buildCoachMessages(log) {
+  function buildCoachRequest(cfg, log) {
     var recent = log.slice(-COACH_MAX_ENTRIES);
     var lines = recent.map(function (e) {
       var parts = [];
@@ -836,10 +882,27 @@
       if (e.note) parts.push('note: ' + e.note);
       return '- ' + parts.join(' | ');
     }).join('\n');
-    return [
-      { role: 'system', content: COACH_PROMPT },
-      { role: 'user', content: 'Here is my log (oldest to newest):\n' + lines }
-    ];
+    return {
+      model: cfg.model || 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: COACH_PROMPT },
+        { role: 'user', content: 'Here is my log (oldest to newest):\n' + lines }
+      ],
+      temperature: 0.4,
+      max_tokens: 300
+    };
+  }
+
+  async function postToEndpoint(cfg, body) {
+    var headers = { 'Content-Type': 'application/json' };
+    if (cfg.key) headers['Authorization'] = 'Bearer ' + cfg.key;
+    var res = await fetch(cfg.endpoint, {
+      method: 'POST',
+      headers: headers,
+      body: JSON.stringify(body)
+    });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
   }
 
   async function runCoach() {
@@ -857,21 +920,7 @@
     setCoachStatus('asking…');
     setCoachAnswer('');
     try {
-      var res = await fetch(cfg.endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': cfg.key ? 'Bearer ' + cfg.key : ''
-        },
-        body: JSON.stringify({
-          model: 'gpt-4o-mini',
-          messages: buildCoachMessages(log),
-          temperature: 0.4,
-          max_tokens: 300
-        })
-      });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      var json = await res.json();
+      var json = await postToEndpoint(cfg, buildCoachRequest(cfg, log));
       var text = (json.choices && json.choices[0] && json.choices[0].message &&
                   json.choices[0].message.content) || '(empty response)';
       setCoachAnswer('<div>' + coachEsc(text).replace(/\n/g, '<br>') + '</div>');
@@ -882,19 +931,66 @@
     }
   }
 
+  async function testCoachConnection() {
+    var cfg = await readCoach();
+    if (!cfg.endpoint) {
+      setCoachStatus('set an endpoint first');
+      return;
+    }
+    setCoachStatus('testing…');
+    setCoachAnswer('');
+    try {
+      var json = await postToEndpoint(cfg, {
+        model: cfg.model || 'gpt-4o-mini',
+        messages: [
+          { role: 'user', content: 'Reply with the single word: ok' }
+        ],
+        max_tokens: 5
+      });
+      var text = (json.choices && json.choices[0] && json.choices[0].message &&
+                  json.choices[0].message.content) || '';
+      setCoachStatus(text ? 'connection ok' : 'connection ok (empty)');
+    } catch (err) {
+      setCoachStatus('connection failed');
+      setCoachAnswer('<div>' + coachEsc('Test failed: ' + err.message) + '</div>');
+    }
+  }
+
   function initCoach() {
+    var presetEl = document.getElementById('pp-coach-preset');
     var ep = document.getElementById('pp-coach-endpoint');
+    var modelEl = document.getElementById('pp-coach-model');
     var ky = document.getElementById('pp-coach-key');
     if (!ep || !ky) return;
     readCoach().then(function (c) {
+      if (presetEl) presetEl.value = c.preset || 'custom';
       ep.value = c.endpoint || '';
+      if (modelEl) modelEl.value = c.model || 'gpt-4o-mini';
       ky.value = c.key || '';
+      applyPresetUI(presetEl ? presetEl.value : 'custom');
       if (c.endpoint) setCoachStatus('ready');
     });
+    if (presetEl) {
+      presetEl.addEventListener('change', function () {
+        var name = presetEl.value;
+        var p = COACH_PRESETS[name] || COACH_PRESETS.custom;
+        if (p.endpoint) ep.value = p.endpoint;
+        if (modelEl) modelEl.value = p.model;
+        applyPresetUI(name);
+      });
+    }
     document.getElementById('pp-coach-save').addEventListener('click', function () {
-      writeCoach({ endpoint: ep.value.trim(), key: ky.value.trim() }).then(function () {
+      writeCoach({
+        endpoint: ep.value.trim(),
+        key: ky.value.trim(),
+        model: modelEl ? modelEl.value.trim() : '',
+        preset: presetEl ? presetEl.value : 'custom'
+      }).then(function () {
         setCoachStatus('saved');
       });
+    });
+    document.getElementById('pp-coach-test').addEventListener('click', function () {
+      testCoachConnection();
     });
     document.getElementById('pp-coach-clear').addEventListener('click', function () {
       writeCoach({ key: '' }).then(function () {
