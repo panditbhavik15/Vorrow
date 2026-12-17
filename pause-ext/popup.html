@@ -1,5 +1,43 @@
 <!doctype html>
+<html>
+<head>
 <meta charset="utf-8">
-<body style="font:13px system-ui;width:220px;padding:10px">
-  Pause — Phase 1
+<title>Pause — log</title>
+<style>
+  body {
+    margin: 0;
+    padding: 12px;
+    width: 360px;
+    max-height: 520px;
+    overflow-y: auto;
+    background: #0f1115;
+    color: #e8e8ea;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  h1 { font-size: 14px; margin: 0 0 10px; }
+  .empty { color: #8a8f98; }
+  .entry {
+    background: #16181d;
+    border: 1px solid #2a2d35;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .row { margin-bottom: 6px; }
+  .row:last-child { margin-bottom: 0; }
+  .label { color: #8a8f98; font-size: 11px; display: block; }
+  .prompt { white-space: pre-wrap; word-break: break-word; }
+  .changed-true { color: #6ee7a0; }
+  .changed-false { color: #f0a35e; }
+  .changed-null { color: #8a8f98; }
+  .meta { color: #8a8f98; font-size: 11px; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+  <h1>Pause — your log</h1>
+  <div id="list"></div>
+  <script src="popup.js"></script>
 </body>
+</html>
