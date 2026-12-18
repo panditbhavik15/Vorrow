@@ -12,3 +12,5 @@ Pause is feature-complete at v1.0.5. No new phases will be written.
 Issues are welcome for correctness and privacy only.
 
 Thank you for thinking first.
+
+Seal: SEAL.md

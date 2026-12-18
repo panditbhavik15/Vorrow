@@ -1,3 +1,6 @@
+> **This repository is sealed at v1.0.5.** See SEAL.md and
+> archive/CLOSE_REPORT.md. No new phases will be written.
+
 # Vorrow — Pause
 
 ## Status
