@@ -1,0 +1,15 @@
+# Seal verification — v1.0.5
+- SEAL.md exists: no
+- SEAL.md has no unfilled <placeholders>: no
+- SEAL.md final version matches manifest: no
+- SEAL.md consistency field = PASS: no
+- README first line is seal banner: no
+- PROGRAM_CLOSED.md ends with "Seal: SEAL.md": no
+- study/END_STATE.md consistency = PASS: no
+- study/VERDICT.md valid unfilled: yes
+- manifest version = "1.0.5": yes
+- manifest permissions = ["storage"]: yes
+- runtime files modified since sealed-v1.0.5: no
+- workflow files modified since sealed-v1.0.5: no
+- seal integrity: FAIL
+- notes: SEAL.md, study/END_STATE.md, archive/CLOSE_REPORT.md and git tag sealed-v1.0.5 do not exist; HEAD is 8c32b4d phase-28-end, so Phase 29 and Phase 30 never ran; no file was changed in this phase.
