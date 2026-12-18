@@ -3,6 +3,7 @@
 # Usage: bash study/smoke.sh
 # No dependencies. This only prints the checklist. Run the steps by hand in Chrome.
 # For the full 25-step QA + accessibility checklist, see study/QA.md.
+# Runbook order for final close-out: see study/FINAL_RUN.md.
 
 cat <<'EOF'
 Pause smoke test — 10 steps (run on ChatGPT, Claude and Gemini)

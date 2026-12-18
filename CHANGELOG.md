@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.4] — 2026-12-19
+### Added
+- study/FINAL_RUN.md: single-page runbook to execute QA, smoke, study,
+  verdict, and close-out in order.
+### Changed
+- Final build; program frozen.
+### Unchanged
+- Local-only logging, ["storage"]-only permission, opt-in manual coach.
+
 ## [1.0.3] — 2026-12-19
 ### Added
 - study/QA.md: 25-step manual QA + accessibility checklist.
