@@ -1,12 +1,11 @@
 # Vorrow — Pause
 
 ## Status
-- **Version:** 1.0.1
-- **Chrome Web Store:** [STORE_ID placeholder]
-- **Privacy:** see PRIVACY.md
-- **Study verdict:** see study/VERDICT.md
-- **Program state:** closed — no new features planned. Issues welcome for
-  correctness and privacy only.
+- **Version:** 1.0.2
+- **Chrome Web Store:** [STORE_ID]
+- **Privacy:** PRIVACY.md
+- **Study verdict:** study/VERDICT.md
+- **Program state:** closed — issues for correctness/privacy only.
 
 Vorrow contains **Pause**, a small Chrome extension (Manifest V3) that asks for your own first thought before you send a prompt to an AI chat.
 

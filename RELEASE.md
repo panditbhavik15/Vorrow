@@ -68,3 +68,9 @@
 - [ ] If ITERATE: one issue opened naming the failing criterion; no tag.
 - [ ] If KILL: archive the repository; note in README Status.
 - [ ] CHANGELOG.md has a 1.0.1 section.
+
+## v1.0.2 final
+- [ ] manifest version 1.0.2
+- [ ] study/VERDICT.md filled (KEEP/ITERATE/KILL)
+- [ ] study/smoke.sh run on all 3 sites
+- [ ] KEEP: git tag v1.0.2; upload update; else ITERATE issue / KILL archive

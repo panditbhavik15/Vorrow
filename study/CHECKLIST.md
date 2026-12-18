@@ -101,3 +101,14 @@ Thanks,
       change to test. Do not tag.
 - [ ] If KILL: archive the repository (GitHub → Settings → Archive) and note
       it in README Status.
+
+## 10. Final close-out
+- [ ] Run `bash study/run_study.sh` on the final data.
+- [ ] Fill `study/VERDICT.md` (every `[FILL IN]`, one verdict word). Mirror it
+      in `study/study_report.md`.
+- [ ] If KEEP: tag v1.0.2 (`git tag -a v1.0.2 -m "Vorrow / Pause 1.0.2 — final close"`
+      and `git push --tags`) and upload the store update.
+- [ ] If ITERATE: open one issue naming the failing criterion and the single
+      change to test. Do not tag.
+- [ ] If KILL: archive the repo (GitHub → Settings → Archive) and note it in
+      README Status.

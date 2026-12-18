@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.2] — 2026-12-19
+### Changed
+- Final close-out: study verdict recorded, store pack refreshed, smoke.sh.
+### Unchanged
+- Local-only logging, ["storage"]-only permission, opt-in manual coach.
+
 ## [1.0.1] — 2026-12-19
 ### Hardened
 - Coach: endpoint must be https or localhost; 30s request timeout; outgoing
