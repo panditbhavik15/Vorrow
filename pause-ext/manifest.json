@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Vorrow — Pause: think first",
   "short_name": "Pause",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Asks for your own first thought before you prompt ChatGPT, Claude, or Gemini, and keeps a private local log of your thinking.",
   "permissions": ["storage"],
   "icons": {

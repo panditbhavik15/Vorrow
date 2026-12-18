@@ -6,6 +6,7 @@
 # Runbook order for final close-out: see study/FINAL_RUN.md.
 
 cat <<'EOF'
+Full close-out runbook (do this first): study/FINAL_RUN.md
 Pause smoke test — 10 steps (run on ChatGPT, Claude and Gemini)
 Full 25-step QA + accessibility checklist: study/QA.md
 

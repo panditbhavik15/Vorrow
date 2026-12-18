@@ -90,3 +90,11 @@
 - [ ] KEEP: git tag v1.0.4; upload update
 - [ ] ITERATE: one issue naming failing criterion + single change
 - [ ] KILL: archive repo + README note
+
+## v1.0.5 — program end
+- [ ] manifest version 1.0.5
+- [ ] study/FINAL_RUN.md executed start-to-finish (steps a–m)
+- [ ] study/VERDICT.md filled (KEEP / ITERATE / KILL)
+- [ ] KEEP: git tag v1.0.5; upload zip update to store
+- [ ] ITERATE: one issue naming failing criterion + single change
+- [ ] KILL: archive repo; README Status updated

@@ -112,3 +112,18 @@ Thanks,
       change to test. Do not tag.
 - [ ] If KILL: archive the repo (GitHub → Settings → Archive) and note it in
       README Status.
+
+## 11. Absolute close-out
+1. a. Load unpacked in chrome://extensions — confirm zero errors/warnings.
+2. b. Run study/QA.md (25 steps) on ChatGPT, Claude, Gemini — tick all boxes.
+3. c. Run study/smoke.sh — confirm the 10-step checklist passes on all three sites.
+4. d. Recruit 10–15 participants (over-recruit 30%). Send the onboarding email from study/CHECKLIST.md. Wait for "I agree".
+5. e. Day 0: send Survey A. Save as study/surveys/day0.csv.
+6. f. Day 7: send Survey B + request Export JSON. Save as study/logs/<id>-day7.json and study/surveys/day7.csv.
+7. g. Day 14: send Survey C + request Export JSON. Save as study/logs/<id>-day14.json and study/surveys/day14.csv.
+8. h. Run: python3 study/analyze_pause.py study/logs study/surveys (or: bash study/run_study.sh).
+9. i. Fill study/study_report.md (every [FILL IN] replaced by real numbers or left as [FILL IN] if genuinely unknown).
+10. j. Fill study/VERDICT.md: date, participants, completed Day 14, R, T, A, verdict (exactly one of KEEP / ITERATE / KILL), driving criterion, justification (2–4 sentences, no invented numbers), next action.
+11. k. Apply verdict: KEEP → git tag -a v1.0.5 -m "Vorrow / Pause 1.0.5 — final" && git push --tags; upload zip from RELEASE.md as store update. ITERATE → open ONE GitHub issue naming the failing criterion (R, T, or A) and the single change to test next; do not tag. KILL → Settings → Archive repository; add one line to README Status: "Program closed by study verdict (KILL)."
+12. l. Commit: git add -A && git commit -m "phase-28-end"; git push.
+13. m. Announce: post final store link + verdict link in the repo's pinned issue or README Status.

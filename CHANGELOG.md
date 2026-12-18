@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.0.5] — 2026-12-19
+### Added
+- study/FINAL_RUN.md rewritten as the single complete runbook (QA → smoke →
+  study → verdict → close-out).
+### Changed
+- Final build; program ended.
+### Unchanged
+- Local-only logging, ["storage"]-only permission, opt-in manual coach.
+
 ## [1.0.4] — 2026-12-19
 ### Added
 - study/FINAL_RUN.md: single-page runbook to execute QA, smoke, study,
