@@ -61,3 +61,10 @@
 - [ ] Rebuild the zip: `cd pause-ext && zip -r ../vorrow-pause-1.0.1.zip . -x '*.DS_Store'`.
 - [ ] Upload `vorrow-pause-1.0.1.zip` in the Chrome Web Store dashboard as an
       update to the existing item.
+
+## v1.0.1 tag + archive
+- [ ] study/VERDICT.md is filled (KEEP / ITERATE / KILL).
+- [ ] If KEEP: `git tag v1.0.1 && git push --tags`; upload update to store.
+- [ ] If ITERATE: one issue opened naming the failing criterion; no tag.
+- [ ] If KILL: archive the repository; note in README Status.
+- [ ] CHANGELOG.md has a 1.0.1 section.

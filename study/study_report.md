@@ -133,8 +133,10 @@ Driving criterion: [FILL IN — name the criterion and value that decided the ve
 
 Justification: [FILL IN — one paragraph that cites R, T and A, states the conservative-wins rule if criteria disagree, and explains the choice.]
 
+The single source of truth for the verdict is [study/VERDICT.md](VERDICT.md). Fill that file first, then mirror the same verdict, driving criterion and numbers here. Do not let the two files disagree.
+
 ## 10. Next steps
 
-- [FILL IN]
+- [FILL IN — copy the "Next action" from study/VERDICT.md. For KEEP: tag v1.0.1 and link the store listing. For ITERATE: open one issue naming the failing criterion and the single change to test. For KILL: archive the repository and note it in README Status.]
 - [FILL IN]
 - [FILL IN]

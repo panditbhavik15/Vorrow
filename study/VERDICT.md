@@ -1,0 +1,10 @@
+# Verdict — Pause study
+- Date: [FILL IN]
+- Participants recruited: [FILL IN]  Completed Day 14: [FILL IN]
+- R (day-14 retention): [FILL IN]
+- T (median thought-fill Day 14): [FILL IN]
+- A (mean awareness delta Day0→Day14): [FILL IN]
+- Verdict: [KEEP | ITERATE | KILL]
+- Driving criterion: [FILL IN]
+- Justification: [FILL IN]
+- Next action: [FILL IN]

@@ -89,3 +89,15 @@ Thanks,
 - [ ] If criteria disagree, the more conservative verdict wins
       (KILL > ITERATE > KEEP).
 - [ ] Write one verdict, the driving criterion, and the next steps.
+
+## 9. Close-out
+- [ ] Run `bash study/run_study.sh` one last time on the final data.
+- [ ] Fill `study/VERDICT.md` (replace every `[FILL IN]`, leave exactly one
+      verdict word). Mirror the same verdict in section 9 of
+      `study/study_report.md`.
+- [ ] If KEEP: tag v1.0.1 (`git tag -a v1.0.1 -m "Vorrow / Pause 1.0.1 — program close"`
+      and `git push --tags`) and link the store listing in README Status.
+- [ ] If ITERATE: open one issue naming the failing criterion and the single
+      change to test. Do not tag.
+- [ ] If KILL: archive the repository (GitHub → Settings → Archive) and note
+      it in README Status.

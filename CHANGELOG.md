@@ -1,0 +1,21 @@
+# Changelog
+
+## [1.0.1] — 2026-12-19
+### Hardened
+- Coach: endpoint must be https or localhost; 30s request timeout; outgoing
+  message truncated to 12,000 chars; static privacy note in the popup.
+- Release: icons, PRIVACY.md, RELEASE.md, zip workflow, study pack.
+### Unchanged
+- Local-only logging, `storage`-only permission, no telemetry, no default
+  network calls, opt-in manual coach.
+
+## [1.0.0] — 2026-12-17
+### Added
+- First-thought panel on ChatGPT, Claude, Gemini; Enter + mouse-click
+  interception; local log (`pause_log_v1`, max 500); after-check with
+  confidence before/after; frequency modes (every/day/session); triage;
+  thinking modes (quick/deep/reflect); focus mode; search + host/flag/mode
+  filters; JSON + CSV export; Insights dashboard (streak, stats, mode table);
+  backup/restore; opt-in Thinking Coach with provider presets.
+### Privacy
+- `storage` permission only; no account, server, analytics, or telemetry.
