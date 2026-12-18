@@ -74,3 +74,11 @@
 - [ ] study/VERDICT.md filled (KEEP/ITERATE/KILL)
 - [ ] study/smoke.sh run on all 3 sites
 - [ ] KEEP: git tag v1.0.2; upload update; else ITERATE issue / KILL archive
+
+## v1.0.3 final
+- [ ] manifest version 1.0.3
+- [ ] study/QA.md run end-to-end (25 steps) on all 3 sites
+- [ ] study/VERDICT.md filled
+- [ ] KEEP: git tag v1.0.3; upload store update
+- [ ] ITERATE: one issue naming failing criterion + single change
+- [ ] KILL: archive repo + README note

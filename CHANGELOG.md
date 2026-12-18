@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.3] — 2026-12-19
+### Added
+- study/QA.md: 25-step manual QA + accessibility checklist.
+### Changed
+- Final close-out; program closed.
+### Unchanged
+- Local-only logging, ["storage"]-only permission, opt-in manual coach.
+
 ## [1.0.2] — 2026-12-19
 ### Changed
 - Final close-out: study verdict recorded, store pack refreshed, smoke.sh.

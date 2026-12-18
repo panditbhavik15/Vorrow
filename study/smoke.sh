@@ -2,9 +2,11 @@
 # Pause manual smoke checklist.
 # Usage: bash study/smoke.sh
 # No dependencies. This only prints the checklist. Run the steps by hand in Chrome.
+# For the full 25-step QA + accessibility checklist, see study/QA.md.
 
 cat <<'EOF'
 Pause smoke test — 10 steps (run on ChatGPT, Claude and Gemini)
+Full 25-step QA + accessibility checklist: study/QA.md
 
 Load unpacked first:
 - Open chrome://extensions, turn on Developer mode, click Load unpacked, select pause-ext.
