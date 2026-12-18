@@ -784,6 +784,8 @@
   const STORE_KEY = 'pause_log_v1';
   const COACH_KEY = 'pause_coach_v1';
   const COACH_MAX_ENTRIES = 30;
+  const COACH_MAX_CHARS = 12000;
+  const COACH_TIMEOUT_MS = 30000;
   const COACH_PROMPT =
     'You are a concise thinking coach. You read a user\'s log of AI prompts, ' +
     'their first thoughts, confidence before/after, whether their view changed, ' +
@@ -868,6 +870,13 @@
     if (el) el.innerHTML = html || '';
   }
 
+  function coachEndpointAllowed(endpoint) {
+    var s = String(endpoint || '').trim().toLowerCase();
+    return s.indexOf('https://') === 0 ||
+      s.indexOf('http://localhost') === 0 ||
+      s.indexOf('http://127.0.0.1') === 0;
+  }
+
   function buildCoachRequest(cfg, log) {
     var recent = log.slice(-COACH_MAX_ENTRIES);
     var lines = recent.map(function (e) {
@@ -882,33 +891,57 @@
       if (e.note) parts.push('note: ' + e.note);
       return '- ' + parts.join(' | ');
     }).join('\n');
+    var content = 'Here is my log (oldest to newest):\n' + lines;
+    if (content.length > COACH_MAX_CHARS) {
+      content = content.slice(content.length - COACH_MAX_CHARS);
+    }
     return {
       model: cfg.model || 'gpt-4o-mini',
       messages: [
         { role: 'system', content: COACH_PROMPT },
-        { role: 'user', content: 'Here is my log (oldest to newest):\n' + lines }
+        { role: 'user', content: content }
       ],
       temperature: 0.4,
       max_tokens: 300
     };
   }
 
+  function isAbortError(err) {
+    return !!err && (err.name === 'AbortError' || err.code === 20);
+  }
+
   async function postToEndpoint(cfg, body) {
     var headers = { 'Content-Type': 'application/json' };
     if (cfg.key) headers['Authorization'] = 'Bearer ' + cfg.key;
-    var res = await fetch(cfg.endpoint, {
-      method: 'POST',
-      headers: headers,
-      body: JSON.stringify(body)
-    });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    return res.json();
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = null;
+    if (controller) {
+      timer = setTimeout(function () { controller.abort(); }, COACH_TIMEOUT_MS);
+    }
+    try {
+      var opts = {
+        method: 'POST',
+        headers: headers,
+        body: JSON.stringify(body)
+      };
+      if (controller) opts.signal = controller.signal;
+      var res = await fetch(cfg.endpoint, opts);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   async function runCoach() {
     var cfg = await readCoach();
     if (!cfg.endpoint) {
       setCoachStatus('set an endpoint first');
+      return;
+    }
+    if (!coachEndpointAllowed(cfg.endpoint)) {
+      setCoachStatus('endpoint must be https or localhost');
+      setCoachAnswer('');
       return;
     }
     var data = await chrome.storage.local.get(STORE_KEY);
@@ -926,8 +959,13 @@
       setCoachAnswer('<div>' + coachEsc(text).replace(/\n/g, '<br>') + '</div>');
       setCoachStatus('done');
     } catch (err) {
-      setCoachStatus('error');
-      setCoachAnswer('<div>' + coachEsc('Could not reach endpoint: ' + err.message) + '</div>');
+      if (isAbortError(err)) {
+        setCoachStatus('timed out');
+        setCoachAnswer('<div>' + coachEsc('The request timed out after 30 seconds.') + '</div>');
+      } else {
+        setCoachStatus('error');
+        setCoachAnswer('<div>' + coachEsc('Could not reach endpoint: ' + err.message) + '</div>');
+      }
     }
   }
 
@@ -935,6 +973,11 @@
     var cfg = await readCoach();
     if (!cfg.endpoint) {
       setCoachStatus('set an endpoint first');
+      return;
+    }
+    if (!coachEndpointAllowed(cfg.endpoint)) {
+      setCoachStatus('endpoint must be https or localhost');
+      setCoachAnswer('');
       return;
     }
     setCoachStatus('testing…');
@@ -951,8 +994,13 @@
                   json.choices[0].message.content) || '';
       setCoachStatus(text ? 'connection ok' : 'connection ok (empty)');
     } catch (err) {
-      setCoachStatus('connection failed');
-      setCoachAnswer('<div>' + coachEsc('Test failed: ' + err.message) + '</div>');
+      if (isAbortError(err)) {
+        setCoachStatus('timed out');
+        setCoachAnswer('<div>' + coachEsc('The test timed out after 30 seconds.') + '</div>');
+      } else {
+        setCoachStatus('connection failed');
+        setCoachAnswer('<div>' + coachEsc('Test failed: ' + err.message) + '</div>');
+      }
     }
   }
 

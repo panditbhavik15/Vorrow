@@ -1,5 +1,12 @@
 # Vorrow — Pause
 
+## Status
+
+- Version: **1.0.1**
+- Chrome Web Store: https://chromewebstore.google.com/detail/[STORE_ID]
+- Validation study report: [study/study_report.md](study/study_report.md)
+- Privacy: [PRIVACY.md](PRIVACY.md)
+
 Vorrow contains **Pause**, a small Chrome extension (Manifest V3) that asks for your own first thought before you send a prompt to an AI chat.
 
 Pause works on:
@@ -21,7 +28,7 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 ## Features
 
 - Works on ChatGPT, Claude and Gemini.
-- No account, no server and no network calls. All data stays in your browser.
+- No account and no server. Pause makes no network calls by default. The optional Thinking Coach sends data only when you click its button, to an endpoint you configure. Otherwise all data stays in your browser.
 - Plain JavaScript and CSS. No build tools and no dependencies.
 - Log entries can show the host, time, prompt, first thought, whether your view changed, and your note.
 - Log is kept under the storage key `pause_log_v1` and holds up to 500 entries.

@@ -14,7 +14,7 @@ Only the latest version of Pause on the `main` branch gets security fixes.
 - Pause runs only on `chatgpt.com`, `chat.openai.com`, `claude.ai` and `gemini.google.com`.
 - Pause asks for one permission: `storage`.
 - Pause saves log entries in local browser storage under the key `pause_log_v1`.
-- Pause does not send data to any server. It has no network code and no analytics.
+- Pause makes no network calls by default. The optional Thinking Coach is off by default. It sends data only when you click "Ask coach" or "Test connection" with an endpoint you configured (https or localhost), directly to that endpoint. There is no analytics and no intermediary server.
 - The popup escapes all text from storage before it shows it on the page.
 
 ## Report a vulnerability

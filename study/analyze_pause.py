@@ -2,7 +2,10 @@
 """Pause Phase 9 validation study analysis (Python 3 standard library only).
 
 Usage:
+  python3 study/analyze_pause.py study/logs study/surveys
   py -3 analyze_pause.py --logs <log_folder> --surveys <survey_folder> --out <output_folder>
+  Positional order: logs surveys [out]. Flags and positional arguments can be mixed;
+  flags and positional values are not both required.
 
 Log folder:
   One JSON file per participant, exported with the popup Export button.
@@ -328,6 +331,7 @@ def analyze_log(pid, log, surveys):
     total = len(entries)
     ts_values = []
     host_counts = {}
+    mode_counts = {}
     completed = 0
     changed_true = 0
     for e in entries:
@@ -336,6 +340,8 @@ def analyze_log(pid, log, surveys):
             ts_values.append(ts)
         host = str(e.get("host") or "unknown")
         host_counts[host] = host_counts.get(host, 0) + 1
+        mode = str(e.get("mode") or "legacy")
+        mode_counts[mode] = mode_counts.get(mode, 0) + 1
         if e.get("changed") is not None:
             completed += 1
             if e.get("changed") is True:
@@ -361,6 +367,7 @@ def analyze_log(pid, log, surveys):
     changed_true_rate = (changed_true / float(completed)) if completed else None
     distinct_hosts = len(host_counts)
     avg_per_host = (total / float(distinct_hosts)) if distinct_hosts else None
+    mode_mix = {m: (c / float(total)) for m, c in mode_counts.items()} if total else {}
     active_last_3d = False
     if exported_ms is not None:
         cutoff = exported_ms - THREE_DAYS_MS
@@ -385,6 +392,8 @@ def analyze_log(pid, log, surveys):
         "distinct_hosts": distinct_hosts,
         "avg_entries_per_host": avg_per_host,
         "host_counts": host_counts,
+        "mode_counts": mode_counts,
+        "mode_mix": mode_mix,
         "active_last_3_days": active_last_3d,
         "day14_still_enabled": still_enabled,
         "day14_retained": retained_day14,
@@ -501,10 +510,19 @@ def compute_nps(surveys):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Analyze Pause Phase 9 study data.")
-    parser.add_argument("--logs", default="logs", help="folder with exported JSON files")
-    parser.add_argument("--surveys", default="surveys", help="folder with survey CSV files")
-    parser.add_argument("--out", default="out", help="folder for output files")
+    parser.add_argument("logs_pos", nargs="?", default=None,
+                        help="folder with exported JSON files (positional)")
+    parser.add_argument("surveys_pos", nargs="?", default=None,
+                        help="folder with survey CSV files (positional)")
+    parser.add_argument("out_pos", nargs="?", default=None,
+                        help="folder for output files (positional)")
+    parser.add_argument("--logs", default=None, help="folder with exported JSON files")
+    parser.add_argument("--surveys", default=None, help="folder with survey CSV files")
+    parser.add_argument("--out", default=None, help="folder for output files")
     args = parser.parse_args(argv)
+    args.logs = args.logs or args.logs_pos or "logs"
+    args.surveys = args.surveys or args.surveys_pos or "surveys"
+    args.out = args.out or args.out_pos or "out"
 
     logs = load_logs(args.logs)
     surveys = load_surveys(args.surveys)
@@ -559,8 +577,8 @@ def main(argv=None):
     cols = [
         "participant", "total_entries", "entries_per_day", "study_span_days",
         "after_check_completion_rate", "changed_true_rate", "distinct_hosts",
-        "avg_entries_per_host", "host_counts", "active_last_3_days",
-        "day14_still_enabled", "day14_retained",
+        "avg_entries_per_host", "host_counts", "mode_counts", "mode_mix",
+        "active_last_3_days", "day14_still_enabled", "day14_retained",
     ]
     with open(csv_path, "w", encoding="utf-8", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=cols)
@@ -568,6 +586,8 @@ def main(argv=None):
         for p in per_participant:
             row = dict(p)
             row["host_counts"] = json.dumps(p["host_counts"], sort_keys=True)
+            row["mode_counts"] = json.dumps(p["mode_counts"], sort_keys=True)
+            row["mode_mix"] = json.dumps(p["mode_mix"], sort_keys=True)
             writer.writerow(row)
 
     json_path = os.path.join(args.out, "cohort_summary.json")
@@ -593,6 +613,8 @@ def main(argv=None):
             fmt(p["after_check_completion_rate"]), fmt(p["changed_true_rate"]),
             p["distinct_hosts"], fmt(p["avg_entries_per_host"]),
             p["active_last_3_days"], p["day14_retained"]))
+        mix_text = ", ".join("%s=%s" % (m, fmt(v)) for m, v in sorted(p["mode_mix"].items()))
+        print("    mode mix: %s" % (mix_text or "n/a"))
     print("")
     print("Cohort metrics:")
     print("  median entries per day: %s" % fmt(cohort["median_entries_per_day"]))

@@ -347,6 +347,12 @@
   flex-direction: column;
   gap: 6px;
 }
+
+.pp-coach-note {
+  color: #8a8f98;
+  font-size: 11px;
+  margin-top: 6px;
+}
 #pp-insights #pp-trends .pp-stat-value { white-space: pre-line; }
 
 #pp-backup, #pp-restore {

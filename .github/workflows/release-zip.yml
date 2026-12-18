@@ -6,6 +6,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Syntax check JS (best-effort)
+        run: |
+          if command -v node >/dev/null 2>&1; then
+            for f in pause-ext/*.js; do node --check "$f"; done
+          else
+            echo "node not found; skipping syntax check"
+          fi
       - name: Build zip
         run: |
           cd pause-ext

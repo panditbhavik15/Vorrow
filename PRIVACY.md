@@ -26,6 +26,7 @@ you prompt an AI chat. This document states exactly what data Pause handles.
 - Pause makes zero network requests by default.
 - The only network requests are the ones you explicitly trigger in the
   Thinking Coach, to the endpoint you typed, with the key you typed.
+- The coach validates the endpoint (https or localhost) and times out after 30s.
 
 ## Permissions
 - `storage`: required to keep your local log and settings.

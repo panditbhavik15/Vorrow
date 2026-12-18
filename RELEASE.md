@@ -47,3 +47,17 @@
    all render.
 5. Coach: with no endpoint, "Ask coach" says "set an endpoint first".
 6. Repeat steps 1–3 on Claude and Gemini.
+
+## v1.0.1
+- [ ] manifest.json version is 1.0.1.
+- [ ] Load unpacked in chrome://extensions with zero errors/warnings.
+- [ ] Coach validation smoke: set endpoint to `ftp://x` or `example.com`, click
+      "Ask coach" and "Test connection" → status "endpoint must be https or
+      localhost", no network request. Set `https://api.openai.com/v1/chat/completions`
+      and `http://localhost:11434/v1/chat/completions` → allowed.
+- [ ] Coach timeout smoke: point at an unreachable https endpoint, click
+      "Test connection" → after ~30s status "timed out", no console error.
+- [ ] Smoke test (see above) still passes on ChatGPT, Claude and Gemini.
+- [ ] Rebuild the zip: `cd pause-ext && zip -r ../vorrow-pause-1.0.1.zip . -x '*.DS_Store'`.
+- [ ] Upload `vorrow-pause-1.0.1.zip` in the Chrome Web Store dashboard as an
+      update to the existing item.
