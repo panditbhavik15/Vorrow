@@ -1,0 +1,49 @@
+# Release checklist — Vorrow / Pause
+
+## Pre-flight
+- [ ] manifest.json version is 1.0.0.
+- [ ] Icons exist at pause-ext/icons/icon16.png, icon32.png, icon48.png,
+      icon128.png (PNG, correct dimensions).
+- [ ] Load unpacked in chrome://extensions with zero errors/warnings.
+- [ ] Smoke test on ChatGPT, Claude, Gemini (see below).
+- [ ] PRIVACY.md is current.
+- [ ] No `console.log` of prompt/thought/key content in content.js or
+      popup.js. (Startup `[Pause] ready …` line is allowed.)
+
+## Build the zip
+- Zip the CONTENTS of pause-ext/ (not the folder itself):
+    cd pause-ext && zip -r ../vorrow-pause-1.0.0.zip . -x '*.DS_Store'
+- Verify the zip root contains manifest.json.
+
+## Chrome Web Store upload
+- Developer Dashboard → New item → upload zip.
+- Store listing:
+  - Name: Vorrow — Pause: think first
+  - Summary (≤132 chars): Asks for your own first thought before you prompt
+    an AI, and keeps a private local log of your thinking.
+  - Category: Productivity
+  - Language: English
+- Privacy practices:
+  - Single purpose: help the user form a first thought before prompting an AI.
+  - Permission justification for `storage`: store the local thought log and
+    settings on the user's device.
+  - Remote code: No.
+  - Data collection: No (the extension does not collect or transmit data to
+    the developer; the optional coach sends to a user-configured endpoint).
+- Screenshots: include the images in docs/screenshots/ (panel on ChatGPT,
+  Claude, Gemini; popup log; focus mode; insights).
+- Privacy policy URL: link to PRIVACY.md on GitHub.
+
+## Post-approval
+- Tag the release: git tag v1.0.0 && git push --tags.
+- Update README install section to link the store listing.
+
+## Smoke test (after load unpacked or after store update)
+1. Open ChatGPT, focus prompt box → panel appears.
+2. Type thought + question, press Enter → message starts with
+   "My initial thought: …".
+3. Wait 15s → after-check appears; Save with note → popup shows entry.
+4. Popup: search, filters, Export JSON, Export CSV, Insights, Coach section
+   all render.
+5. Coach: with no endpoint, "Ask coach" says "set an endpoint first".
+6. Repeat steps 1–3 on Claude and Gemini.

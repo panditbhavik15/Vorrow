@@ -1,0 +1,9 @@
+{
+  "name": "vorrow-pause",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vorrow / Pause Chrome extension — release tooling only. No runtime dependencies.",
+  "scripts": {
+    "zip": "cd . && zip -r ../vorrow-pause-1.0.0.zip . -x '*.DS_Store'"
+  }
+}

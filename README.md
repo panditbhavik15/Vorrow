@@ -72,6 +72,13 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 
 To update after a code change, open `chrome://extensions` and click the reload icon on the Pause card. Then hard-refresh the site tab with **Ctrl+Shift+R**.
 
+### Chrome Web Store
+
+The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STORE_ID].
+
+- See [PRIVACY.md](PRIVACY.md) for what data Pause handles.
+- See [RELEASE.md](RELEASE.md) for the release checklist.
+
 ## How to use
 
 1. Open ChatGPT, Claude or Gemini and click the prompt box.
