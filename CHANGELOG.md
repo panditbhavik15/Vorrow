@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.1.0] — 2026-12-18
+### Added
+- Perplexity, DeepSeek and Grok support (content script matches only, no
+  host permissions).
+- Modular site adapters in `content.js`: each site has its own editor and
+  send-button selectors, with a generic fallback.
+### Changed
+- Textarea injection uses the native value setter so React-based sites see
+  the change.
+
 ## [1.0.5] — 2026-12-19
 ### Added
 - study/FINAL_RUN.md rewritten as the single complete runbook (QA → smoke →

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Vorrow — Pause: think first",
   "short_name": "Pause",
-  "version": "1.0.5",
+  "version": "2.1.0",
   "description": "Asks for your own first thought before you prompt ChatGPT, Claude, or Gemini, and keeps a private local log of your thinking.",
   "permissions": ["storage"],
   "icons": {
@@ -27,7 +27,12 @@
         "https://chatgpt.com/*",
         "https://chat.openai.com/*",
         "https://claude.ai/*",
-        "https://gemini.google.com/*"
+        "https://gemini.google.com/*",
+        "https://www.perplexity.ai/*",
+        "https://perplexity.ai/*",
+        "https://chat.deepseek.com/*",
+        "https://deepseek.com/*",
+        "https://grok.com/*"
       ],
       "js": ["content.js"],
       "css": ["styles.css"],

@@ -27,21 +27,125 @@
   let confBeforeSel = null;
   let confAfterSel = null;
 
-  const EDITOR_SELECTORS = [
-    'div#prompt-textarea[contenteditable="true"]',
-    'div.ProseMirror[contenteditable="true"]',
-    'div.ql-editor[contenteditable="true"]',
+  // Site adapters. Each site lists its own editor and send-button selectors.
+  // A broken selector on one site does not touch the other sites.
+  const GENERIC_EDITORS = [
     'div[contenteditable="true"][role="textbox"]',
-    'textarea#prompt-textarea',
-    'textarea[data-id="root"]'
+    'div[contenteditable="true"]',
+    'textarea'
   ];
 
-  const SEND_BUTTON_SELECTORS = [
+  const GENERIC_SEND = [
     'button[data-testid="send-button"]',
     'button[aria-label*="Send" i]',
-    'button[aria-label*="send message" i]',
+    'button[aria-label*="Submit" i]',
     'button[type="submit"]'
   ];
+
+  const SITE_ADAPTERS = [
+    {
+      name: 'chatgpt',
+      hosts: ['chatgpt.com', 'chat.openai.com'],
+      editors: [
+        'div#prompt-textarea[contenteditable="true"]',
+        'div.ProseMirror[contenteditable="true"]',
+        'textarea#prompt-textarea'
+      ],
+      send: [
+        'button[data-testid="send-button"]',
+        '#composer-submit-button',
+        'button[aria-label*="Send" i]',
+        'button[type="submit"]'
+      ]
+    },
+    {
+      name: 'claude',
+      hosts: ['claude.ai'],
+      editors: [
+        'div.ProseMirror[contenteditable="true"]',
+        'div[contenteditable="true"][role="textbox"]',
+        'div.ql-editor[contenteditable="true"]'
+      ],
+      send: [
+        'button[aria-label*="Send" i]',
+        'button[aria-label*="send message" i]',
+        'button[type="submit"]'
+      ]
+    },
+    {
+      name: 'gemini',
+      hosts: ['gemini.google.com'],
+      editors: [
+        'rich-textarea div[contenteditable="true"]',
+        'div.ql-editor[contenteditable="true"]',
+        'div[contenteditable="true"][role="textbox"]'
+      ],
+      send: [
+        'button[aria-label*="Send" i]',
+        'button.send-button',
+        'button[type="submit"]'
+      ]
+    },
+    {
+      name: 'perplexity',
+      hosts: ['perplexity.ai'],
+      editors: [
+        'div[contenteditable="true"][role="textbox"]',
+        'textarea[placeholder*="Ask" i]',
+        'textarea'
+      ],
+      send: [
+        'button[aria-label*="Submit" i]',
+        'button[aria-label*="Send" i]',
+        'button[type="submit"]'
+      ]
+    },
+    {
+      name: 'deepseek',
+      hosts: ['deepseek.com', 'chat.deepseek.com'],
+      editors: [
+        'textarea#chat-input',
+        'textarea[placeholder]',
+        'textarea'
+      ],
+      send: [
+        'div[role="button"][aria-label*="Send" i]',
+        'button[aria-label*="Send" i]',
+        'button[type="submit"]'
+      ]
+    },
+    {
+      name: 'grok',
+      hosts: ['grok.com'],
+      editors: [
+        'textarea[aria-label*="Ask" i]',
+        'div[contenteditable="true"][role="textbox"]',
+        'textarea'
+      ],
+      send: [
+        'button[type="submit"]',
+        'button[aria-label*="Submit" i]',
+        'button[aria-label*="Send" i]'
+      ]
+    }
+  ];
+
+  function pickAdapter() {
+    var host = String(location.hostname || '').toLowerCase();
+    for (var i = 0; i < SITE_ADAPTERS.length; i++) {
+      var a = SITE_ADAPTERS[i];
+      for (var j = 0; j < a.hosts.length; j++) {
+        var h = a.hosts[j];
+        if (host === h || host.slice(-(h.length + 1)) === '.' + h) return a;
+      }
+    }
+    return null;
+  }
+
+  const siteAdapter = pickAdapter();
+  const EDITOR_SELECTORS = siteAdapter ? siteAdapter.editors : GENERIC_EDITORS;
+  const SEND_BUTTON_SELECTORS = siteAdapter ? siteAdapter.send : GENERIC_SEND;
+  const SITE_NAME = siteAdapter ? siteAdapter.name : 'generic';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -484,9 +588,17 @@
     c.querySelector('.pp-focus-show').addEventListener('click', function () { c.remove(); });
   }
 
+  function setTextareaValue(editor, value) {
+    var proto = window.HTMLTextAreaElement && window.HTMLTextAreaElement.prototype;
+    var desc = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : null;
+    if (desc && desc.set) desc.set.call(editor, value);
+    else editor.value = value;
+  }
+
   function injectPrefix(editor, prefix) {
     if (editor.tagName === 'TEXTAREA') {
-      editor.value = prefix + editor.value;
+      // Use the native setter so frameworks such as React see the change.
+      setTextareaValue(editor, prefix + editor.value);
       editor.dispatchEvent(new Event('input', { bubbles: true }));
       return;
     }
@@ -686,6 +798,7 @@
     sessionGateDone = !!((sessionData[SESSION_GATE_KEY] || {}).done);
     buildPanel();
     var readyMomentum = momentumTier(localData[STORE_KEY] || [], settings.adaptive).tier;
+    console.log('[Pause] adapter: ' + SITE_NAME + ' (' + location.hostname + ')');
     console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on, mode: ' + settings.mode + ', focus: ' + (settings.focusMode ? 'on' : 'off') + ', coach: ' + (settings.coach ? 'on' : 'off') + ', momentum: ' + readyMomentum + ')');
   });
 })();
