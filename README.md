@@ -1,6 +1,3 @@
-> **This repository is sealed at v1.0.5.** See SEAL.md and
-> archive/CLOSE_REPORT.md. No new phases will be written.
-
 # Vorrow — Pause
 
 ## Status
@@ -10,7 +7,7 @@
 - **Study verdict:** study/VERDICT.md
 - **QA:** study/QA.md
 - **Runbook:** study/FINAL_RUN.md
-- **Program state:** ENDED — no new phases; correctness/privacy issues only.
+- **Program state:** ACTIVE — v2.0 Development.
 
 Vorrow contains **Pause**, a small Chrome extension (Manifest V3) that asks for your own first thought before you send a prompt to an AI chat.
 
