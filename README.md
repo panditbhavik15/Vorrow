@@ -33,7 +33,7 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 ## Features
 
 - Works on ChatGPT, Claude, Gemini, Perplexity, DeepSeek and Grok.
-- No account and no server. Pause makes no network calls by default. The optional Thinking Coach sends data only when you click its button, to an endpoint you configure. Otherwise all data stays in your browser.
+- No account and no server. Pause makes no network calls by default. The optional Thinking Coach sends data only when you click its button, to an endpoint you configure, or runs fully offline with Chrome's built-in AI. Otherwise all data stays in your browser.
 - Plain JavaScript and CSS. No build tools and no dependencies.
 - Log entries can show the host, time, prompt, first thought, whether your view changed, and your note.
 - Log is kept under the storage key `pause_log_v1` and holds up to 500 entries.

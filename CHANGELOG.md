@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.2.0] — 2026-12-18
+### Added
+- Offline coach: a "Chrome built-in AI" coach preset. It uses the Prompt API
+  (`LanguageModel`) and sends nothing off the device. A status line shows when
+  the model is unavailable, downloading or ready.
+- Low-effort thought nudge in Deep and Reflect modes: placeholder thoughts
+  ("idk", "test", fewer than 3 words) get a short prompt to write a real
+  guess.
+### Unchanged
+- Permissions stay ["storage"] only. No network call is added.
+
 ## [2.1.0] — 2026-12-18
 ### Added
 - Perplexity, DeepSeek and Grok support (content script matches only, no

@@ -329,8 +329,25 @@
 
   let coachTimer = null;
 
+  const LOW_EFFORT_WORDS = [
+    'idk', 'i dont know', 'i don\u2019t know', 'i do not know', 'dunno',
+    'test', 'testing', 'asdf', 'n a', 'none', 'no idea'
+  ];
+
+  function isLowEffortThought(text) {
+    var t = String(text == null ? '' : text).trim().toLowerCase();
+    if (!t) return false;
+    var words = t.split(/\s+/).filter(Boolean);
+    if (words.length < 3) return true;
+    var flat = t.replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    return LOW_EFFORT_WORDS.indexOf(flat) !== -1;
+  }
+
   function coachTip(mode, thought, tried, reflectChecked) {
     var t = String(thought == null ? '' : thought).trim();
+    if ((mode === 'deep' || mode === 'reflect') && isLowEffortThought(t)) {
+      return 'That looks like a placeholder \u2014 write your own guess in a full sentence.';
+    }
     if (t.length < 15) return 'One full sentence works best \u2014 what do you already suspect?';
     if (t.indexOf('?') !== -1) return 'Before asking \u2014 write your own best guess as the thought.';
     if (mode === 'deep' && !String(tried == null ? '' : tried).trim()) return 'Fill in what you\u2019ve already tried \u2014 even one line helps.';

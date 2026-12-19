@@ -817,8 +817,15 @@
       endpoint: 'http://localhost:1234/v1/chat/completions',
       model: 'local-model',
       hint: 'LM Studio running locally. No key needed. Data stays on this machine.'
+    },
+    local: {
+      endpoint: '',
+      model: 'gemini-nano',
+      hint: 'Chrome built-in AI (Gemini Nano). Runs on this device. Nothing leaves your browser.'
     }
   };
+  const LOCAL_TIMEOUT_MS = 60000;
+  const LOCAL_MAX_CHARS = 4000;
 
   function coachEsc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -868,6 +875,60 @@
   function setCoachAnswer(html) {
     var el = document.getElementById('pp-coach-answer');
     if (el) el.innerHTML = html || '';
+  }
+
+  function localModelApi() {
+    if (typeof LanguageModel !== 'undefined') return LanguageModel;
+    if (typeof self !== 'undefined' && typeof self.LanguageModel !== 'undefined') return self.LanguageModel;
+    if (typeof window !== 'undefined' && typeof window.LanguageModel !== 'undefined') return window.LanguageModel;
+    return null;
+  }
+
+  function localModelAvailability() {
+    var api = localModelApi();
+    if (!api || typeof api.availability !== 'function') return Promise.resolve('unavailable');
+    return Promise.resolve()
+      .then(function () { return api.availability(); })
+      .then(function (v) { return String(v || 'unavailable'); })
+      .catch(function () { return 'unavailable'; });
+  }
+
+  async function runLocalCoach(log) {
+    var api = localModelApi();
+    var avail = await localModelAvailability();
+    if (!api || avail === 'unavailable') {
+      setCoachStatus('local model not available');
+      setCoachAnswer('<div>' + coachEsc('Chrome built-in AI is not available on this device. Use another preset, or update Chrome and check the hardware requirements.') + '</div>');
+      return;
+    }
+    setCoachStatus(avail === 'available' ? 'asking local model…' : 'preparing local model… first run can take a while');
+    setCoachAnswer('');
+    var content = buildCoachRequest({ model: 'local' }, log).messages[1].content;
+    if (content.length > LOCAL_MAX_CHARS) content = content.slice(content.length - LOCAL_MAX_CHARS);
+    var session = null;
+    var timer = null;
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    try {
+      if (controller) timer = setTimeout(function () { controller.abort(); }, LOCAL_TIMEOUT_MS);
+      session = await api.create({
+        initialPrompts: [{ role: 'system', content: COACH_PROMPT }]
+      });
+      var text = await session.prompt(content, controller ? { signal: controller.signal } : undefined);
+      text = String(text == null ? '' : text).trim();
+      setCoachAnswer('<div>' + coachEsc(text || '(empty response)').replace(/\n/g, '<br>') + '</div>');
+      setCoachStatus('done (local, nothing sent)');
+    } catch (err) {
+      if (isAbortError(err)) {
+        setCoachStatus('timed out');
+        setCoachAnswer('<div>' + coachEsc('The local model did not answer in time.') + '</div>');
+      } else {
+        setCoachStatus('local model error');
+        setCoachAnswer('<div>' + coachEsc('Local model failed: ' + err.message) + '</div>');
+      }
+    } finally {
+      if (timer) clearTimeout(timer);
+      if (session && typeof session.destroy === 'function') session.destroy();
+    }
   }
 
   function coachEndpointAllowed(endpoint) {
@@ -935,6 +996,16 @@
 
   async function runCoach() {
     var cfg = await readCoach();
+    var data = await chrome.storage.local.get(STORE_KEY);
+    var log = data[STORE_KEY] || [];
+    if (log.length < 3) {
+      setCoachStatus('need at least 3 entries');
+      return;
+    }
+    if (cfg.preset === 'local') {
+      await runLocalCoach(log);
+      return;
+    }
     if (!cfg.endpoint) {
       setCoachStatus('set an endpoint first');
       return;
@@ -942,12 +1013,6 @@
     if (!coachEndpointAllowed(cfg.endpoint)) {
       setCoachStatus('endpoint must be https or localhost');
       setCoachAnswer('');
-      return;
-    }
-    var data = await chrome.storage.local.get(STORE_KEY);
-    var log = data[STORE_KEY] || [];
-    if (log.length < 3) {
-      setCoachStatus('need at least 3 entries');
       return;
     }
     setCoachStatus('asking…');
@@ -971,6 +1036,21 @@
 
   async function testCoachConnection() {
     var cfg = await readCoach();
+    if (cfg.preset === 'local') {
+      setCoachStatus('checking local model…');
+      var avail = await localModelAvailability();
+      if (avail === 'available') {
+        setCoachStatus('local model: available');
+        setCoachAnswer('<div>' + coachEsc('Chrome built-in AI is ready. Nothing leaves your browser.') + '</div>');
+      } else if (avail === 'downloadable' || avail === 'downloading') {
+        setCoachStatus('local model: download needed');
+        setCoachAnswer('<div>' + coachEsc('The model is not fully downloaded. Click Ask coach to start the download. It needs a user click.') + '</div>');
+      } else {
+        setCoachStatus('local model: not available');
+        setCoachAnswer('<div>' + coachEsc('Chrome built-in AI is not available on this device.') + '</div>');
+      }
+      return;
+    }
     if (!cfg.endpoint) {
       setCoachStatus('set an endpoint first');
       return;
@@ -1016,7 +1096,13 @@
       if (modelEl) modelEl.value = c.model || 'gpt-4o-mini';
       ky.value = c.key || '';
       applyPresetUI(presetEl ? presetEl.value : 'custom');
-      if (c.endpoint) setCoachStatus('ready');
+      if ((c.preset || 'custom') === 'local') {
+        localModelAvailability().then(function (avail) {
+          setCoachStatus('local model: ' + avail);
+        });
+      } else if (c.endpoint) {
+        setCoachStatus('ready');
+      }
     });
     if (presetEl) {
       presetEl.addEventListener('change', function () {
@@ -1028,11 +1114,12 @@
       });
     }
     document.getElementById('pp-coach-save').addEventListener('click', function () {
+      var presetName = presetEl ? presetEl.value : 'custom';
       writeCoach({
-        endpoint: ep.value.trim(),
-        key: ky.value.trim(),
+        endpoint: presetName === 'local' ? '' : ep.value.trim(),
+        key: presetName === 'local' ? '' : ky.value.trim(),
         model: modelEl ? modelEl.value.trim() : '',
-        preset: presetEl ? presetEl.value : 'custom'
+        preset: presetName
       }).then(function () {
         setCoachStatus('saved');
       });

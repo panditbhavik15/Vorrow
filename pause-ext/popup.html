@@ -326,7 +326,8 @@
       <div class="pp-coach-body" id="pp-coach-body">
         <p class="pp-coach-help">Off by default. When you click Ask coach, the
         last 30 entries of your local log are sent to the endpoint you
-        configure below. Nothing is sent until you click the button.</p>
+        configure below, or to Chrome's built-in AI on this device. Nothing is
+        sent until you click the button.</p>
       </div>
       <div class="pp-coach-controls">
         <select id="pp-coach-preset">
@@ -335,6 +336,7 @@
           <option value="openrouter">OpenRouter</option>
           <option value="ollama">Ollama (local)</option>
           <option value="lmstudio">LM Studio (local)</option>
+          <option value="local">Chrome built-in AI (offline)</option>
         </select>
         <div class="pp-coach-hint" id="pp-coach-hint"></div>
         <input type="text" id="pp-coach-endpoint"
@@ -351,7 +353,7 @@
         </div>
       </div>
       <div class="pp-coach-answer" id="pp-coach-answer"></div>
-      <div class="pp-coach-note">Only the last 30 entries leave your browser, and only when you click Ask coach.</div>
+      <div class="pp-coach-note">With an https endpoint, only the last 30 entries leave your browser, and only when you click Ask coach. Local endpoints and Chrome built-in AI send nothing.</div>
     </div>
   </section>
   <div id="pp-list"><div class="pp-empty">No entries yet.<br>Send a prompt with a thought to see it here.</div></div>
