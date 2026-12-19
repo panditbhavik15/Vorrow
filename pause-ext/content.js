@@ -90,13 +90,20 @@
       name: 'perplexity',
       hosts: ['perplexity.ai'],
       editors: [
+        // Lexical composer (current UI). The aria-label is localized, so it is
+        // not used. The id #ask-input only appears in some states.
+        'div[data-lexical-editor="true"][contenteditable="true"]',
+        '[data-ask-input-container] [contenteditable="true"]',
+        'div#ask-input[contenteditable="true"]',
         'div[contenteditable="true"][role="textbox"]',
+        'textarea#ask-input',
         'textarea[placeholder*="Ask" i]',
         'textarea'
       ],
       send: [
         'button[aria-label*="Submit" i]',
         'button[aria-label*="Send" i]',
+        '[data-ask-input-container] button[type="submit"]',
         'button[type="submit"]'
       ]
     },
@@ -105,13 +112,19 @@
       hosts: ['deepseek.com', 'chat.deepseek.com'],
       editors: [
         'textarea#chat-input',
+        'textarea[placeholder*="Message DeepSeek" i]',
+        'textarea[placeholder*="Send a message" i]',
         'textarea[placeholder]',
         'textarea'
       ],
       send: [
-        'div[role="button"][aria-label*="Send" i]',
         'button[aria-label*="Send" i]',
-        'button[type="submit"]'
+        'button[aria-label*="Send message" i]',
+        'div[role="button"][aria-label*="Send" i]',
+        'button[type="submit"]',
+        // Current UI uses a design-system button with no aria-label. It is the
+        // last selector on purpose, so other matches win first.
+        'button.ds-button--primary'
       ]
     },
     {
@@ -119,13 +132,16 @@
       hosts: ['grok.com'],
       editors: [
         'textarea[aria-label*="Ask" i]',
+        'textarea[data-testid="grok-input"]',
+        'textarea[placeholder*="Ask" i]',
         'div[contenteditable="true"][role="textbox"]',
         'textarea'
       ],
       send: [
-        'button[type="submit"]',
+        'button[data-testid="send-button"]',
         'button[aria-label*="Submit" i]',
-        'button[aria-label*="Send" i]'
+        'button[aria-label*="Send" i]',
+        'button[type="submit"]'
       ]
     }
   ];
@@ -191,7 +207,7 @@
   function findSendButton() {
     for (var i = 0; i < SEND_BUTTON_SELECTORS.length; i++) {
       var b = document.querySelector(SEND_BUTTON_SELECTORS[i]);
-      if (b && !b.disabled) return b;
+      if (b && !b.disabled && b.getAttribute('aria-disabled') !== 'true') return b;
     }
     return null;
   }
@@ -200,7 +216,7 @@
     if (!target || !target.closest) return null;
     for (var i = 0; i < SEND_BUTTON_SELECTORS.length; i++) {
       var btn = target.closest(SEND_BUTTON_SELECTORS[i]);
-      if (btn && !btn.disabled) return btn;
+      if (btn && !btn.disabled && btn.getAttribute('aria-disabled') !== 'true') return btn;
     }
     return null;
   }
