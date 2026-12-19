@@ -7,8 +7,9 @@ a. **Load unpacked.** Open `chrome://extensions`. Turn on **Developer mode**.
    Click **Load unpacked** and select `pause-ext`. Confirm zero errors and zero
    warnings. Check the card shows version **1.0.5**.
 
-b. **QA checklist.** Open `study/QA.md`. Do all 25 steps on ChatGPT, Claude and
-   Gemini. Tick all boxes. Fix any failure before you go on.
+b. **QA checklist.** Open `study/QA.md`. Do all steps on ChatGPT, Claude and
+   Gemini, plus the new-site and offline-coach steps. Tick all boxes. Fix any
+   failure before you go on.
 
 c. **Smoke test.** Run `bash study/smoke.sh`. Confirm the 10-step checklist
    passes on all three sites.

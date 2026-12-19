@@ -907,27 +907,38 @@
     if (content.length > LOCAL_MAX_CHARS) content = content.slice(content.length - LOCAL_MAX_CHARS);
     var session = null;
     var timer = null;
+    var stage = 'create';
     var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
     try {
       if (controller) timer = setTimeout(function () { controller.abort(); }, LOCAL_TIMEOUT_MS);
       session = await api.create({
         initialPrompts: [{ role: 'system', content: COACH_PROMPT }]
       });
+      stage = 'prompt';
       var text = await session.prompt(content, controller ? { signal: controller.signal } : undefined);
       text = String(text == null ? '' : text).trim();
       setCoachAnswer('<div>' + coachEsc(text || '(empty response)').replace(/\n/g, '<br>') + '</div>');
       setCoachStatus('done (local, nothing sent)');
     } catch (err) {
+      var name = err && err.name ? String(err.name) : '';
       if (isAbortError(err)) {
         setCoachStatus('timed out');
         setCoachAnswer('<div>' + coachEsc('The local model did not answer in time.') + '</div>');
+      } else if (name === 'NotAllowedError') {
+        setCoachStatus('local model needs a click');
+        setCoachAnswer('<div>' + coachEsc('Chrome blocked the model download. It needs a direct user click. Click "Ask coach" again, and keep this popup open.') + '</div>');
+      } else if (stage === 'create') {
+        setCoachStatus('local model download failed');
+        setCoachAnswer('<div>' + coachEsc('Chrome could not prepare the local model (' + (err && err.message ? err.message : 'unknown error') + '). Check free disk space (about 22 GB) and your connection for the first download. Then click "Ask coach" again.') + '</div>');
       } else {
         setCoachStatus('local model error');
-        setCoachAnswer('<div>' + coachEsc('Local model failed: ' + err.message) + '</div>');
+        setCoachAnswer('<div>' + coachEsc('Local model failed: ' + (err && err.message ? err.message : 'unknown error')) + '</div>');
       }
     } finally {
       if (timer) clearTimeout(timer);
-      if (session && typeof session.destroy === 'function') session.destroy();
+      if (session && typeof session.destroy === 'function') {
+        try { session.destroy(); } catch (destroyErr) { /* session already closed */ }
+      }
     }
   }
 

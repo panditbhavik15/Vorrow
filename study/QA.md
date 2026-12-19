@@ -1,11 +1,11 @@
-# Pause — 25-step manual QA and accessibility checklist
+# Pause — manual QA and accessibility checklist (v2.2)
 
 Run every step on ChatGPT, Claude and Gemini unless a step names one site.
 Mark each box when it passes. Write the site and date next to any failure.
 
 ## Load
 
-1. [ ] Open `chrome://extensions`. Turn on **Developer mode**. Click **Load unpacked** and select `pause-ext`. The Pause card shows version **1.0.3**. Zero errors and zero warnings. Pin the icon in the toolbar.
+1. [ ] Open `chrome://extensions`. Turn on **Developer mode**. Click **Load unpacked** and select `pause-ext`. The Pause card shows version **2.2.0**. Zero errors and zero warnings. Pin the icon in the toolbar.
 
 ## Popup controls
 
@@ -44,4 +44,20 @@ Mark each box when it passes. Write the site and date next to any failure.
 
 23. [ ] Keyboard only: press **Tab** until focus reaches the panel, type a thought and prompt, press **Enter**, then **Tab** to the after-check and activate **Save** with **Enter** or **Space**. The full flow works without a mouse.
 24. [ ] The confidence buttons (1–5) have `aria-label` values `Confidence 1 of 5` to `Confidence 5 of 5`. Every button shows a visible focus outline. Text contrast on the panel, after-check and popup is easy to read.
-25. [ ] Open DevTools (F12) → **Console** on the site and on the popup. Run a send, an after-check, an export, Insights and a coach error. No prompt, thought, note or API key text appears in the console. Only status lines such as `[Pause] ready ...` show.
+25. [ ] Open DevTools (F12) → **Console** on the site and on the popup. Run a send, an after-check, an export, Insights and a coach error. No prompt, thought, note or API key text appears in the console. Only status lines such as `[Pause] adapter: ...` and `[Pause] ready ...` show.
+
+## New sites (v2.1) — one step per site
+
+Run steps 11–15, 19 and 20 on each new site.
+
+26. [ ] **Perplexity** (`https://www.perplexity.ai`): click the prompt box. The panel appears. Type a thought and a prompt, press **Enter**: the sent message starts with `My initial thought: ...` and the entry appears in the popup with host `www.perplexity.ai`. Send again with the site **Submit** button. Console shows `[Pause] adapter: perplexity`.
+27. [ ] **DeepSeek** (`https://chat.deepseek.com`): same check with **Enter** and with the site **Send** button. The entry shows host `chat.deepseek.com`. Console shows `[Pause] adapter: deepseek`.
+28. [ ] **Grok** (`https://grok.com`): same check with **Enter** and with the site **Submit** button. The entry shows host `grok.com`. Console shows `[Pause] adapter: grok`.
+29. [ ] On each new site, the sent text stays in the box after the prefix is added, and the message sends exactly once (no double send). Reload the page: the panel still works.
+
+## Offline coach (v2.2)
+
+30. [ ] Popup → Coach → preset **Chrome built-in AI (offline)** → **Test connection**. The status shows one of `local model: available`, `local model: download needed` or `local model: not available`. The answer explains the state. No network request appears in DevTools → **Network**.
+31. [ ] With the model available, click **Ask coach**. A short answer appears and the status says `done (local, nothing sent)`. DevTools → **Network** shows no request from the coach.
+32. [ ] With the model not yet downloaded, click **Ask coach** and keep the popup open. The status shows `preparing local model… first run can take a while`, then the answer. If Chrome blocks the download, the status says `local model needs a click` and the message asks you to click again.
+33. [ ] Set Mode to **deep**. Type `idk` as the thought, then `test`, then a two-word thought. Each time the coach line says it looks like a placeholder. Type a full sentence: the nudge goes away. Repeat in **reflect** mode. In **quick** mode the placeholder nudge does not show.
