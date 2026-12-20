@@ -27,21 +27,146 @@
   let confBeforeSel = null;
   let confAfterSel = null;
 
-  const EDITOR_SELECTORS = [
-    'div#prompt-textarea[contenteditable="true"]',
-    'div.ProseMirror[contenteditable="true"]',
-    'div.ql-editor[contenteditable="true"]',
+  // Site adapters. Each site lists its own editor and send-button selectors.
+  // A broken selector on one site does not touch the other sites.
+  const GENERIC_EDITORS = [
     'div[contenteditable="true"][role="textbox"]',
-    'textarea#prompt-textarea',
-    'textarea[data-id="root"]'
+    'div[contenteditable="true"]',
+    'textarea'
   ];
 
-  const SEND_BUTTON_SELECTORS = [
+  const GENERIC_SEND = [
     'button[data-testid="send-button"]',
     'button[aria-label*="Send" i]',
-    'button[aria-label*="send message" i]',
+    'button[aria-label*="Submit" i]',
     'button[type="submit"]'
   ];
+
+  const SITE_ADAPTERS = [
+    {
+      name: 'chatgpt',
+      hosts: ['chatgpt.com', 'chat.openai.com'],
+      editors: [
+        'div#prompt-textarea[contenteditable="true"]',
+        'div.ProseMirror[contenteditable="true"]',
+        'textarea#prompt-textarea'
+      ],
+      send: [
+        'button[data-testid="send-button"]',
+        '#composer-submit-button',
+        'button[aria-label*="Send" i]',
+        'button[type="submit"]'
+      ]
+    },
+    {
+      name: 'claude',
+      hosts: ['claude.ai'],
+      editors: [
+        'div.ProseMirror[contenteditable="true"]',
+        'div[contenteditable="true"][role="textbox"]',
+        'div.ql-editor[contenteditable="true"]'
+      ],
+      send: [
+        'button[aria-label*="Send" i]',
+        'button[aria-label*="send message" i]',
+        'button[type="submit"]'
+      ]
+    },
+    {
+      name: 'gemini',
+      hosts: ['gemini.google.com'],
+      editors: [
+        'rich-textarea div[contenteditable="true"]',
+        'div.ql-editor[contenteditable="true"]',
+        'div[contenteditable="true"][role="textbox"]'
+      ],
+      send: [
+        'button[aria-label*="Send" i]',
+        'button.send-button',
+        'button[type="submit"]'
+      ]
+    },
+    {
+      name: 'perplexity',
+      hosts: ['perplexity.ai'],
+      editors: [
+        // Lexical composer (current UI). The aria-label is localized, so it is
+        // not used. The id #ask-input only appears in some states.
+        'div[data-lexical-editor="true"][contenteditable="true"]',
+        '[data-ask-input-container] [contenteditable="true"]',
+        'div#ask-input[contenteditable="true"]',
+        'div[contenteditable="true"][role="textbox"]',
+        'textarea#ask-input',
+        'textarea[placeholder*="Ask" i]',
+        'textarea'
+      ],
+      send: [
+        'button[aria-label*="Submit" i]',
+        'button[aria-label*="Send" i]',
+        '[data-ask-input-container] button[type="submit"]',
+        'button[type="submit"]'
+      ]
+    },
+    {
+      name: 'deepseek',
+      hosts: ['deepseek.com', 'chat.deepseek.com'],
+      editors: [
+        'textarea#chat-input',
+        'textarea[placeholder*="Message DeepSeek" i]',
+        'textarea[placeholder*="Send a message" i]',
+        'textarea[placeholder]',
+        'textarea'
+      ],
+      send: [
+        'button[aria-label*="Send" i]',
+        'button[aria-label*="Send message" i]',
+        'div[role="button"][aria-label*="Send" i]',
+        'button[type="submit"]'
+      ],
+      // Current UI uses a design-system primary button with no aria-label.
+      // It only counts when it sits in the same composer as the editor, so
+      // other primary buttons on the page are ignored.
+      composerSend: [
+        'button.ds-button--primary'
+      ]
+    },
+    {
+      name: 'grok',
+      hosts: ['grok.com'],
+      editors: [
+        'textarea[aria-label*="Ask" i]',
+        'textarea[data-testid="grok-input"]',
+        'textarea[placeholder*="Ask" i]',
+        'div[contenteditable="true"][role="textbox"]',
+        'textarea'
+      ],
+      send: [
+        'button[data-testid="send-button"]',
+        'button[aria-label*="Submit" i]',
+        'button[aria-label*="Send" i]',
+        'button[type="submit"]'
+      ]
+    }
+  ];
+
+  function pickAdapter() {
+    var host = String(location.hostname || '').toLowerCase();
+    for (var i = 0; i < SITE_ADAPTERS.length; i++) {
+      var a = SITE_ADAPTERS[i];
+      for (var j = 0; j < a.hosts.length; j++) {
+        var h = a.hosts[j];
+        if (host === h || host.slice(-(h.length + 1)) === '.' + h) return a;
+      }
+    }
+    return null;
+  }
+
+  const siteAdapter = pickAdapter();
+  const EDITOR_SELECTORS = siteAdapter ? siteAdapter.editors : GENERIC_EDITORS;
+  const SEND_BUTTON_SELECTORS = siteAdapter ? siteAdapter.send : GENERIC_SEND;
+  const COMPOSER_SEND_SELECTORS = siteAdapter && siteAdapter.composerSend ? siteAdapter.composerSend : [];
+  const COMPOSER_MAX_DEPTH = 6;
+  const SITE_NAME = siteAdapter ? siteAdapter.name : 'generic';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -84,19 +209,54 @@
     return null;
   }
 
+  function usableButton(b) {
+    return !!(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true');
+  }
+
+  // Walk up from the editor to find the tightest element that holds a
+  // composer-only send button. body is never used as the scope.
+  function findComposerSendButton() {
+    var editor = findEditor();
+    if (!editor) return null;
+    var root = editor.parentElement;
+    for (var depth = 0; root && depth < COMPOSER_MAX_DEPTH && root !== document.body; depth++) {
+      for (var i = 0; i < COMPOSER_SEND_SELECTORS.length; i++) {
+        var b = root.querySelector(COMPOSER_SEND_SELECTORS[i]);
+        if (usableButton(b)) return b;
+      }
+      root = root.parentElement;
+    }
+    return null;
+  }
+
+  function isInComposer(btn) {
+    var editor = findEditor();
+    if (!editor) return false;
+    var root = editor.parentElement;
+    for (var depth = 0; root && depth < COMPOSER_MAX_DEPTH && root !== document.body; depth++) {
+      if (root.contains(btn)) return true;
+      root = root.parentElement;
+    }
+    return false;
+  }
+
   function findSendButton() {
     for (var i = 0; i < SEND_BUTTON_SELECTORS.length; i++) {
       var b = document.querySelector(SEND_BUTTON_SELECTORS[i]);
-      if (b && !b.disabled) return b;
+      if (usableButton(b)) return b;
     }
-    return null;
+    return findComposerSendButton();
   }
 
   function isSendButton(target) {
     if (!target || !target.closest) return null;
     for (var i = 0; i < SEND_BUTTON_SELECTORS.length; i++) {
       var btn = target.closest(SEND_BUTTON_SELECTORS[i]);
-      if (btn && !btn.disabled) return btn;
+      if (usableButton(btn)) return btn;
+    }
+    for (var j = 0; j < COMPOSER_SEND_SELECTORS.length; j++) {
+      var cb = target.closest(COMPOSER_SEND_SELECTORS[j]);
+      if (usableButton(cb) && isInComposer(cb)) return cb;
     }
     return null;
   }
@@ -225,8 +385,25 @@
 
   let coachTimer = null;
 
+  const LOW_EFFORT_WORDS = [
+    'idk', 'i dont know', 'i don\u2019t know', 'i do not know', 'dunno',
+    'test', 'testing', 'asdf', 'n a', 'none', 'no idea'
+  ];
+
+  function isLowEffortThought(text) {
+    var t = String(text == null ? '' : text).trim().toLowerCase();
+    if (!t) return false;
+    var words = t.split(/\s+/).filter(Boolean);
+    if (words.length < 3) return true;
+    var flat = t.replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
+    return LOW_EFFORT_WORDS.indexOf(flat) !== -1;
+  }
+
   function coachTip(mode, thought, tried, reflectChecked) {
     var t = String(thought == null ? '' : thought).trim();
+    if ((mode === 'deep' || mode === 'reflect') && isLowEffortThought(t)) {
+      return 'That looks like a placeholder \u2014 write your own guess in a full sentence.';
+    }
     if (t.length < 15) return 'One full sentence works best \u2014 what do you already suspect?';
     if (t.indexOf('?') !== -1) return 'Before asking \u2014 write your own best guess as the thought.';
     if (mode === 'deep' && !String(tried == null ? '' : tried).trim()) return 'Fill in what you\u2019ve already tried \u2014 even one line helps.';
@@ -484,27 +661,64 @@
     c.querySelector('.pp-focus-show').addEventListener('click', function () { c.remove(); });
   }
 
-  function injectPrefix(editor, prefix) {
-    if (editor.tagName === 'TEXTAREA') {
-      editor.value = prefix + editor.value;
-      editor.dispatchEvent(new Event('input', { bubbles: true }));
-      return;
-    }
+  function setTextareaValue(editor, value) {
+    var proto = window.HTMLTextAreaElement && window.HTMLTextAreaElement.prototype;
+    var desc = proto ? Object.getOwnPropertyDescriptor(proto, 'value') : null;
+    if (desc && desc.set) desc.set.call(editor, value);
+    else editor.value = value;
+  }
+
+  function isLexicalEditor(el) {
+    return !!(el && el.hasAttribute && el.hasAttribute('data-lexical-editor'));
+  }
+
+  function selectStartOfEditor(editor) {
     editor.focus();
     var sel = window.getSelection();
+    if (!sel) return;
     var range = document.createRange();
     range.selectNodeContents(editor);
     range.collapse(true);
     sel.removeAllRanges();
     sel.addRange(range);
+    // Lexical reads the caret from the DOM selection. Send this event so its
+    // state sees the new caret before the insert event arrives.
+    try { document.dispatchEvent(new Event('selectionchange')); } catch (err) { /* ignore */ }
+  }
+
+  function injectPrefix(editor, prefix) {
+    if (editor.tagName === 'TEXTAREA') {
+      // Use the native setter so frameworks such as React see the change.
+      setTextareaValue(editor, prefix + editor.value);
+      editor.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    selectStartOfEditor(editor);
+    var before = editor.textContent || '';
+
+    // Lexical editors (for example the Perplexity composer) keep their own
+    // state. execCommand can change the DOM text but leave the state empty.
+    // A synthetic beforeinput event asks Lexical to insert the text, so the
+    // state and the DOM change together.
+    if (isLexicalEditor(editor)) {
+      var ev = new InputEvent('beforeinput', {
+        bubbles: true,
+        cancelable: true,
+        inputType: 'insertText',
+        data: prefix
+      });
+      editor.dispatchEvent(ev);
+      if ((editor.textContent || '') !== before) return;
+    }
+
     var ok = false;
     try { ok = document.execCommand('insertText', false, prefix); } catch (err) { ok = false; }
-    if (!ok) {
-      editor.textContent = prefix + editor.textContent;
-      editor.dispatchEvent(new InputEvent('input', {
-        bubbles: true, inputType: 'insertText', data: prefix
-      }));
-    }
+    if (ok && (editor.textContent || '') !== before) return;
+
+    editor.textContent = prefix + (editor.textContent || '');
+    editor.dispatchEvent(new InputEvent('input', {
+      bubbles: true, inputType: 'insertText', data: prefix
+    }));
   }
 
   function dispatchEnter(editor) {
@@ -686,6 +900,7 @@
     sessionGateDone = !!((sessionData[SESSION_GATE_KEY] || {}).done);
     buildPanel();
     var readyMomentum = momentumTier(localData[STORE_KEY] || [], settings.adaptive).tier;
+    console.log('[Pause] adapter: ' + SITE_NAME + ' (' + location.hostname + ')');
     console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on, mode: ' + settings.mode + ', focus: ' + (settings.focusMode ? 'on' : 'off') + ', coach: ' + (settings.coach ? 'on' : 'off') + ', momentum: ' + readyMomentum + ')');
   });
 })();
