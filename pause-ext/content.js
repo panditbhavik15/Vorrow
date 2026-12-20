@@ -121,9 +121,12 @@
         'button[aria-label*="Send" i]',
         'button[aria-label*="Send message" i]',
         'div[role="button"][aria-label*="Send" i]',
-        'button[type="submit"]',
-        // Current UI uses a design-system button with no aria-label. It is the
-        // last selector on purpose, so other matches win first.
+        'button[type="submit"]'
+      ],
+      // Current UI uses a design-system primary button with no aria-label.
+      // It only counts when it sits in the same composer as the editor, so
+      // other primary buttons on the page are ignored.
+      composerSend: [
         'button.ds-button--primary'
       ]
     },
@@ -161,6 +164,8 @@
   const siteAdapter = pickAdapter();
   const EDITOR_SELECTORS = siteAdapter ? siteAdapter.editors : GENERIC_EDITORS;
   const SEND_BUTTON_SELECTORS = siteAdapter ? siteAdapter.send : GENERIC_SEND;
+  const COMPOSER_SEND_SELECTORS = siteAdapter && siteAdapter.composerSend ? siteAdapter.composerSend : [];
+  const COMPOSER_MAX_DEPTH = 6;
   const SITE_NAME = siteAdapter ? siteAdapter.name : 'generic';
 
   function esc(s) {
@@ -204,19 +209,54 @@
     return null;
   }
 
+  function usableButton(b) {
+    return !!(b && !b.disabled && b.getAttribute('aria-disabled') !== 'true');
+  }
+
+  // Walk up from the editor to find the tightest element that holds a
+  // composer-only send button. body is never used as the scope.
+  function findComposerSendButton() {
+    var editor = findEditor();
+    if (!editor) return null;
+    var root = editor.parentElement;
+    for (var depth = 0; root && depth < COMPOSER_MAX_DEPTH && root !== document.body; depth++) {
+      for (var i = 0; i < COMPOSER_SEND_SELECTORS.length; i++) {
+        var b = root.querySelector(COMPOSER_SEND_SELECTORS[i]);
+        if (usableButton(b)) return b;
+      }
+      root = root.parentElement;
+    }
+    return null;
+  }
+
+  function isInComposer(btn) {
+    var editor = findEditor();
+    if (!editor) return false;
+    var root = editor.parentElement;
+    for (var depth = 0; root && depth < COMPOSER_MAX_DEPTH && root !== document.body; depth++) {
+      if (root.contains(btn)) return true;
+      root = root.parentElement;
+    }
+    return false;
+  }
+
   function findSendButton() {
     for (var i = 0; i < SEND_BUTTON_SELECTORS.length; i++) {
       var b = document.querySelector(SEND_BUTTON_SELECTORS[i]);
-      if (b && !b.disabled && b.getAttribute('aria-disabled') !== 'true') return b;
+      if (usableButton(b)) return b;
     }
-    return null;
+    return findComposerSendButton();
   }
 
   function isSendButton(target) {
     if (!target || !target.closest) return null;
     for (var i = 0; i < SEND_BUTTON_SELECTORS.length; i++) {
       var btn = target.closest(SEND_BUTTON_SELECTORS[i]);
-      if (btn && !btn.disabled && btn.getAttribute('aria-disabled') !== 'true') return btn;
+      if (usableButton(btn)) return btn;
+    }
+    for (var j = 0; j < COMPOSER_SEND_SELECTORS.length; j++) {
+      var cb = target.closest(COMPOSER_SEND_SELECTORS[j]);
+      if (usableButton(cb) && isInComposer(cb)) return cb;
     }
     return null;
   }
@@ -628,6 +668,24 @@
     else editor.value = value;
   }
 
+  function isLexicalEditor(el) {
+    return !!(el && el.hasAttribute && el.hasAttribute('data-lexical-editor'));
+  }
+
+  function selectStartOfEditor(editor) {
+    editor.focus();
+    var sel = window.getSelection();
+    if (!sel) return;
+    var range = document.createRange();
+    range.selectNodeContents(editor);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+    // Lexical reads the caret from the DOM selection. Send this event so its
+    // state sees the new caret before the insert event arrives.
+    try { document.dispatchEvent(new Event('selectionchange')); } catch (err) { /* ignore */ }
+  }
+
   function injectPrefix(editor, prefix) {
     if (editor.tagName === 'TEXTAREA') {
       // Use the native setter so frameworks such as React see the change.
@@ -635,21 +693,32 @@
       editor.dispatchEvent(new Event('input', { bubbles: true }));
       return;
     }
-    editor.focus();
-    var sel = window.getSelection();
-    var range = document.createRange();
-    range.selectNodeContents(editor);
-    range.collapse(true);
-    sel.removeAllRanges();
-    sel.addRange(range);
+    selectStartOfEditor(editor);
+    var before = editor.textContent || '';
+
+    // Lexical editors (for example the Perplexity composer) keep their own
+    // state. execCommand can change the DOM text but leave the state empty.
+    // A synthetic beforeinput event asks Lexical to insert the text, so the
+    // state and the DOM change together.
+    if (isLexicalEditor(editor)) {
+      var ev = new InputEvent('beforeinput', {
+        bubbles: true,
+        cancelable: true,
+        inputType: 'insertText',
+        data: prefix
+      });
+      editor.dispatchEvent(ev);
+      if ((editor.textContent || '') !== before) return;
+    }
+
     var ok = false;
     try { ok = document.execCommand('insertText', false, prefix); } catch (err) { ok = false; }
-    if (!ok) {
-      editor.textContent = prefix + editor.textContent;
-      editor.dispatchEvent(new InputEvent('input', {
-        bubbles: true, inputType: 'insertText', data: prefix
-      }));
-    }
+    if (ok && (editor.textContent || '') !== before) return;
+
+    editor.textContent = prefix + (editor.textContent || '');
+    editor.dispatchEvent(new InputEvent('input', {
+      bubbles: true, inputType: 'insertText', data: prefix
+    }));
   }
 
   function dispatchEnter(editor) {
