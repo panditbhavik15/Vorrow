@@ -1,4 +1,5 @@
 (function () {
+  var VS = window.VorrowSchema;
   const STORE_KEY = 'pause_log_v1';
   const SETTINGS_KEY = 'pause_settings_v1';
   const DAY_GATE_KEY = 'pause_day_gate_v1';
@@ -71,7 +72,52 @@
     return out.join('');
   }
 
+  function viewChangedLabel(v) {
+    if (v === 'changed') return 'view changed';
+    if (v === 'not_changed') return 'not changed';
+    if (v === 'unsure') return 'unsure';
+    if (v === 'dismissed') return 'dismissed';
+    return 'not reviewed';
+  }
+
+  function viewChangedClass(v) {
+    if (v === 'changed') return 'changed';
+    if (v === 'not_changed') return 'same';
+    return 'unreviewed';
+  }
+
+  function renderReasonTags(reasons) {
+    if (!reasons || !reasons.length) return '';
+    var tags = reasons.map(function (id) {
+      return '<span class="pp-tag">' + esc(VS.reasonLabel(id)) + '</span>';
+    });
+    return '<div class="pp-tags">' + tags.join('') + '</div>';
+  }
+
+  function renderEntryV2(e) {
+    var out = [];
+    out.push('<div class="pp-entry">');
+    out.push('  <div class="pp-meta">');
+    out.push('    <span>' + esc(e.platform || e.host || '') + modeBadge(e.mode) + '</span>');
+    out.push('    <span>' + (e.ts ? esc(relativeTime(e.ts)) : '') +
+      '<span class="pp-flag ' + viewChangedClass(e.viewChanged) + '">' + viewChangedLabel(e.viewChanged) + '</span></span>');
+    out.push('  </div>');
+    out.push('  <div class="pp-thought"><b>First thought:</b> ' + esc(e.firstThought || '(empty)') + '</div>');
+    if (e.changeMind) {
+      out.push('  <div class="pp-thought"><b>Would change mind:</b> ' + esc(e.changeMind) + '</div>');
+    } else if (e.gateSkipped) {
+      out.push('  <div class="pp-thought"><b>Would change mind:</b> skipped</div>');
+    }
+    out.push(renderReasonTags(e.changeReasons));
+    if (e.changeNote) {
+      out.push('  <div class="pp-after"><b>Note:</b> ' + esc(e.changeNote) + '</div>');
+    }
+    out.push('</div>');
+    return out.join('');
+  }
+
   function renderEntry(e) {
+    if (e.schemaVersion === 2) return renderEntryV2(e);
     var thoughtHtml = '<div class="pp-thought"><b>First thought:</b> ' + esc(e.thought) + '</div>';
     var modeExtraHtml = renderModeExtra(e);
     var confHtml = renderConfidence(e);
@@ -112,7 +158,7 @@
     if (filters.flag === 'same' && e.changed !== false) return false;
     if (filters.flag === 'unreviewed' && e.changed !== null && e.changed !== undefined) return false;
     if (filters.search) {
-      var hay = [e.prompt, e.thought, e.note, e.tried, e.hypothesis].join(' ').toLowerCase();
+      var hay = [e.prompt, e.thought, e.note, e.tried, e.hypothesis, e.changeMind].join(' ').toLowerCase();
       if (hay.indexOf(filters.search.toLowerCase()) === -1) return false;
     }
     return true;
@@ -560,7 +606,7 @@
         adaptive: has.call(rawSettings, 'adaptive') ? !!rawSettings.adaptive : true
       };
       chrome.storage.local.set({ [STORE_KEY]: clean, [SETTINGS_KEY]: next }).then(function () {
-        allLog = clean;
+        allLog = clean.map(VS.normalizeEntry);
         console.log('[Pause] restored ' + clean.length + ' entries (' + skipped + ' skipped)');
         document.getElementById('pp-frequency').value = next.frequency;
         document.getElementById('pp-mode').value = next.mode;
@@ -772,7 +818,7 @@
   });
 
   chrome.storage.local.get(STORE_KEY).then(function (data) {
-    allLog = data[STORE_KEY] || [];
+    allLog = (data[STORE_KEY] || []).map(VS.normalizeEntry);
     rebuildHostOptions();
     renderList();
   }).catch(function (err) {

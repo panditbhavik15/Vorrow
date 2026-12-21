@@ -1,7 +1,7 @@
 # Vorrow — Pause
 
 ## Status
-- **Version:** 1.0.5
+- **Version:** 2.3.0
 - **Chrome Web Store:** [STORE_ID]
 - **Privacy:** PRIVACY.md
 - **Study verdict:** study/VERDICT.md
@@ -24,10 +24,13 @@ Pause works on:
 
 When you click the prompt box, Pause opens a small panel and asks: **Before you ask — what's your first thought?**
 
-- If you type a thought and press Enter, Pause puts `My initial thought: <your thought>` at the top of your prompt and sends it.
-- If the panel is empty, Enter sends your prompt as usual.
+- When you send a prompt (Enter or the site Send button), Pause opens a two-step gate before the prompt is sent:
+  1. **What's your first thought?** (required)
+  2. **What would change your mind?** — Back, Unlock send, or Skip for now.
+- **Cancel** or **Escape** closes the gate without sending and keeps your prompt text.
+- **Unlock send** puts `My initial thought: <your thought>` at the top of your prompt and sends it once.
 - Pause saves each intercepted prompt to local extension storage.
-- 15 seconds after the send, a small box asks **Did your view change?** You can save a short note or dismiss it.
+- 15 seconds after the send, a small box asks **Did your view change?** Pick Changed, Not changed or Unsure, add reason tags and an optional note, then click **Save reflection**. Click **Dismiss** to skip.
 - Click the Pause icon in the Chrome toolbar to see your saved log, newest first. The log is read-only.
 
 ## Features
@@ -35,7 +38,7 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 - Works on ChatGPT, Claude, Gemini, Perplexity, DeepSeek and Grok.
 - No account and no server. Pause makes no network calls by default. The optional Thinking Coach sends data only when you click its button, to an endpoint you configure, or runs fully offline with Chrome's built-in AI. Otherwise all data stays in your browser.
 - Plain JavaScript and CSS. No build tools and no dependencies.
-- Log entries can show the host, time, prompt, first thought, whether your view changed, and your note.
+- Log entries can show the host, time, prompt, first thought, what would change your mind, whether your view changed, reason tags, and your note. New entries use schema version 2; old entries keep working.
 - Log is kept under the storage key `pause_log_v1` and holds up to 500 entries.
 - All text from storage is escaped before it is shown in the popup.
 
@@ -98,11 +101,11 @@ The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STO
 3. Optional: if a tip shows in the panel, read it and change your thought if you want to.
    - A blue bar line shows your recent momentum, such as a streak reminder.
    - The italic tip line under the boxes gives a short hint about your thought.
-4. Type your prompt and press **Enter**. Your prompt is sent with the thought at the top.
+4. Type your prompt and press **Enter** (or click the site Send button). The gate opens: check your first thought, click **Next**, add what would change your mind (or click **Skip for now**), then click **Unlock send**. Your prompt is sent once with the thought at the top.
 5. After 15 seconds, the **Did your view change?** box appears in the bottom-right corner.
-   - Type a note and click **Save** if your view changed.
-   - Leave the note empty and click **Save** if you reviewed it and your view stayed the same.
-   - Click **Dismiss** to skip the review.
+   - Pick **Changed**, **Not changed** or **Unsure**.
+   - For **Changed** or **Unsure**, pick one or more reason chips.
+   - Add an optional note and click **Save reflection**. Click **Dismiss** to skip the review.
 6. Click the **Pause** icon in the Chrome toolbar to open the log. The popup shows all saved entries, newest first.
 
 ### Popup controls
@@ -124,9 +127,12 @@ The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STO
 
 ## Log flags in the popup
 
-- **not reviewed** — you dismissed the after-check.
-- **view changed** — you saved a note.
-- **reviewed — same** — you clicked Save with an empty note.
+- **not reviewed** — no check-in saved yet (also used for old v1 entries without a review).
+- **view changed** — you picked Changed.
+- **not changed** — you picked Not changed.
+- **unsure** — you picked Unsure.
+- **dismissed** — you clicked Dismiss.
+- Old v1 entries still show **view changed** or **reviewed — same**.
 
 ## Project layout
 
@@ -139,6 +145,7 @@ Vorrow/
 ├── SECURITY.md
 └── pause-ext/
     ├── manifest.json
+    ├── schema.js
     ├── content.js
     ├── styles.css
     ├── popup.html

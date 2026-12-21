@@ -2,6 +2,7 @@
   const PANEL_ID = 'pause-panel';
   const AFTER_ID = 'pause-after';
   const FOCUS_ID = 'pause-focus-curtain';
+  const GATE_ID = 'vorrow-gate-root';
   const STORE_KEY = 'pause_log_v1';
   const SETTINGS_KEY = 'pause_settings_v1';
   const DAY_GATE_KEY = 'pause_day_gate_v1';
@@ -19,13 +20,14 @@
   let reflectEl = null;
   let activeEditor = null;
   let bypass = false;
+  let gateState = null;
+  let pendingAfter = null;
   let afterTimer = null;
   let triageTimer = null;
   let settings = { frequency: 'every', triage: false, mode: 'quick', focusMode: false, coach: true, adaptive: true };
   let dayGateDate = '';
   let sessionGateDone = false;
   let confBeforeSel = null;
-  let confAfterSel = null;
 
   // Site adapters. Each site lists its own editor and send-button selectors.
   // A broken selector on one site does not touch the other sites.
@@ -274,12 +276,19 @@
     }
   }
 
-  async function updateLast(patch) {
+  async function updateEntryById(id, patch) {
     try {
       var data = await chrome.storage.local.get(STORE_KEY);
       var log = data[STORE_KEY] || [];
       if (!log.length) return;
-      Object.assign(log[log.length - 1], patch);
+      var idx = -1;
+      if (id) {
+        for (var i = log.length - 1; i >= 0; i--) {
+          if (log[i] && log[i].id === id) { idx = i; break; }
+        }
+      }
+      if (idx === -1) idx = log.length - 1;
+      Object.assign(log[idx], patch);
       await chrome.storage.local.set({ [STORE_KEY]: log });
       console.log('[Pause] entry updated');
     } catch (err) {
@@ -605,9 +614,10 @@
     if (el) el.remove();
   }
 
-  function scheduleAfterCheck() {
+  function scheduleAfterCheck(entryId, firstThought) {
     if (afterTimer) { clearTimeout(afterTimer); afterTimer = null; }
     removeAfterCheck();
+    pendingAfter = { id: entryId || null, firstThought: firstThought || '' };
     afterTimer = setTimeout(function () {
       afterTimer = null;
       showAfterCheck();
@@ -616,25 +626,97 @@
 
   function showAfterCheck() {
     if (document.getElementById(AFTER_ID)) return;
-    confAfterSel = null;
+    var pending = pendingAfter || { id: null, firstThought: '' };
+    var chips = '';
+    for (var i = 0; i < VorrowSchema.REASON_TAGS.length; i++) {
+      var tag = VorrowSchema.REASON_TAGS[i];
+      chips += '<button type="button" class="pp-chip" data-reason="' + esc(tag.id) +
+        '" aria-pressed="false">' + esc(tag.label) + '</button>';
+    }
     var d = document.createElement('div');
     d.id = AFTER_ID;
+    d.setAttribute('role', 'dialog');
+    d.setAttribute('aria-label', 'Did your view change?');
     d.innerHTML = [
       '<div class="pp-title">Did your view change?</div>',
-      '<textarea placeholder="Briefly \u2014 what shifted, if anything?"></textarea>',
-      buildConfRow('How sure now?'),
+      '<div class="pp-after-thought"><b>Your first thought:</b> ' + esc(pending.firstThought) + '</div>',
+      '<div class="pp-choices" role="group" aria-label="Did your view change?">',
+      '  <button type="button" class="pp-choice" data-view="changed" aria-pressed="false">Changed</button>',
+      '  <button type="button" class="pp-choice" data-view="not_changed" aria-pressed="false">Not changed</button>',
+      '  <button type="button" class="pp-choice" data-view="unsure" aria-pressed="false">Unsure</button>',
+      '</div>',
+      '<div class="pp-reasons" role="group" aria-label="Why did your view change?" hidden>',
+      '  <div class="pp-reasons-label">Why did your view change? Pick all that apply.</div>',
+      '  <div class="pp-chips">' + chips + '</div>',
+      '</div>',
+      '<textarea class="pp-after-note" placeholder="Optional note \u2014 what shifted, if anything?" aria-label="Optional note"></textarea>',
       '<div class="pp-row">',
       '  <button type="button" class="pp-dismiss">Dismiss</button>',
-      '  <button type="button" class="pp-save primary">Save</button>',
+      '  <button type="button" class="pp-save primary" disabled>Save reflection</button>',
       '</div>'
     ].join('');
     document.body.appendChild(d);
-    wireConfButtons(d, function () { return confAfterSel; }, function (v) { confAfterSel = v; });
-    d.querySelector('.pp-dismiss').addEventListener('click', function () { d.remove(); });
-    d.querySelector('.pp-save').addEventListener('click', async function () {
-      var note = d.querySelector('textarea').value.trim();
-      await updateLast({ changed: !!note, note: note, confAfter: confAfterSel });
+
+    var selectedView = null;
+    var selectedReasons = [];
+    var reasonsEl = d.querySelector('.pp-reasons');
+    var noteEl = d.querySelector('.pp-after-note');
+    var saveBtn = d.querySelector('.pp-save');
+    var choiceBtns = d.querySelectorAll('.pp-choice');
+    var chipBtns = d.querySelectorAll('.pp-chip');
+
+    function refreshChoices() {
+      for (var c = 0; c < choiceBtns.length; c++) {
+        var on = choiceBtns[c].getAttribute('data-view') === selectedView;
+        choiceBtns[c].setAttribute('aria-pressed', on ? 'true' : 'false');
+        choiceBtns[c].classList.toggle('active', on);
+      }
+      var showReasons = selectedView === 'changed' || selectedView === 'unsure';
+      reasonsEl.hidden = !showReasons;
+      saveBtn.disabled = !selectedView;
+    }
+
+    for (var c = 0; c < choiceBtns.length; c++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          selectedView = btn.getAttribute('data-view');
+          refreshChoices();
+        });
+      })(choiceBtns[c]);
+    }
+
+    for (var k = 0; k < chipBtns.length; k++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          var tagId = btn.getAttribute('data-reason');
+          var pos = selectedReasons.indexOf(tagId);
+          if (pos === -1) selectedReasons.push(tagId);
+          else selectedReasons.splice(pos, 1);
+          var pressed = pos === -1;
+          btn.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+          btn.classList.toggle('active', pressed);
+        });
+      })(chipBtns[k]);
+    }
+
+    async function finish(viewChanged) {
+      var patch = VorrowSchema.buildReflectionPatch(
+        viewChanged,
+        selectedReasons,
+        viewChanged === 'dismissed' ? '' : noteEl.value,
+        new Date()
+      );
+      if (patch) await updateEntryById(pending.id, patch);
+      pendingAfter = null;
       d.remove();
+    }
+
+    saveBtn.addEventListener('click', function () {
+      if (!selectedView) return;
+      finish(selectedView);
+    });
+    d.querySelector('.pp-dismiss').addEventListener('click', function () {
+      finish('dismissed');
     });
   }
 
@@ -729,7 +811,7 @@
     }));
   }
 
-  function runInterception(editor, thought) {
+  function runInterception(editor, thought, gateInfo) {
     var originalPrompt = getEditorText(editor);
     var prefix = 'My initial thought: ' + thought + '\n\n';
     injectPrefix(editor, prefix);
@@ -738,58 +820,269 @@
     var tried = triedEl ? triedEl.value.trim() : '';
     var hypothesis = hypothesisEl ? hypothesisEl.value.trim() : '';
     var reflectConfirmed = reflectEl ? !!reflectEl.checked : null;
+    var info = gateInfo || {};
 
-    logEntry({
-      ts: Date.now(),
+    var entry = VorrowSchema.buildEntryV2({
+      now: new Date(),
+      platform: SITE_NAME,
       host: location.hostname,
       prompt: originalPrompt,
-      thought: thought,
-      changed: null,
-      note: '',
-      confBefore: confBeforeSel,
-      confAfter: null,
+      firstThought: thought,
+      changeMind: info.changeMind == null ? null : info.changeMind,
+      gateSkipped: !!info.gateSkipped,
+      pauseMs: typeof info.pauseMs === 'number' ? info.pauseMs : null,
       mode: settings.mode,
+      confBefore: confBeforeSel,
       tried: settings.mode === 'deep' ? (tried || null) : null,
       hypothesis: settings.mode === 'deep' ? (hypothesis || null) : null,
       reflectConfirmed: settings.mode === 'reflect' ? reflectConfirmed : null
     });
-    scheduleAfterCheck();
+    logEntry(entry);
+    scheduleAfterCheck(entry.id, entry.firstThought);
     markGateDone();
     if (settings.focusMode) {
       showFocusCurtain(thought, settings.mode, tried, hypothesis);
     }
     clearPanelState();
+    return entry;
+  }
+
+  // Hypothesis gate: a two-step dialog shown before a prompt is sent.
+  // It uses the same send interception as the panel and is guarded by
+  // gateState, so only one gate can be open at a time.
+  function buildGate() {
+    var gate = gateState;
+    var root = document.createElement('div');
+    root.id = GATE_ID;
+    root.innerHTML = [
+      '<div class="vg-card" role="dialog" aria-modal="true" aria-labelledby="vorrow-gate-title1" tabindex="-1">',
+      '  <div class="vg-step" data-step="1">',
+      '    <h2 class="vg-title" id="vorrow-gate-title1">What\u2019s your first thought?</h2>',
+      '    <label class="vg-label" for="vorrow-gate-thought">Your first thought (required)</label>',
+      '    <textarea id="vorrow-gate-thought" class="vg-input" placeholder="Before the AI answers, write the take you already have\u2026"></textarea>',
+      '    <div class="vg-error" id="vorrow-gate-error" role="alert"></div>',
+      '    <div class="vg-row">',
+      '      <button type="button" class="vg-btn vg-cancel">Cancel</button>',
+      '      <button type="button" class="vg-btn vg-primary vg-next" disabled>Next</button>',
+      '    </div>',
+      '  </div>',
+      '  <div class="vg-step" data-step="2" hidden>',
+      '    <h2 class="vg-title" id="vorrow-gate-title2">What would change your mind?</h2>',
+      '    <label class="vg-label" for="vorrow-gate-change">A counterexample, evidence, or question</label>',
+      '    <textarea id="vorrow-gate-change" class="vg-input" placeholder="What evidence or answer would change your mind?"></textarea>',
+      '    <div class="vg-row">',
+      '      <button type="button" class="vg-btn vg-cancel">Cancel</button>',
+      '      <button type="button" class="vg-btn vg-back">Back</button>',
+      '      <button type="button" class="vg-btn vg-skip">Skip for now</button>',
+      '      <button type="button" class="vg-btn vg-primary vg-unlock">Unlock send</button>',
+      '    </div>',
+      '  </div>',
+      '</div>'
+    ].join('');
+    document.body.appendChild(root);
+
+    var card = root.querySelector('.vg-card');
+    var step1 = root.querySelector('[data-step="1"]');
+    var step2 = root.querySelector('[data-step="2"]');
+    var thoughtInput = root.querySelector('#vorrow-gate-thought');
+    var changeInput = root.querySelector('#vorrow-gate-change');
+    var nextBtn = root.querySelector('.vg-next');
+    var errorEl = root.querySelector('#vorrow-gate-error');
+
+    thoughtInput.value = gate.firstThought || '';
+    nextBtn.disabled = !thoughtInput.value.trim();
+
+    function showStep(step) {
+      var onStep1 = step === 1;
+      step1.hidden = !onStep1;
+      step2.hidden = onStep1;
+      card.setAttribute('aria-labelledby', onStep1 ? 'vorrow-gate-title1' : 'vorrow-gate-title2');
+      if (onStep1) thoughtInput.focus();
+      else changeInput.focus();
+    }
+
+    thoughtInput.addEventListener('input', function () {
+      nextBtn.disabled = !thoughtInput.value.trim();
+      errorEl.textContent = '';
+    });
+
+    nextBtn.addEventListener('click', function () {
+      var t = thoughtInput.value.trim();
+      if (!t) {
+        errorEl.textContent = 'Write one short thought first.';
+        thoughtInput.focus();
+        return;
+      }
+      gate.firstThought = t;
+      showStep(2);
+    });
+
+    var backs = root.querySelectorAll('.vg-back');
+    for (var b = 0; b < backs.length; b++) {
+      backs[b].addEventListener('click', function () {
+        gate.changeMind = changeInput.value;
+        showStep(1);
+      });
+    }
+
+    var cancels = root.querySelectorAll('.vg-cancel');
+    for (var x = 0; x < cancels.length; x++) {
+      cancels[x].addEventListener('click', function () { closeGate(gate); });
+    }
+
+    root.querySelector('.vg-skip').addEventListener('click', function () {
+      gate.changeMind = '';
+      gate.gateSkipped = true;
+      completeGate(gate);
+    });
+
+    root.querySelector('.vg-unlock').addEventListener('click', function () {
+      gate.changeMind = changeInput.value;
+      gate.gateSkipped = false;
+      completeGate(gate);
+    });
+
+    // Keep typing and button keys inside the gate away from site handlers.
+    root.addEventListener('keydown', function (e) { e.stopPropagation(); });
+
+    showStep(1);
+  }
+
+  function openGate(editor, trigger, promptText) {
+    if (document.getElementById(GATE_ID) || gateState) return false;
+    gateState = {
+      editor: editor,
+      trigger: trigger || { type: 'enter' },
+      prompt: promptText,
+      openedAt: Date.now(),
+      firstThought: thoughtEl ? thoughtEl.value.trim() : '',
+      changeMind: '',
+      gateSkipped: false
+    };
+    try {
+      buildGate();
+    } catch (err) {
+      gateState = null;
+      removeGate();
+      return false;
+    }
+    return true;
+  }
+
+  function removeGate() {
+    var el = document.getElementById(GATE_ID);
+    if (el) el.remove();
+  }
+
+  function closeGate(gate) {
+    if (!gate || gateState !== gate) return;
+    gateState = null;
+    removeGate();
+    restorePrompt(gate.editor, gate.prompt);
+  }
+
+  function restorePrompt(editor, text) {
+    if (!editor || !document.contains(editor)) return;
+    var wanted = String(text == null ? '' : text);
+    var current = getEditorText(editor);
+    var same = editor.tagName === 'TEXTAREA' ? current === wanted : current === wanted.trim();
+    if (!same) {
+      if (editor.tagName === 'TEXTAREA') {
+        setTextareaValue(editor, wanted);
+        editor.dispatchEvent(new Event('input', { bubbles: true }));
+      } else if (wanted) {
+        editor.textContent = wanted;
+        editor.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText', data: wanted }));
+      }
+    }
+    try { editor.focus(); } catch (err) { /* ignore */ }
+  }
+
+  function completeGate(gate) {
+    if (!gate || gateState !== gate) return;
+    gateState = null;
+    removeGate();
+    var thought = String(gate.firstThought || '').trim();
+    if (!thought) {
+      restorePrompt(gate.editor, gate.prompt);
+      return;
+    }
+    if (getEditorText(gate.editor).trim() === '' && gate.prompt) {
+      restorePrompt(gate.editor, gate.prompt);
+    }
+    var changeMind = gate.gateSkipped ? null : (String(gate.changeMind || '').trim() || null);
+    var pauseMs = Date.now() - gate.openedAt;
+    runInterception(gate.editor, thought, {
+      changeMind: changeMind,
+      gateSkipped: !!gate.gateSkipped,
+      pauseMs: pauseMs
+    });
+    triggerOriginalSend(gate);
+  }
+
+  // Trigger the original send once. bypass makes the interception handlers
+  // ignore these synthetic events, so the send cannot open the gate again.
+  function triggerOriginalSend(gate) {
+    var editor = gate.editor;
+    var trigger = gate.trigger || { type: 'enter' };
+    if (trigger.type === 'click' && trigger.btn && document.contains(trigger.btn)) {
+      setTimeout(function () {
+        bypass = true;
+        trigger.btn.click();
+      }, 40);
+    } else {
+      setTimeout(function () {
+        bypass = true;
+        dispatchEnter(editor);
+      }, 40);
+    }
+    setTimeout(function () {
+      bypass = false;
+      if (getEditorText(editor).length > 0) {
+        var b = findSendButton();
+        if (b) {
+          bypass = true;
+          b.click();
+        }
+      }
+    }, 400);
+  }
+
+  function handleSendAttempt(editor, trigger) {
+    onRouteChange();
+    if (gateState) return true;
+    var rawPrompt = getEditorText(editor);
+    if (!rawPrompt.trim()) return false;
+    if (shouldGate()) {
+      return openGate(editor, trigger, rawPrompt);
+    }
+    var thought = thoughtEl ? thoughtEl.value.trim() : '';
+    if (!thought) return false;
+    runInterception(editor, thought, null);
+    triggerOriginalSend({ editor: editor, trigger: trigger });
+    return true;
   }
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       var c = document.getElementById(FOCUS_ID);
       if (c) { c.remove(); return; }
+      if (gateState) {
+        e.preventDefault();
+        e.stopPropagation();
+        closeGate(gateState);
+        return;
+      }
     }
     if (e.key !== 'Enter' || e.shiftKey || e.isComposing) return;
     var editor = findEditor();
     if (!editor) return;
     if (e.target !== editor && !editor.contains(e.target)) return;
     if (bypass) { bypass = false; return; }
-
-    var thought = thoughtEl ? thoughtEl.value.trim() : '';
-    if (!thought) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-
-    runInterception(editor, thought);
-
-    bypass = true;
-    setTimeout(function () { dispatchEnter(editor); }, 40);
-
-    setTimeout(function () {
-      bypass = false;
-      if (getEditorText(editor).length > 0) {
-        var btn = findSendButton();
-        if (btn) btn.click();
-      }
-    }, 400);
+    if (handleSendAttempt(editor, { type: 'enter' })) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
   }, true);
 
   document.addEventListener('click', function (e) {
@@ -798,27 +1091,14 @@
     if (!btn) return;
     var editor = findEditor();
     if (!editor) return;
-    var thought = thoughtEl ? thoughtEl.value.trim() : '';
-    if (!thought) return;
-
-    e.preventDefault();
-    e.stopPropagation();
-
-    runInterception(editor, thought);
-
-    bypass = true;
-    setTimeout(function () { btn.click(); }, 40);
-
-    setTimeout(function () {
-      bypass = false;
-      if (getEditorText(editor).length > 0) {
-        var b = findSendButton();
-        if (b) b.click();
-      }
-    }, 400);
+    if (handleSendAttempt(editor, { type: 'click', btn: btn })) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
   }, true);
 
   document.addEventListener('focusin', function (e) {
+    onRouteChange();
     var ed = findEditor();
     if (!ed) return;
     if (e.target === ed || ed.contains(e.target)) {
@@ -843,11 +1123,32 @@
     hidePanel();
   });
 
+  // SPA route changes keep the same host, so the adapter stays the same.
+  // Close a stale gate and re-attach the panel when the site swaps the DOM.
+  let lastHref = location.href;
+
+  function onRouteChange() {
+    if (location.href === lastHref) return;
+    lastHref = location.href;
+    bypass = false;
+    if (gateState) closeGate(gateState);
+    if (panel && !document.body.contains(panel)) {
+      document.body.appendChild(panel);
+      setConfUI(panel, confBeforeSel);
+    }
+    updatePanelVisibility();
+    console.log('[Pause] route changed (' + SITE_NAME + ')');
+  }
+
+  window.addEventListener('popstate', onRouteChange);
+  window.addEventListener('hashchange', onRouteChange);
+
   new MutationObserver(function () {
     if (panel && !document.body.contains(panel)) {
       document.body.appendChild(panel);
       setConfUI(panel, confBeforeSel);
     }
+    onRouteChange();
   }).observe(document.body, { childList: true });
 
   chrome.storage.onChanged.addListener(function (changes, areaName) {

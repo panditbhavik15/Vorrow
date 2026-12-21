@@ -83,6 +83,11 @@
   .pp-flag.same { background: #2a3a2c; color: #a8e0b3; }
   .pp-flag.unreviewed { background: #3a2a2a; color: #e0b3a8; }
   .pp-flag.mode { background: #2a2d35; color: #c9ccd2; }
+  .pp-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .pp-tag {
+    display: inline-block; padding: 1px 7px; border-radius: 999px;
+    background: #2a2d35; color: #c9ccd2; font-size: 10px;
+  }
   footer {
     display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
     margin-top: 12px; padding-top: 10px;
@@ -365,6 +370,7 @@
     <button type="button" id="pp-clear" class="danger">Clear</button>
     <input type="file" id="pp-restore-file" accept=".json">
   </footer>
+  <script src="schema.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

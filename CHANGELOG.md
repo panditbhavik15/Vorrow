@@ -1,5 +1,28 @@
 # Changelog
 
+## [2.3.0] — 2026-12-21
+### Added
+- Hypothesis gate: a two-step dialog before a prompt is sent. Step 1 asks
+  "What's your first thought?" (required). Step 2 asks "What would change your
+  mind?" with Back, Unlock send and Skip for now. Cancel and Escape close the
+  gate without sending and keep the prompt text.
+- Structured post-send check-in: shows the first thought, Changed / Not
+  changed / Unsure, multi-select reason chips, an optional note, Save
+  reflection and Dismiss.
+- Shared pure helpers in `pause-ext/schema.js` (entry builder, reason tag
+  validation, read-side normalization).
+- Log entries now carry `schemaVersion: 2` with `id`, `platform`, `createdAt`,
+  `firstThought`, `changeMind`, `gateSkipped`, `viewChanged`, `changeReasons`,
+  `changeNote`, `checkedAt` and `pauseMs`. Old v1 entries stay as they are and
+  still show in the popup.
+### Changed
+- Popup shows v2 entries with platform, first thought, view status and reason
+  tags. The popup stays read-only.
+- The post-send check-in no longer asks for confidence after the answer.
+### Unchanged
+- Permissions stay ["storage"] only. No network call is added. No new
+  dependencies or build tools.
+
 ## [2.2.0] — 2026-12-18
 ### Added
 - Offline coach: a "Chrome built-in AI" coach preset. It uses the Prompt API
