@@ -709,12 +709,13 @@
       });
       editor.dispatchEvent(ev);
       if ((editor.textContent || '') !== before) return;
+      // Do not try execCommand here. It can change the DOM text while the
+      // Lexical state stays empty. Use the DOM and input fallback below.
+    } else {
+      var ok = false;
+      try { ok = document.execCommand('insertText', false, prefix); } catch (err) { ok = false; }
+      if (ok && (editor.textContent || '') !== before) return;
     }
-
-    var ok = false;
-    try { ok = document.execCommand('insertText', false, prefix); } catch (err) { ok = false; }
-    if (ok && (editor.textContent || '') !== before) return;
-
     editor.textContent = prefix + (editor.textContent || '');
     editor.dispatchEvent(new InputEvent('input', {
       bubbles: true, inputType: 'insertText', data: prefix
