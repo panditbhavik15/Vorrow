@@ -5,7 +5,6 @@
   const DAY_GATE_KEY = 'pause_day_gate_v1';
   const SESSION_GATE_KEY = 'pause_session_gate_v1';
   const RECENT_LIMIT = 5;
-  const EMPTY_MSG = 'No reflections yet \u2014 send a prompt to start.';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -28,19 +27,17 @@
     return Math.round(rate * 100) + '%';
   }
 
-  function viewChangedLabel(v) {
-    if (v === 'changed') return 'view changed';
-    if (v === 'not_changed') return 'not changed';
-    if (v === 'unsure') return 'unsure';
-    if (v === 'dismissed') return 'dismissed';
-    return 'not reviewed';
-  }
+  var STATUS = {
+    changed: { label: 'view changed', cls: 'changed' },
+    not_changed: { label: 'not changed', cls: 'same' },
+    unsure: { label: 'unsure', cls: 'unsure' },
+    dismissed: { label: 'dismissed', cls: 'unreviewed' }
+  };
+  var STATUS_DEFAULT = { label: 'not reviewed', cls: 'unreviewed' };
 
-  function viewChangedClass(v) {
-    if (v === 'changed') return 'changed';
-    if (v === 'not_changed') return 'same';
-    if (v === 'unsure') return 'unsure';
-    return 'unreviewed';
+  function show(id, visible) {
+    var node = document.getElementById(id);
+    if (node) node.hidden = !visible;
   }
 
   function renderPlatforms(platformCounts) {
@@ -52,54 +49,36 @@
       return;
     }
     names.sort(function (a, b) {
-      var d = platformCounts[b] - platformCounts[a];
-      if (d !== 0) return d;
-      return a < b ? -1 : (a > b ? 1 : 0);
+      return (platformCounts[b] - platformCounts[a]) || a.localeCompare(b);
     });
     var max = platformCounts[names[0]] || 1;
-    var rows = [];
-    for (var i = 0; i < names.length; i++) {
-      var name = names[i];
+    el.innerHTML = names.map(function (name) {
       var count = platformCounts[name];
       var pct = Math.max(1, Math.round(count / max * 100));
-      rows.push(
-        '<div class="pp-bar-row">' +
+      return '<div class="pp-bar-row">' +
         '<span class="pp-bar-label">' + esc(name) + '</span>' +
         '<span class="pp-bar-track" aria-hidden="true"><span class="pp-bar-fill" style="width:' + pct + '%"></span></span>' +
         '<span class="pp-bar-count">' + count + '</span>' +
-        '</div>'
-      );
-    }
-    el.innerHTML = rows.join('');
+        '</div>';
+    }).join('');
   }
 
   function renderReasons(reasonCounts) {
     var el = document.getElementById('pp-reasons');
     if (!el) return;
-    var order = {};
-    for (var t = 0; t < PS.REASON_TAGS.length; t++) order[PS.REASON_TAGS[t].id] = t;
-    var ids = [];
-    for (var key in reasonCounts) {
-      if (Object.prototype.hasOwnProperty.call(reasonCounts, key) && reasonCounts[key] > 0) ids.push(key);
-    }
-    ids.sort(function (a, b) {
-      var d = reasonCounts[b] - reasonCounts[a];
-      if (d !== 0) return d;
-      return (order[a] || 0) - (order[b] || 0);
+    var order = PS.REASON_TAGS.map(function (t) { return t.id; });
+    var ids = Object.keys(reasonCounts || {}).filter(function (id) {
+      return reasonCounts[id] > 0;
     });
-    if (!ids.length) {
-      el.innerHTML = '<span class="pp-muted">No reasons tagged yet.</span>';
-      return;
-    }
-    var chips = [];
-    for (var i = 0; i < ids.length; i++) {
-      var id = ids[i];
-      chips.push(
-        '<span class="pp-reason-chip">' + esc(PS.reasonLabel(id)) +
-        ' <span class="pp-reason-count">' + reasonCounts[id] + '</span></span>'
-      );
-    }
-    el.innerHTML = chips.join('');
+    ids.sort(function (a, b) {
+      return (reasonCounts[b] - reasonCounts[a]) || (order.indexOf(a) - order.indexOf(b));
+    });
+    el.innerHTML = ids.length
+      ? ids.map(function (id) {
+          return '<span class="pp-reason-chip">' + esc(PS.reasonLabel(id)) +
+            ' <span class="pp-reason-count">' + reasonCounts[id] + '</span></span>';
+        }).join('')
+      : '<span class="pp-muted">No reasons tagged yet.</span>';
   }
 
   function renderActivity(dailyActivity) {
@@ -107,52 +86,36 @@
     if (!el) return;
     var days = Object.keys(dailyActivity || {}).sort();
     var max = 1;
-    for (var i = 0; i < days.length; i++) {
-      if (dailyActivity[days[i]] > max) max = dailyActivity[days[i]];
-    }
-    var bars = [];
-    for (var j = 0; j < days.length; j++) {
-      var day = days[j];
+    days.forEach(function (day) {
+      if (dailyActivity[day] > max) max = dailyActivity[day];
+    });
+    el.innerHTML = days.map(function (day) {
       var count = dailyActivity[day];
       var label = day + ': ' + count + (count === 1 ? ' entry' : ' entries');
-      var inner;
-      if (count > 0) {
-        var pct = Math.max(12, Math.round(count / max * 100));
-        inner = '<span class="pp-day-fill" style="height:' + pct + '%"></span>';
-      } else {
-        inner = '<span class="pp-day-flat"></span>';
-      }
-      bars.push(
-        '<span class="pp-day" role="img" title="' + esc(label) +
-        '" aria-label="' + esc(label) + '">' + inner + '</span>'
-      );
-    }
-    el.innerHTML = bars.join('');
+      var inner = count > 0
+        ? '<span class="pp-day-fill" style="height:' + Math.max(12, Math.round(count / max * 100)) + '%"></span>'
+        : '<span class="pp-day-flat"></span>';
+      return '<span class="pp-day" role="img" title="' + esc(label) +
+        '" aria-label="' + esc(label) + '">' + inner + '</span>';
+    }).join('');
   }
 
   function renderInsights(rawEntries) {
     var stats = PS.computeStats(rawEntries, new Date());
     var countEl = document.getElementById('pp-count');
-    var emptyEl = document.getElementById('pp-stats-empty');
-    var bodyEl = document.getElementById('pp-stats-body');
-    var recentSection = document.getElementById('pp-recent-section');
-
-    if (stats.empty) {
-      if (countEl) countEl.textContent = '';
-      if (emptyEl) emptyEl.hidden = false;
-      if (bodyEl) bodyEl.hidden = true;
-      if (recentSection) recentSection.hidden = true;
-      return stats;
+    if (countEl) {
+      countEl.textContent = stats.empty
+        ? ''
+        : stats.total + (stats.total === 1 ? ' entry' : ' entries');
     }
-
-    if (countEl) countEl.textContent = stats.total + (stats.total === 1 ? ' entry' : ' entries');
-    if (emptyEl) emptyEl.hidden = true;
-    if (bodyEl) bodyEl.hidden = false;
-    if (recentSection) recentSection.hidden = false;
+    show('pp-stats-empty', stats.empty);
+    show('pp-stats-body', !stats.empty);
+    show('pp-recent-section', !stats.empty);
+    if (stats.empty) return stats;
 
     var changeRateText = formatPercent(stats.changeRate);
-    var currentText = stats.currentStreak + (stats.currentStreak === 1 ? ' day' : ' days');
-    var longestText = stats.longestStreak + (stats.longestStreak === 1 ? ' day' : ' days');
+    var currentDays = stats.currentStreak + (stats.currentStreak === 1 ? ' day' : ' days');
+    var longestDays = stats.longestStreak + (stats.longestStreak === 1 ? ' day' : ' days');
 
     setText('pp-stat-total', String(stats.total));
     setText('pp-stat-changerate', changeRateText);
@@ -160,59 +123,36 @@
     setText('pp-stat-longest', String(stats.longestStreak));
     setTile('pp-tile-total', 'Total reflections', String(stats.total));
     setTile('pp-tile-changerate', 'Change rate', changeRateText);
-    setTile('pp-tile-current', 'Current streak', currentText);
-    setTile('pp-tile-longest', 'Longest streak', longestText);
+    setTile('pp-tile-current', 'Current streak', currentDays);
+    setTile('pp-tile-longest', 'Longest streak', longestDays);
 
     renderPlatforms(stats.platformCounts);
     renderReasons(stats.reasonCounts);
     renderActivity(stats.dailyActivity);
-    setText(
-      'pp-gate-line',
-      'Gate completed: ' + stats.gateCompleted + ' / ' + stats.total +
-      ' \u00b7 Skipped: ' + stats.gateSkippedCount
-    );
+    setText('pp-gate-line', 'Gate completed: ' + stats.gateCompleted + ' / ' + stats.total +
+      ' \u00b7 Skipped: ' + stats.gateSkippedCount);
     return stats;
   }
 
   function renderRecent(rawEntries) {
     var list = document.getElementById('pp-recent-list');
     if (!list) return;
-    var recent = PS.groupRecent(rawEntries, RECENT_LIMIT);
-    if (!recent.length) {
-      list.innerHTML = '<div class="pp-empty">' + EMPTY_MSG + '</div>';
-      return;
-    }
-    var rows = [];
-    for (var i = 0; i < recent.length; i++) {
-      var e = recent[i];
-      var v1 = e.schemaVersion === 1 ? '<span class="pp-flag v1">v1</span>' : '';
+    list.innerHTML = PS.groupRecent(rawEntries, RECENT_LIMIT).map(function (e) {
+      var st = STATUS[e.viewChanged] || STATUS_DEFAULT;
       var platform = e.platform || 'unknown';
-      var thought = e.firstThought ? e.firstThought : '(empty thought)';
-      var tags = '';
-      if (e.changeReasons.length) {
-        var chips = [];
-        for (var r = 0; r < e.changeReasons.length; r++) {
-          chips.push('<span class="pp-tag">' + esc(PS.reasonLabel(e.changeReasons[r])) + '</span>');
-        }
-        tags = '<div class="pp-tags">' + chips.join('') + '</div>';
-      }
-      rows.push(
-        '<div class="pp-entry">' +
+      var thought = e.firstThought || '(empty thought)';
+      var v1 = e.schemaVersion === 1 ? '<span class="pp-flag v1">v1</span>' : '';
+      var tags = e.changeReasons.length
+        ? '<div class="pp-tags">' + e.changeReasons.map(function (id) {
+            return '<span class="pp-tag">' + esc(PS.reasonLabel(id)) + '</span>';
+          }).join('') + '</div>'
+        : '';
+      return '<div class="pp-entry">' +
         '<div class="pp-meta"><span>' + esc(platform) + v1 + '</span>' +
-        '<span class="pp-flag ' + viewChangedClass(e.viewChanged) + '">' +
-        viewChangedLabel(e.viewChanged) + '</span></div>' +
+        '<span class="pp-flag ' + st.cls + '">' + st.label + '</span></div>' +
         '<div class="pp-thought pp-one-line" title="' + esc(thought) + '">' + esc(thought) + '</div>' +
-        tags +
-        '</div>'
-      );
-    }
-    list.innerHTML = rows.join('');
-  }
-
-  function renderFromLog(rawEntries) {
-    var raw = Array.isArray(rawEntries) ? rawEntries : [];
-    renderInsights(raw);
-    renderRecent(raw);
+        tags + '</div>';
+    }).join('');
   }
 
   function readSettings() {
@@ -231,30 +171,24 @@
 
   function writeSettings(patch) {
     return readSettings().then(function (current) {
-      var next = {
-        frequency: current.frequency,
-        triage: current.triage,
-        mode: current.mode,
-        focusMode: current.focusMode,
-        coach: current.coach,
-        adaptive: current.adaptive
-      };
-      if ('frequency' in patch) next.frequency = patch.frequency;
-      if ('triage' in patch) next.triage = patch.triage;
-      if ('mode' in patch) next.mode = patch.mode;
-      if ('focusMode' in patch) next.focusMode = patch.focusMode;
-      if ('coach' in patch) next.coach = patch.coach;
-      if ('adaptive' in patch) next.adaptive = patch.adaptive;
-      return chrome.storage.local.set({ [SETTINGS_KEY]: next });
+      return chrome.storage.local.set({ [SETTINGS_KEY]: Object.assign({}, current, patch) });
     });
   }
 
-  function resetGate() {
-    return Promise.all([
-      chrome.storage.local.remove(DAY_GATE_KEY),
-      chrome.storage.session.remove(SESSION_GATE_KEY).catch(function () {})
-    ]);
+  function bindCheckbox(id, key, label) {
+    var el = document.getElementById(id);
+    el.addEventListener('change', function () {
+      var on = el.checked;
+      writeSettings({ [key]: on }).then(function () {
+        console.log('[Pause] ' + label + ' ' + (on ? 'on' : 'off'));
+      });
+    });
   }
+
+  bindCheckbox('pp-focus', 'focusMode', 'focus mode');
+  bindCheckbox('pp-triage', 'triage', 'triage');
+  bindCheckbox('pp-coach', 'coach', 'coach');
+  bindCheckbox('pp-adaptive', 'adaptive', 'adaptive panel');
 
   document.getElementById('pp-frequency').addEventListener('change', function (e) {
     var freq = e.target.value;
@@ -273,36 +207,11 @@
     });
   });
 
-  document.getElementById('pp-focus').addEventListener('change', function (e) {
-    var enabled = e.target.checked;
-    writeSettings({ focusMode: enabled }).then(function () {
-      console.log('[Pause] focus mode ' + (enabled ? 'on' : 'off'));
-    });
-  });
-
-  document.getElementById('pp-triage').addEventListener('change', function (e) {
-    var enabled = e.target.checked;
-    writeSettings({ triage: enabled }).then(function () {
-      console.log('[Pause] triage ' + (enabled ? 'on' : 'off'));
-    });
-  });
-
-  document.getElementById('pp-coach').addEventListener('change', function (e) {
-    var enabled = e.target.checked;
-    writeSettings({ coach: enabled }).then(function () {
-      console.log('[Pause] coach ' + (enabled ? 'on' : 'off'));
-    });
-  });
-
-  document.getElementById('pp-adaptive').addEventListener('change', function (e) {
-    var enabled = e.target.checked;
-    writeSettings({ adaptive: enabled }).then(function () {
-      console.log('[Pause] adaptive panel ' + (enabled ? 'on' : 'off'));
-    });
-  });
-
   document.getElementById('pp-reset-gate').addEventListener('click', function () {
-    resetGate().then(function () {
+    Promise.all([
+      chrome.storage.local.remove(DAY_GATE_KEY),
+      chrome.storage.session.remove(SESSION_GATE_KEY).catch(function () {})
+    ]).then(function () {
       console.log('[Pause] gate reset');
     });
   });
@@ -318,7 +227,9 @@
 
   // Read pause_log_v1 once on open. The popup never writes this key.
   chrome.storage.local.get(STORE_KEY).then(function (data) {
-    renderFromLog(data[STORE_KEY] || []);
+    var raw = Array.isArray(data[STORE_KEY]) ? data[STORE_KEY] : [];
+    renderInsights(raw);
+    renderRecent(raw);
   }).catch(function (err) {
     console.warn('[Pause] popup read failed', err);
   });

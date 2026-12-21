@@ -23,7 +23,7 @@
     { id: 'clarified_question', label: 'Clarified my question' },
     { id: 'other', label: 'Other' }
   ];
-  var REASON_IDS = ['new_evidence', 'better_framing', 'ai_error', 'clarified_question', 'other'];
+  var REASON_IDS = REASON_TAGS.map(function (t) { return t.id; });
   var VIEW_VALUES = ['changed', 'not_changed', 'unsure', 'dismissed'];
   var ACTIVITY_DAYS = 14;
   var DAY_MS = 86400000;
@@ -69,10 +69,11 @@
   // Canonical v2 shape. v1 entries get safe defaults. The input is never changed.
   function normalizeEntry(raw) {
     var e = isObj(raw) ? raw : {};
-    var createdMs = parseTime(e.createdAt);
-    if (createdMs === null) createdMs = parseTime(e.ts);
-    var createdAt = (typeof e.createdAt === 'string' && e.createdAt && isFinite(Date.parse(e.createdAt)))
-      ? e.createdAt
+    var createdStr = (typeof e.createdAt === 'string' && e.createdAt) ? e.createdAt : '';
+    var parsedCreated = createdStr ? Date.parse(createdStr) : NaN;
+    var createdMs = isFinite(parsedCreated) ? parsedCreated : parseTime(e.ts);
+    var createdAt = isFinite(parsedCreated)
+      ? createdStr
       : (createdMs !== null ? new Date(createdMs).toISOString() : null);
 
     var firstThought = (typeof e.firstThought === 'string')
@@ -103,15 +104,14 @@
     return n < 10 ? '0' + n : '' + n;
   }
 
-  // Local calendar day of a timestamp, YYYY-MM-DD.
-  function dayKeyFromTime(ms) {
-    var d = new Date(ms);
-    if (isNaN(d.getTime())) return null;
+  // Local calendar day, YYYY-MM-DD.
+  function dayKeyFromDate(d) {
     return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
   }
 
-  function dayKeyFromDate(d) {
-    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  function dayKeyFromTime(ms) {
+    var d = new Date(ms);
+    return isNaN(d.getTime()) ? null : dayKeyFromDate(d);
   }
 
   // Compare local calendar days as integer ordinals. Uses UTC math on the
@@ -144,8 +144,8 @@
 
   function computeStats(entries, now) {
     var list = Array.isArray(entries) ? entries : [];
-    var ref = (now instanceof Date && !isNaN(now.getTime())) ? now : new Date();
-    if (typeof now === 'number' && isFinite(now)) ref = new Date(now);
+    var ref = (now instanceof Date) ? now : (typeof now === 'number' ? new Date(now) : new Date());
+    if (isNaN(ref.getTime())) ref = new Date();
 
     var windowKeys = lastNDayKeys(ref, ACTIVITY_DAYS);
     var dailyActivity = {};
@@ -265,8 +265,6 @@
 
   var api = {
     REASON_TAGS: REASON_TAGS,
-    isValidReason: isValidReason,
-    isValidView: isValidView,
     reasonLabel: reasonLabel,
     normalizeEntry: normalizeEntry,
     computeStats: computeStats,
