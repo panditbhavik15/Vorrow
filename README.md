@@ -1,7 +1,7 @@
 # Vorrow — Pause
 
 ## Status
-- **Version:** 2.3.0
+- **Version:** 2.4.0
 - **Chrome Web Store:** [STORE_ID]
 - **Privacy:** PRIVACY.md
 - **Study verdict:** study/VERDICT.md
@@ -31,7 +31,7 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 - **Unlock send** puts `My initial thought: <your thought>` at the top of your prompt and sends it once.
 - Pause saves each intercepted prompt to local extension storage.
 - 15 seconds after the send, a small box asks **Did your view change?** Pick Changed, Not changed or Unsure, add reason tags and an optional note, then click **Save reflection**. Click **Dismiss** to skip.
-- Click the Pause icon in the Chrome toolbar to see your saved log, newest first. The log is read-only.
+- Click the Pause icon in the Chrome toolbar to see **Thinking Insights**: total reflections, change rate, current and longest streak, platform breakdown, reason tags, a 14-day activity strip, gate completion, and the last 5 reflections. The popup is read-only. It never writes to the log.
 
 ## Features
 
@@ -39,6 +39,7 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 - No account and no server. Pause makes no network calls by default. The optional Thinking Coach sends data only when you click its button, to an endpoint you configure, or runs fully offline with Chrome's built-in AI. Otherwise all data stays in your browser.
 - Plain JavaScript and CSS. No build tools and no dependencies.
 - Log entries can show the host, time, prompt, first thought, what would change your mind, whether your view changed, reason tags, and your note. New entries use schema version 2; old entries keep working.
+- The popup computes all insights from the local log on open. No charts library, no canvas, no remote fonts.
 - Log is kept under the storage key `pause_log_v1` and holds up to 500 entries.
 - All text from storage is escaped before it is shown in the popup.
 
@@ -106,7 +107,7 @@ The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STO
    - Pick **Changed**, **Not changed** or **Unsure**.
    - For **Changed** or **Unsure**, pick one or more reason chips.
    - Add an optional note and click **Save reflection**. Click **Dismiss** to skip the review.
-6. Click the **Pause** icon in the Chrome toolbar to open the log. The popup shows all saved entries, newest first.
+6. Click the **Pause** icon in the Chrome toolbar to open **Thinking Insights**. The popup shows your stats, the last 14 days and the last 5 reflections. It is read-only.
 
 ### Popup controls
 
@@ -119,20 +120,17 @@ The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STO
 - **Skip panel for trivial prompts** — tick it to hide the panel for short, simple prompts.
 - **Thinking coach tips** — tick it to show short tips in the panel while you type.
 - **Adaptive panel** — tick it to show a momentum line from your own log, such as a gap or streak reminder.
-- **Search and filters** — search your prompt or thought, and filter by host, review flag, or mode.
-- **Insights** — click the **Insights** button to open or close the weekly summary. It shows your streak, total entries, active days, review rate, view-changed rate, confidence shift, and a table that compares quick, deep, reflect, and legacy entries. Click it again to close it.
-- **Export JSON** — save all entries as a JSON file.
-- **Export CSV** — save all entries as a CSV file with 12 columns.
-- **Clear** — delete all saved entries. Click **OK** to confirm. Your settings stay.
+- **Thinking Insights** — four stat tiles (Total reflections, Change rate, Current streak, Longest streak), a platform breakdown with bars, reason tag counts, a 14-day activity strip, and the gate line `Gate completed: N / M · Skipped: K`.
+- **Recent reflections** — the last 5 entries with platform, one-line first thought, view status pill and reason tags.
+- The popup has no export, clear, restore or filter controls. It only reads `pause_log_v1`.
 
 ## Log flags in the popup
 
-- **not reviewed** — no check-in saved yet (also used for old v1 entries without a review).
+- **not reviewed** — no check-in saved yet (also used for v1 entries, which also get a `v1` marker).
 - **view changed** — you picked Changed.
 - **not changed** — you picked Not changed.
 - **unsure** — you picked Unsure.
 - **dismissed** — you clicked Dismiss.
-- Old v1 entries still show **view changed** or **reviewed — same**.
 
 ## Project layout
 
@@ -146,6 +144,7 @@ Vorrow/
 └── pause-ext/
     ├── manifest.json
     ├── schema.js
+    ├── popup-stats.js
     ├── content.js
     ├── styles.css
     ├── popup.html

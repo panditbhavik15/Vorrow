@@ -5,19 +5,19 @@ Mark each box when it passes. Write the site and date next to any failure.
 
 ## Load
 
-1. [ ] Open `chrome://extensions`. Turn on **Developer mode**. Click **Load unpacked** and select `pause-ext`. The Pause card shows version **2.3.0**. Zero errors and zero warnings. Pin the icon in the toolbar.
+1. [ ] Open `chrome://extensions`. Turn on **Developer mode**. Click **Load unpacked** and select `pause-ext`. The Pause card shows version **2.4.0**. Zero errors and zero warnings. Pin the icon in the toolbar.
 
 ## Popup controls
 
 2. [ ] Open the popup. Change **Ask me** (frequency) to every prompt, once per day, once per session. Reopen the popup: the choice is kept.
 3. [ ] Change **Mode** to quick, deep, reflect. Reopen the popup: the choice is kept.
 4. [ ] Tick and untick **Focus mode**, **Skip panel for trivial prompts**, **Thinking coach tips**, **Adaptive panel**. Reopen the popup: each choice is kept.
-5. [ ] Type text in **Search**. The log list filters to matching prompt or thought text. Clear the search: all entries return.
-6. [ ] Use the host, flag and mode filters alone and together. The list matches each filter.
-7. [ ] Click **Export JSON**. The file opens and has `exportedAt`, `version: 1`, `count` and `entries`.
-8. [ ] Click **Export CSV**. The file has a 12-column header, entries in time order, and no BOM.
-9. [ ] Click **Insights**. The streak, stats and mode table show. Click again: it closes.
-10. [ ] Open the Coach section. Presets, endpoint, model, key, Save, Test connection, Ask coach, Forget key and the static privacy note all show. Click **Clear** and then **Cancel** in the confirm box: entries stay.
+5. [ ] With an empty log, open the popup: the message `No reflections yet — send a prompt to start.` shows. No stat tiles, no 14-day strip and no `NaN` show.
+6. [ ] With entries in the log, open the popup: **Thinking Insights** shows four tiles (Total reflections, Change rate, Current streak, Longest streak) with values that match your log.
+7. [ ] **Platforms** shows one row per platform with a bar and a count. **Reasons your view changed** shows chips with counts, largest first; tags with count 0 do not show.
+8. [ ] **Last 14 days** shows 14 bars ending today. Empty days show a flat baseline. Hover a bar: the tooltip shows the date and the count (for example `2026-12-21: 2 entries`).
+9. [ ] The gate line shows `Gate completed: N / M · Skipped: K`. **Recent reflections** shows up to 5 entries, newest first. The first thought is on one line with an ellipsis.
+10. [ ] The popup has no Export, Clear, Backup, Restore, filter or search controls. Open DevTools for the popup → **Application** → **Extension Storage** → **Local**: `pause_log_v1` is the same before and after you open and close the popup. The Coach section still shows presets, endpoint, model, key, Save, Test connection, Ask coach, Forget key and the privacy note.
 
 ## Panel on the site
 
@@ -29,8 +29,8 @@ Mark each box when it passes. Write the site and date next to any failure.
 
 ## After-check and modes
 
-16. [ ] Send a prompt. About 15 seconds later the after-check box appears with your first thought and the choices Changed, Not changed, Unsure. Pick **Changed**, pick a reason chip, type a note and click **Save reflection**: the entry shows `view changed` and the reason tag.
-17. [ ] Send a prompt. In the after-check, pick **Not changed** and click **Save reflection**: the entry shows `not changed` (`changed: false`). In a third send, click **Dismiss**: the entry shows `dismissed` (`changed: null`) with no reasons and no note.
+16. [ ] Send a prompt. About 15 seconds later the after-check box appears with your first thought and the choices Changed, Not changed, Unsure. Pick **Changed**, pick a reason chip, type a note and click **Save reflection**. In the popup, **Recent reflections** shows the entry with `view changed` and the reason tag; **Reasons your view changed** counts the tag.
+17. [ ] Send a prompt. In the after-check, pick **Not changed** and click **Save reflection**: **Recent reflections** shows `not changed` (`changed: false`). In a third send, click **Dismiss**: **Recent reflections** shows `dismissed` (`changed: null`) with no tags.
 18. [ ] Click the confidence buttons (1–5) in the panel. The active button toggles and the saved entry shows the chosen value. The after-check has no confidence row.
 19. [ ] Set Mode to **deep**. In the panel, fill **what you tried** and **your hypothesis**. The saved entry stores both fields. Set Mode to **reflect**: the confirm checkbox shows and its state is saved in the entry.
 20. [ ] Tick **Focus mode** and send a prompt. The dark curtain covers the answer. Click **Show answer**: it closes. Send again and press **Escape**: it closes.
@@ -44,15 +44,15 @@ Mark each box when it passes. Write the site and date next to any failure.
 
 23. [ ] Keyboard only: press **Tab** until focus reaches the panel, type a thought and prompt, press **Enter**, fill the gate with **Tab**, **Enter** and **Space**, then **Tab** to the after-check and activate **Save reflection** with **Enter** or **Space**. The full flow works without a mouse.
 24. [ ] The confidence buttons (1–5) have `aria-label` values `Confidence 1 of 5` to `Confidence 5 of 5`. The gate has `role="dialog"`, `aria-modal="true"` and a labelled title. The check-in choices and reason chips use `aria-pressed`. Every button shows a visible focus outline. Text contrast on the panel, gate, after-check and popup is easy to read.
-25. [ ] Open DevTools (F12) → **Console** on the site and on the popup. Run a send, an after-check, an export, Insights and a coach error. No prompt, thought, note or API key text appears in the console. Only status lines such as `[Pause] adapter: ...`, `[Pause] ready ...` and `[Pause] route changed (...)` show.
+25. [ ] Open DevTools (F12) → **Console** on the site and on the popup. Run a send, an after-check, open the popup and trigger a coach error. No prompt, thought, note or API key text appears in the console. Only status lines such as `[Pause] adapter: ...`, `[Pause] ready ...` and `[Pause] route changed (...)` show.
 
 ## New sites (v2.1) — one step per site
 
 Run steps 11–15, 19 and 20 on each new site.
 
 26. [ ] **Perplexity** (`https://www.perplexity.ai`): click the prompt box. The panel appears. Type a thought and a prompt, press **Enter**, then click **Next** and **Unlock send**: the sent message starts with `My initial thought: ...` and the entry appears in the popup with platform `perplexity`. Send again with the site **Submit** button. Console shows `[Pause] adapter: perplexity`.
-27. [ ] **DeepSeek** (`https://chat.deepseek.com`): same check with **Enter** and with the site **Send** button. The entry shows host `chat.deepseek.com`. Console shows `[Pause] adapter: deepseek`.
-28. [ ] **Grok** (`https://grok.com`): same check with **Enter** and with the site **Submit** button. The entry shows host `grok.com`. Console shows `[Pause] adapter: grok`.
+27. [ ] **DeepSeek** (`https://chat.deepseek.com`): same check with **Enter** and with the site **Send** button. **Recent reflections** shows platform `deepseek`. Console shows `[Pause] adapter: deepseek`.
+28. [ ] **Grok** (`https://grok.com`): same check with **Enter** and with the site **Submit** button. **Recent reflections** shows platform `grok`. Console shows `[Pause] adapter: grok`.
 29. [ ] On each new site, the sent text stays in the box after the prefix is added, and the message sends exactly once (no double send). Reload the page: the panel still works.
 
 ## Offline coach (v2.2)
@@ -70,13 +70,24 @@ Run steps 34–47 on at least two platforms (for example ChatGPT and Claude).
 35. [ ] In Step 2, type a counterexample and click **Back**. Step 1 still shows the same thought. Click **Next**: Step 2 still shows the counterexample text. Click **Unlock send**: the prompt is sent exactly once with `My initial thought: ...` at the top.
 36. [ ] Repeat with the site **Send** button instead of **Enter**: the gate opens, and **Unlock send** sends exactly once.
 37. [ ] Open the gate and press **Escape**. The gate closes and the prompt is not sent. Open the gate again and click **Cancel**: the gate closes and the prompt text is still in the site input box.
-38. [ ] Open the gate, click **Next**, then **Skip for now**. The prompt is sent exactly once. In the popup, the entry shows `Would change mind: skipped`; in storage `gateSkipped` is `true` and `changeMind` is `null`.
-39. [ ] Open the gate, type a thought, click **Next**, leave Step 2 empty and click **Unlock send**. The prompt sends once. The entry shows no “Would change mind” line; `changeMind` is `null` and `gateSkipped` is `false`.
+38. [ ] Open the gate, click **Next**, then **Skip for now**. The prompt is sent exactly once. In storage `gateSkipped` is `true` and `changeMind` is `null`; **Recent reflections** shows the entry with `not reviewed` until the check-in saves.
+39. [ ] Open the gate, type a thought, click **Next**, leave Step 2 empty and click **Unlock send**. The prompt sends once. In storage `changeMind` is `null` and `gateSkipped` is `false`.
 40. [ ] Wait about 15 seconds after a send. The check-in shows “Your first thought” with your text, the choices Changed / Not changed / Unsure, the reason chips hidden and **Save reflection** disabled.
-41. [ ] Pick **Changed**: the reason chips show. Pick **New evidence** and **Better framing**, type a note and click **Save reflection**. The popup entry shows `view changed`, both reason tags and the note.
-42. [ ] Pick **Not changed**: the reason chips hide. Click **Save reflection**. The popup entry shows `not changed` and no tags.
-43. [ ] Pick **Unsure**: the chips show. Pick **Other** and click **Save reflection**. The popup entry shows `unsure` and the `Other` tag.
-44. [ ] In a later check-in, click **Dismiss**. The popup entry shows `dismissed` with no tags and no note. No AI answer text is stored.
-45. [ ] v1 compatibility: an entry saved before v2.3 still shows in the popup with its host, prompt, first thought, view flag and note. Its stored object has no new fields.
+41. [ ] Pick **Changed**: the reason chips show. Pick **New evidence** and **Better framing**, type a note and click **Save reflection**. **Recent reflections** shows the entry with `view changed` and both reason tags.
+42. [ ] Pick **Not changed**: the reason chips hide. Click **Save reflection**. **Recent reflections** shows `not changed` and no tags.
+43. [ ] Pick **Unsure**: the chips show. Pick **Other** and click **Save reflection**. **Recent reflections** shows `unsure` and the `Other` tag.
+44. [ ] In a later check-in, click **Dismiss**. **Recent reflections** shows `dismissed` with no tags and no note. No AI answer text is stored.
+45. [ ] v1 compatibility: an entry saved before v2.3 still shows in **Recent reflections** with its platform, first thought, a `v1` marker and a status pill. Its stored object has no new fields.
 46. [ ] DevTools → **Network** shows no new request during the gate and the check-in save. In DevTools → **Application** → **Extension Storage** → **Local**, new entries under `pause_log_v1` have `schemaVersion: 2` and the v2 fields.
 47. [ ] Move to another chat route on the same site (for example start a new chat): an open gate closes and does not send; the panel still works after the route change.
+
+## Thinking Insights (v2.4)
+
+48. [ ] Empty log: the popup shows only the empty message and the settings. No `NaN`, no tiles and no strip.
+49. [ ] v1-only log (entries from before v2.3): the popup renders without errors. **Recent reflections** shows the `v1` marker on each entry. v1 entries count in Total reflections and Gate completed, and do not count in Change rate.
+50. [ ] Mixed log with at least 10 entries: all sections render. Change rate matches your manual count: changed / (changed + not changed + unsure). Dismissed entries are not in the denominator.
+51. [ ] Streaks: with entries today and yesterday, Current streak is 2. With a gap yesterday (entries today and the day before yesterday), Current streak is 1. With no entry today or yesterday, Current streak is 0. Longest streak keeps the longest run.
+52. [ ] The 14-day strip has 14 bars. The number of filled bars matches the number of days with entries in the last 14 days. Empty days show only a flat baseline.
+53. [ ] **Recent reflections** shows 5 entries at most, newest first. A long first thought stays on one line and ends with an ellipsis.
+54. [ ] Open the popup, close it, open it again: each section shows once, with no duplicated rows. `pause_log_v1` in storage is unchanged.
+55. [ ] With 5,000 entries in `pause_log_v1` (paste a fixture in DevTools → Console and reload the popup): the popup opens in under 150 ms with no visible delay.

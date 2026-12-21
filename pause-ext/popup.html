@@ -14,10 +14,18 @@
     margin-bottom: 10px;
   }
   header .pp-h { font-weight: 600; font-size: 13px; }
-  header .pp-count { color: #8a8f98; font-size: 11px; }
+  header .pp-count { color: #a0a5ae; font-size: 11px; }
+  .pp-section-title {
+    font-size: 12px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: #a0a5ae;
+    margin: 0 0 8px;
+  }
+  .pp-sub-title { font-size: 11px; font-weight: 600; color: #a0a5ae; margin: 0 0 6px; }
+  .pp-muted { color: #a0a5ae; font-size: 11px; }
+  .pp-empty { color: #a0a5ae; padding: 14px 0; text-align: center; font-size: 12px; }
   .pp-settings {
     display: flex; align-items: center; gap: 8px;
-    margin-bottom: 8px; font-size: 12px; color: #8a8f98;
+    margin-bottom: 8px; font-size: 12px; color: #a0a5ae;
   }
   .pp-settings select {
     background: #0f1115; color: #e8e8ea;
@@ -31,214 +39,170 @@
     padding: 0; text-decoration: underline; flex-shrink: 0;
   }
   .pp-settings .pp-link:hover { color: #c0d8ff; }
-  .pp-settings label.pp-check {
-    display: flex; align-items: center; gap: 6px; cursor: pointer;
-  }
+  .pp-settings label.pp-check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
   .pp-settings input[type="checkbox"] { cursor: pointer; }
-  .pp-divider {
-    border-top: 1px solid #2a2d35; margin: 10px 0 10px; padding-top: 0;
-  }
-  .pp-filters {
-    display: flex; flex-direction: column; gap: 6px;
+  .pp-divider { border-top: 1px solid #2a2d35; margin: 12px 0 10px; }
+
+  #pp-stats-section { margin-bottom: 12px; }
+  .pp-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 8px;
     margin-bottom: 10px;
   }
-  .pp-filters input[type="search"],
-  .pp-filters select {
-    background: #0f1115; color: #e8e8ea;
-    border: 1px solid #2a2d35; border-radius: 6px;
-    padding: 5px 6px; font: inherit; font-size: 12px;
-    box-sizing: border-box; width: 100%;
+  .pp-tile {
+    background: #0f1115;
+    border: 1px solid #2a2d35;
+    border-radius: 8px;
+    padding: 7px 9px;
   }
-  .pp-filters-row { display: flex; gap: 6px; }
-  .pp-filters-row select { flex: 1; min-width: 0; }
-  .pp-empty {
-    color: #8a8f98; padding: 18px 0; text-align: center; font-size: 12px;
+  .pp-tile-label { margin: 0 0 2px; font-size: 10px; font-weight: 600; color: #a0a5ae; }
+  .pp-tile-value { display: block; color: #e8e8ea; font-size: 15px; font-weight: 600; }
+  .pp-panel {
+    background: #0f1115;
+    border: 1px solid #2a2d35;
+    border-radius: 8px;
+    padding: 8px 9px;
+    margin-bottom: 8px;
   }
-  .pp-entry { border-top: 1px solid #2a2d35; padding: 10px 0 12px; }
+  .pp-bar-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 4px; font-size: 11px;
+  }
+  .pp-bar-row:last-child { margin-bottom: 0; }
+  .pp-bar-label { width: 74px; flex-shrink: 0; color: #c9ccd2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pp-bar-track {
+    flex: 1; height: 8px; border-radius: 4px;
+    background: #1f2229; overflow: hidden;
+  }
+  .pp-bar-fill { display: block; height: 100%; background: #4f7cff; border-radius: 4px; }
+  .pp-bar-count { width: 26px; text-align: right; color: #e8e8ea; font-variant-numeric: tabular-nums; }
+  .pp-chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .pp-reason-chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #2a2d35;
+    color: #e8e8ea;
+    font-size: 11px;
+  }
+  .pp-reason-count { color: #9ec1ff; font-weight: 600; margin-left: 2px; }
+  .pp-strip {
+    display: flex; align-items: flex-end; gap: 3px;
+    height: 40px;
+    padding-top: 2px;
+  }
+  .pp-day {
+    flex: 1 1 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: stretch;
+    min-width: 0;
+  }
+  .pp-day-fill { display: block; background: #4f7cff; border-radius: 2px 2px 0 0; }
+  .pp-day-flat { display: block; height: 2px; background: #2a2d35; border-radius: 1px; }
+  .pp-gate-line { color: #c9ccd2; font-size: 11px; margin-top: 2px; }
+
+  #pp-recent-section { margin-bottom: 12px; }
+  .pp-entry { border-top: 1px solid #2a2d35; padding: 8px 0; }
   .pp-entry:first-of-type { border-top: none; padding-top: 0; }
   .pp-meta {
-    display: flex; justify-content: space-between;
-    color: #8a8f98; font-size: 11px; margin-bottom: 4px;
-  }
-  .pp-prompt {
-    font-weight: 600; margin-bottom: 4px; word-break: break-word;
+    display: flex; justify-content: space-between; align-items: center;
+    color: #a0a5ae; font-size: 11px; margin-bottom: 3px;
   }
   .pp-thought { color: #c9ccd2; word-break: break-word; }
-  .pp-thought b { color: #8a8f98; font-weight: 600; }
-  .pp-conf-inline {
-    color: #c9ccd2; font-size: 12px; margin-top: 4px; word-break: break-word;
+  .pp-one-line {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .pp-conf-inline b { color: #8a8f98; font-weight: 600; }
-  .pp-after {
-    margin-top: 6px; padding: 6px 8px; border-radius: 8px;
-    background: #0f1115; border: 1px solid #2a2d35;
-    font-size: 12px; color: #c9ccd2; word-break: break-word;
-  }
-  .pp-after b { color: #8a8f98; font-weight: 600; }
   .pp-flag {
     display: inline-block; padding: 1px 6px; border-radius: 6px;
     font-size: 10px; margin-left: 4px; vertical-align: 1px;
   }
-  .pp-flag.changed { background: #2a3a5c; color: #9ec1ff; }
-  .pp-flag.same { background: #2a3a2c; color: #a8e0b3; }
-  .pp-flag.unreviewed { background: #3a2a2a; color: #e0b3a8; }
-  .pp-flag.mode { background: #2a2d35; color: #c9ccd2; }
-  .pp-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .pp-flag.changed { background: #2a3a5c; color: #dbe7ff; }
+  .pp-flag.same { background: #2a3a2c; color: #c4efcd; }
+  .pp-flag.unsure { background: #3a352a; color: #f0dcb0; }
+  .pp-flag.unreviewed { background: #3a2a2a; color: #f0c4ba; }
+  .pp-flag.v1 { background: #2a2d35; color: #c9ccd2; }
+  .pp-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
   .pp-tag {
     display: inline-block; padding: 1px 7px; border-radius: 999px;
     background: #2a2d35; color: #c9ccd2; font-size: 10px;
   }
-  footer {
-    display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap;
-    margin-top: 12px; padding-top: 10px;
-    border-top: 1px solid #2a2d35;
-  }
-  footer button {
-    background: #2a2d35; color: #e8e8ea; border: none;
-    border-radius: 8px; padding: 6px 12px; cursor: pointer;
-    font: inherit; font-size: 12px;
-  }
-  footer button:disabled { opacity: 0.4; cursor: default; }
-  footer button.danger { color: #e0b3a8; }
-  #pp-backup, #pp-restore { padding: 6px 10px; font-size: 11px; }
-  #pp-backup:hover, #pp-restore:hover { background: #343844; }
-  #pp-backup:focus, #pp-restore:focus { outline: 1px solid #4f7cff; }
-  #pp-restore-file { display: none; }
+
   .pp-coach { margin-top: 12px; padding-top: 10px; border-top: 1px solid #2a2d35; }
   .pp-coach-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
   .pp-coach-title { font-weight: 600; font-size: 12px; }
-  .pp-coach-status { color: #8a8f98; font-size: 11px; }
+  .pp-coach-status { color: #a0a5ae; font-size: 11px; }
   .pp-coach-body { color: #c9ccd2; font-size: 12px; line-height: 1.5; }
-  .pp-coach-help { color: #8a8f98; font-size: 11px; margin: 0 0 8px; }
+  .pp-coach-help { color: #a0a5ae; font-size: 11px; margin: 0 0 8px; }
   .pp-coach-controls { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
   .pp-coach-controls input { background: #0f1115; color: #e8e8ea; border: 1px solid #2a2d35; border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 12px; box-sizing: border-box; width: 100%; }
   .pp-coach-controls button { background: #2a2d35; color: #e8e8ea; border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12px; }
   .pp-coach-controls button.primary { background: #4f7cff; color: #fff; }
   .pp-coach-answer { margin-top: 10px; padding: 8px 10px; background: #0f1115; border: 1px solid #2a2d35; border-radius: 8px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
   .pp-coach-answer:empty { display: none; }
-  .pp-coach-hint {
-    color: #8a8f98;
-    font-size: 11px;
-    line-height: 1.4;
-    margin: 0;
-  }
-  .pp-coach-buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-  }
+  .pp-coach-hint { color: #a0a5ae; font-size: 11px; line-height: 1.4; margin: 0; }
+  .pp-coach-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
   .pp-coach-buttons button { flex: 1 1 auto; }
-  #pp-insights-toggle {
-    display: block;
-    width: 100%;
-    margin: 0 0 10px;
-    background: #2a2d35;
-    color: #e8e8ea;
-    border: none;
-    border-radius: 8px;
-    padding: 6px 12px;
-    cursor: pointer;
-    font: inherit;
-    font-size: 12px;
-    text-align: left;
-  }
-  #pp-insights-toggle:hover { background: #343844; }
-  #pp-insights-toggle:focus { outline: 1px solid #4f7cff; }
-  #pp-insights.pp-insights-hidden { display: none; }
-  #pp-insights {
-    margin: 0 0 10px;
-    padding: 10px;
-    background: #16181d;
-    border: 1px solid #2a2d35;
-    border-radius: 10px;
-    color: #e8e8ea;
-    font-size: 12px;
-  }
-  #pp-insights #pp-streak {
-    font-weight: 600;
-    font-size: 13px;
-    margin-bottom: 8px;
-    color: #e8e8ea;
-  }
-  #pp-insights .pp-insights-stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px 8px;
-    margin-bottom: 10px;
-  }
-  #pp-insights .pp-stat {
-    background: #0f1115;
-    border: 1px solid #2a2d35;
-    border-radius: 8px;
-    padding: 6px 8px;
-  }
-  #pp-insights .pp-stat-label {
-    display: block;
-    color: #8a8f98;
-    font-size: 10px;
-    margin-bottom: 2px;
-  }
-  #pp-insights .pp-stat-value {
-    display: block;
-    color: #e8e8ea;
-    font-size: 12px;
-    font-weight: 600;
-  }
-  #pp-insights #pp-mode-table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 12px;
-  }
-  #pp-insights #pp-mode-table th {
-    text-align: right;
-    color: #8a8f98;
-    font-weight: 600;
-    font-size: 11px;
-    padding: 4px 4px;
-    border-bottom: 1px solid #2a2d35;
-  }
-  #pp-insights #pp-mode-table th:first-child { text-align: left; }
-  #pp-insights #pp-mode-table td {
-    text-align: right;
-    padding: 4px 4px;
-    border-bottom: 1px solid #2a2d35;
-    color: #c9ccd2;
-  }
-  #pp-insights #pp-mode-table td:first-child { text-align: left; color: #e8e8ea; }
-  #pp-insights #pp-mode-table tbody tr:last-child td { border-bottom: none; }
-  #pp-insights #pp-trends-toggle {
-    display: block;
-    width: 100%;
-    margin: 10px 0 0;
-    background: #0f1115;
-    color: #c9ccd2;
-    border: 1px solid #2a2d35;
-    border-radius: 8px;
-    padding: 5px 10px;
-    cursor: pointer;
-    font: inherit;
-    font-size: 11px;
-    text-align: left;
-  }
-  #pp-insights #pp-trends-toggle:hover { border-color: #4f7cff; }
-  #pp-insights #pp-trends-toggle:focus { outline: 1px solid #4f7cff; }
-  #pp-insights #pp-trends.pp-trends-hidden { display: none; }
-  #pp-insights #pp-trends {
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px solid #2a2d35;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-  #pp-insights #pp-trends .pp-stat-value { white-space: pre-line; }
+  .pp-coach-note { color: #a0a5ae; font-size: 11px; margin-top: 6px; }
+  [hidden] { display: none !important; }
 </style>
 </head>
 <body>
   <header>
-    <span class="pp-h">Pause — recent thoughts</span>
+    <span class="pp-h">Pause — thinking insights</span>
     <span class="pp-count" id="pp-count"></span>
   </header>
+
+  <section id="pp-stats-section" aria-labelledby="pp-stats-heading">
+    <h2 id="pp-stats-heading" class="pp-section-title">Thinking Insights</h2>
+    <div id="pp-stats-empty" class="pp-empty" hidden>No reflections yet — send a prompt to start.</div>
+    <div id="pp-stats-body" hidden>
+      <div class="pp-tiles">
+        <div class="pp-tile" id="pp-tile-total" role="group" aria-label="Total reflections">
+          <h3 class="pp-tile-label">Total reflections</h3>
+          <span class="pp-tile-value" id="pp-stat-total">0</span>
+        </div>
+        <div class="pp-tile" id="pp-tile-changerate" role="group" aria-label="Change rate">
+          <h3 class="pp-tile-label">Change rate</h3>
+          <span class="pp-tile-value" id="pp-stat-changerate">0%</span>
+        </div>
+        <div class="pp-tile" id="pp-tile-current" role="group" aria-label="Current streak">
+          <h3 class="pp-tile-label">Current streak (days)</h3>
+          <span class="pp-tile-value" id="pp-stat-current">0</span>
+        </div>
+        <div class="pp-tile" id="pp-tile-longest" role="group" aria-label="Longest streak">
+          <h3 class="pp-tile-label">Longest streak (days)</h3>
+          <span class="pp-tile-value" id="pp-stat-longest">0</span>
+        </div>
+      </div>
+      <div class="pp-panel">
+        <h3 class="pp-sub-title">Platforms</h3>
+        <div id="pp-platforms"></div>
+      </div>
+      <div class="pp-panel">
+        <h3 class="pp-sub-title">Reasons your view changed</h3>
+        <div id="pp-reasons" class="pp-chip-row"></div>
+      </div>
+      <div class="pp-panel">
+        <h3 class="pp-sub-title">Last 14 days</h3>
+        <div id="pp-activity" class="pp-strip" role="img" aria-label="Activity for the last 14 days"></div>
+      </div>
+      <div id="pp-gate-line" class="pp-gate-line"></div>
+    </div>
+  </section>
+
+  <section id="pp-recent-section" aria-labelledby="pp-recent-heading" hidden>
+    <h2 id="pp-recent-heading" class="pp-section-title">Recent reflections</h2>
+    <div id="pp-recent-list"></div>
+  </section>
+
+  <div class="pp-divider"></div>
+
   <div class="pp-settings">
     <label for="pp-frequency">Ask me</label>
     <select id="pp-frequency">
@@ -280,97 +244,46 @@
       Adaptive panel
     </label>
   </div>
-  <div class="pp-divider"></div>
-  <div class="pp-filters">
-    <input type="search" id="pp-search" placeholder="Search prompt, thought, note…">
-    <div class="pp-filters-row">
-      <select id="pp-host-filter">
-        <option value="">All hosts</option>
-      </select>
-      <select id="pp-flag-filter">
-        <option value="">All flags</option>
-        <option value="changed">View changed</option>
-        <option value="same">Reviewed — same</option>
-        <option value="unreviewed">Not reviewed</option>
-      </select>
-      <select id="pp-mode-filter">
-        <option value="">All modes</option>
-        <option value="quick">Quick</option>
-        <option value="deep">Deep</option>
-        <option value="reflect">Reflect</option>
-      </select>
+
+  <div class="pp-coach" id="pp-coach-panel">
+    <div class="pp-coach-head">
+      <span class="pp-coach-title">Thinking coach</span>
+      <span class="pp-coach-status" id="pp-coach-status"></span>
     </div>
+    <div class="pp-coach-body" id="pp-coach-body">
+      <p class="pp-coach-help">Off by default. When you click Ask coach, the
+      last 30 entries of your local log are sent to the endpoint you
+      configure below, or to Chrome's built-in AI on this device. Nothing is
+      sent until you click the button.</p>
+    </div>
+    <div class="pp-coach-controls">
+      <select id="pp-coach-preset">
+        <option value="custom">Custom endpoint</option>
+        <option value="openai">OpenAI</option>
+        <option value="openrouter">OpenRouter</option>
+        <option value="ollama">Ollama (local)</option>
+        <option value="lmstudio">LM Studio (local)</option>
+        <option value="local">Chrome built-in AI (offline)</option>
+      </select>
+      <div class="pp-coach-hint" id="pp-coach-hint"></div>
+      <input type="text" id="pp-coach-endpoint"
+             placeholder="https://your-endpoint/v1/chat/completions">
+      <input type="text" id="pp-coach-model"
+             placeholder="model name, e.g. gpt-4o-mini">
+      <input type="password" id="pp-coach-key"
+             placeholder="API key (stored locally, never synced)">
+      <div class="pp-coach-buttons">
+        <button type="button" id="pp-coach-save">Save</button>
+        <button type="button" id="pp-coach-test">Test connection</button>
+        <button type="button" id="pp-coach-run" class="primary">Ask coach</button>
+        <button type="button" id="pp-coach-clear">Forget key</button>
+      </div>
+    </div>
+    <div class="pp-coach-answer" id="pp-coach-answer"></div>
+    <div class="pp-coach-note">With an https endpoint, only the last 30 entries leave your browser, and only when you click Ask coach. Local endpoints and Chrome built-in AI send nothing.</div>
   </div>
-  <button type="button" id="pp-insights-toggle" aria-expanded="false">Insights</button>
-  <section id="pp-insights" class="pp-insights-hidden">
-    <div id="pp-streak"></div>
-    <div class="pp-insights-stats">
-      <div class="pp-stat"><span class="pp-stat-label">Total entries</span><span class="pp-stat-value" id="pp-stat-total">0</span></div>
-      <div class="pp-stat"><span class="pp-stat-label">Active days</span><span class="pp-stat-value" id="pp-stat-days">0</span></div>
-      <div class="pp-stat"><span class="pp-stat-label">Review rate</span><span class="pp-stat-value" id="pp-stat-reviewrate">0%</span></div>
-      <div class="pp-stat"><span class="pp-stat-label">View changed rate</span><span class="pp-stat-value" id="pp-stat-changedrate">—</span></div>
-      <div class="pp-stat"><span class="pp-stat-label">Confidence shift</span><span class="pp-stat-value" id="pp-stat-confshift">—</span></div>
-    </div>
-    <table id="pp-mode-table">
-      <thead>
-        <tr><th>mode</th><th>entries</th><th>changed %</th><th>avg conf shift</th></tr>
-      </thead>
-      <tbody id="pp-mode-tbody"></tbody>
-    </table>
-    <button type="button" id="pp-trends-toggle" aria-expanded="false">Trends</button>
-    <div id="pp-trends" class="pp-trends-hidden">
-      <div class="pp-stat"><span class="pp-stat-label">Weekly volume</span><span class="pp-stat-value" id="pp-trend-volume"></span></div>
-      <div class="pp-stat"><span class="pp-stat-label">View changed (14d)</span><span class="pp-stat-value" id="pp-trend-viewchanged"></span></div>
-      <div class="pp-stat"><span class="pp-stat-label">Starting confidence</span><span class="pp-stat-value" id="pp-trend-conf"></span></div>
-    </div>
-    <div class="pp-coach" id="pp-coach">
-      <div class="pp-coach-head">
-        <span class="pp-coach-title">Thinking coach</span>
-        <span class="pp-coach-status" id="pp-coach-status"></span>
-      </div>
-      <div class="pp-coach-body" id="pp-coach-body">
-        <p class="pp-coach-help">Off by default. When you click Ask coach, the
-        last 30 entries of your local log are sent to the endpoint you
-        configure below, or to Chrome's built-in AI on this device. Nothing is
-        sent until you click the button.</p>
-      </div>
-      <div class="pp-coach-controls">
-        <select id="pp-coach-preset">
-          <option value="custom">Custom endpoint</option>
-          <option value="openai">OpenAI</option>
-          <option value="openrouter">OpenRouter</option>
-          <option value="ollama">Ollama (local)</option>
-          <option value="lmstudio">LM Studio (local)</option>
-          <option value="local">Chrome built-in AI (offline)</option>
-        </select>
-        <div class="pp-coach-hint" id="pp-coach-hint"></div>
-        <input type="text" id="pp-coach-endpoint"
-               placeholder="https://your-endpoint/v1/chat/completions">
-        <input type="text" id="pp-coach-model"
-               placeholder="model name, e.g. gpt-4o-mini">
-        <input type="password" id="pp-coach-key"
-               placeholder="API key (stored locally, never synced)">
-        <div class="pp-coach-buttons">
-          <button type="button" id="pp-coach-save">Save</button>
-          <button type="button" id="pp-coach-test">Test connection</button>
-          <button type="button" id="pp-coach-run" class="primary">Ask coach</button>
-          <button type="button" id="pp-coach-clear">Forget key</button>
-        </div>
-      </div>
-      <div class="pp-coach-answer" id="pp-coach-answer"></div>
-      <div class="pp-coach-note">With an https endpoint, only the last 30 entries leave your browser, and only when you click Ask coach. Local endpoints and Chrome built-in AI send nothing.</div>
-    </div>
-  </section>
-  <div id="pp-list"><div class="pp-empty">No entries yet.<br>Send a prompt with a thought to see it here.</div></div>
-  <footer>
-    <button type="button" id="pp-export">Export JSON</button>
-    <button type="button" id="pp-export-csv">Export CSV</button>
-    <button type="button" id="pp-backup">Backup</button>
-    <button type="button" id="pp-restore">Restore</button>
-    <button type="button" id="pp-clear" class="danger">Clear</button>
-    <input type="file" id="pp-restore-file" accept=".json">
-  </footer>
-  <script src="schema.js"></script>
+
+  <script src="popup-stats.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

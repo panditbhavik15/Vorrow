@@ -1,15 +1,11 @@
 (function () {
-  var VS = window.VorrowSchema;
+  var PS = window.VorrowStats;
   const STORE_KEY = 'pause_log_v1';
   const SETTINGS_KEY = 'pause_settings_v1';
   const DAY_GATE_KEY = 'pause_day_gate_v1';
   const SESSION_GATE_KEY = 'pause_session_gate_v1';
-  const PROMPT_MAX = 140;
-  const EMPTY_HTML = 'No entries yet.<br>Send a prompt with a thought to see it here.';
-  const NO_MATCH_HTML = 'No entries match these filters.';
-
-  let allLog = [];
-  let filters = { search: '', host: '', flag: '', mode: '' };
+  const RECENT_LIMIT = 5;
+  const EMPTY_MSG = 'No reflections yet \u2014 send a prompt to start.';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -17,59 +13,19 @@
     });
   }
 
-  function truncate(s, n) {
-    var str = String(s == null ? '' : s);
-    if (str.length <= n) return str;
-    return str.slice(0, n - 1).trimEnd() + '\u2026';
+  function setText(id, text) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = text;
   }
 
-  function relativeTime(ts) {
-    var diff = Date.now() - ts;
-    var s = Math.floor(diff / 1000);
-    if (s < 60) return s + 's ago';
-    var m = Math.floor(s / 60);
-    if (m < 60) return m + 'm ago';
-    var h = Math.floor(m / 60);
-    if (h < 24) return h + 'h ago';
-    var d = Math.floor(h / 24);
-    if (d < 14) return d + 'd ago';
-    return new Date(ts).toLocaleDateString();
+  function setTile(id, label, value) {
+    var el = document.getElementById(id);
+    if (el) el.setAttribute('aria-label', label + ': ' + value);
   }
 
-  function changedFlag(changed) {
-    if (changed === true) return '<span class="pp-flag changed">view changed</span>';
-    if (changed === false) return '<span class="pp-flag same">reviewed \u2014 same</span>';
-    return '<span class="pp-flag unreviewed">not reviewed</span>';
-  }
-
-  function modeBadge(mode) {
-    if (!mode) return '';
-    return '<span class="pp-flag mode">' + esc(mode) + '</span>';
-  }
-
-  function renderConfidence(e) {
-    var b = (typeof e.confBefore === 'number') ? e.confBefore : null;
-    var a = (typeof e.confAfter === 'number') ? e.confAfter : null;
-    if (b === null && a === null) return '';
-    if (b !== null && a !== null) {
-      return '<div class="pp-conf-inline"><b>Confidence:</b> ' + b + '/5 \u2192 ' + a + '/5</div>';
-    }
-    if (b !== null) {
-      return '<div class="pp-conf-inline"><b>Confidence:</b> ' + b + '/5</div>';
-    }
-    return '<div class="pp-conf-inline"><b>Confidence after:</b> ' + a + '/5</div>';
-  }
-
-  function renderModeExtra(e) {
-    var out = [];
-    if (e.mode === 'deep') {
-      if (e.tried) out.push('<div class="pp-thought"><b>Tried:</b> ' + esc(e.tried) + '</div>');
-      if (e.hypothesis) out.push('<div class="pp-thought"><b>Hypothesis:</b> ' + esc(e.hypothesis) + '</div>');
-    }
-    if (e.mode === 'reflect' && e.reflectConfirmed === true) {
-      out.push('<div class="pp-thought"><b>Confirmed:</b> tried thinking first</div>');
-    }
-    return out.join('');
+  function formatPercent(rate) {
+    if (typeof rate !== 'number' || !isFinite(rate)) return '0%';
+    return Math.round(rate * 100) + '%';
   }
 
   function viewChangedLabel(v) {
@@ -83,550 +39,180 @@
   function viewChangedClass(v) {
     if (v === 'changed') return 'changed';
     if (v === 'not_changed') return 'same';
+    if (v === 'unsure') return 'unsure';
     return 'unreviewed';
   }
 
-  function renderReasonTags(reasons) {
-    if (!reasons || !reasons.length) return '';
-    var tags = reasons.map(function (id) {
-      return '<span class="pp-tag">' + esc(VS.reasonLabel(id)) + '</span>';
-    });
-    return '<div class="pp-tags">' + tags.join('') + '</div>';
-  }
-
-  function renderEntryV2(e) {
-    var out = [];
-    out.push('<div class="pp-entry">');
-    out.push('  <div class="pp-meta">');
-    out.push('    <span>' + esc(e.platform || e.host || '') + modeBadge(e.mode) + '</span>');
-    out.push('    <span>' + (e.ts ? esc(relativeTime(e.ts)) : '') +
-      '<span class="pp-flag ' + viewChangedClass(e.viewChanged) + '">' + viewChangedLabel(e.viewChanged) + '</span></span>');
-    out.push('  </div>');
-    out.push('  <div class="pp-thought"><b>First thought:</b> ' + esc(e.firstThought || '(empty)') + '</div>');
-    if (e.changeMind) {
-      out.push('  <div class="pp-thought"><b>Would change mind:</b> ' + esc(e.changeMind) + '</div>');
-    } else if (e.gateSkipped) {
-      out.push('  <div class="pp-thought"><b>Would change mind:</b> skipped</div>');
-    }
-    out.push(renderReasonTags(e.changeReasons));
-    if (e.changeNote) {
-      out.push('  <div class="pp-after"><b>Note:</b> ' + esc(e.changeNote) + '</div>');
-    }
-    out.push('</div>');
-    return out.join('');
-  }
-
-  function renderEntry(e) {
-    if (e.schemaVersion === 2) return renderEntryV2(e);
-    var thoughtHtml = '<div class="pp-thought"><b>First thought:</b> ' + esc(e.thought) + '</div>';
-    var modeExtraHtml = renderModeExtra(e);
-    var confHtml = renderConfidence(e);
-    var afterHtml = '';
-    if (e.changed === false) {
-      afterHtml = '<div class="pp-after"><b>After:</b> reviewed, view unchanged</div>';
-    } else if (e.changed === true) {
-      afterHtml = '<div class="pp-after"><b>After:</b> ' + (e.note ? esc(e.note) : '(view changed, no note)') + '</div>';
-    }
-    return [
-      '<div class="pp-entry">',
-      '  <div class="pp-meta">',
-      '    <span>' + esc(e.host || '') + modeBadge(e.mode) + '</span>',
-      '    <span>' + esc(relativeTime(e.ts)) + changedFlag(e.changed) + '</span>',
-      '  </div>',
-      '  <div class="pp-prompt">' + esc(truncate(e.prompt, PROMPT_MAX)) + '</div>',
-      '  ' + thoughtHtml,
-      '  ' + modeExtraHtml,
-      '  ' + confHtml,
-      '  ' + afterHtml,
-      '</div>'
-    ].join('');
-  }
-
-  function setButtonsEnabled(enabled) {
-    var clear = document.getElementById('pp-clear');
-    var exp = document.getElementById('pp-export');
-    var csv = document.getElementById('pp-export-csv');
-    if (clear) clear.disabled = !enabled;
-    if (exp) exp.disabled = !enabled;
-    if (csv) csv.disabled = !enabled;
-  }
-
-  function matchesFilters(e) {
-    if (filters.host && (e.host || '') !== filters.host) return false;
-    if (filters.mode && (e.mode || '') !== filters.mode) return false;
-    if (filters.flag === 'changed' && e.changed !== true) return false;
-    if (filters.flag === 'same' && e.changed !== false) return false;
-    if (filters.flag === 'unreviewed' && e.changed !== null && e.changed !== undefined) return false;
-    if (filters.search) {
-      var hay = [e.prompt, e.thought, e.note, e.tried, e.hypothesis, e.changeMind].join(' ').toLowerCase();
-      if (hay.indexOf(filters.search.toLowerCase()) === -1) return false;
-    }
-    return true;
-  }
-
-  function rebuildHostOptions() {
-    var sel = document.getElementById('pp-host-filter');
-    if (!sel) return;
-    var current = sel.value;
-    var hosts = [];
-    for (var i = 0; i < allLog.length; i++) {
-      var h = allLog[i].host || '';
-      if (h && hosts.indexOf(h) === -1) hosts.push(h);
-    }
-    hosts.sort();
-    var html = '<option value="">All hosts</option>';
-    for (var j = 0; j < hosts.length; j++) {
-      html += '<option value="' + esc(hosts[j]) + '">' + esc(hosts[j]) + '</option>';
-    }
-    sel.innerHTML = html;
-    if (hosts.indexOf(current) !== -1) sel.value = current;
-    else sel.value = '';
-    filters.host = sel.value;
-  }
-
-  function renderList() {
-    var list = document.getElementById('pp-list');
-    var count = document.getElementById('pp-count');
-    var total = allLog.length;
-    if (!total) {
-      count.textContent = '';
-      list.innerHTML = '<div class="pp-empty">' + EMPTY_HTML + '</div>';
-      setButtonsEnabled(false);
+  function renderPlatforms(platformCounts) {
+    var el = document.getElementById('pp-platforms');
+    if (!el) return;
+    var names = Object.keys(platformCounts || {});
+    if (!names.length) {
+      el.innerHTML = '<div class="pp-muted">No platforms yet.</div>';
       return;
     }
-    var filtered = allLog.filter(matchesFilters);
-    var reversed = filtered.slice().reverse();
-    if (!filtered.length) {
-      count.textContent = '0 of ' + total + (total === 1 ? ' entry' : ' entries');
-      list.innerHTML = '<div class="pp-empty">' + NO_MATCH_HTML + '</div>';
-      setButtonsEnabled(true);
+    names.sort(function (a, b) {
+      var d = platformCounts[b] - platformCounts[a];
+      if (d !== 0) return d;
+      return a < b ? -1 : (a > b ? 1 : 0);
+    });
+    var max = platformCounts[names[0]] || 1;
+    var rows = [];
+    for (var i = 0; i < names.length; i++) {
+      var name = names[i];
+      var count = platformCounts[name];
+      var pct = Math.max(1, Math.round(count / max * 100));
+      rows.push(
+        '<div class="pp-bar-row">' +
+        '<span class="pp-bar-label">' + esc(name) + '</span>' +
+        '<span class="pp-bar-track" aria-hidden="true"><span class="pp-bar-fill" style="width:' + pct + '%"></span></span>' +
+        '<span class="pp-bar-count">' + count + '</span>' +
+        '</div>'
+      );
+    }
+    el.innerHTML = rows.join('');
+  }
+
+  function renderReasons(reasonCounts) {
+    var el = document.getElementById('pp-reasons');
+    if (!el) return;
+    var order = {};
+    for (var t = 0; t < PS.REASON_TAGS.length; t++) order[PS.REASON_TAGS[t].id] = t;
+    var ids = [];
+    for (var key in reasonCounts) {
+      if (Object.prototype.hasOwnProperty.call(reasonCounts, key) && reasonCounts[key] > 0) ids.push(key);
+    }
+    ids.sort(function (a, b) {
+      var d = reasonCounts[b] - reasonCounts[a];
+      if (d !== 0) return d;
+      return (order[a] || 0) - (order[b] || 0);
+    });
+    if (!ids.length) {
+      el.innerHTML = '<span class="pp-muted">No reasons tagged yet.</span>';
       return;
     }
-    count.textContent = (filtered.length === total)
-      ? total + (total === 1 ? ' entry' : ' entries')
-      : filtered.length + ' of ' + total + (total === 1 ? ' entry' : ' entries');
-    list.innerHTML = reversed.map(renderEntry).join('');
-    setButtonsEnabled(true);
-  }
-
-  function readLog() {
-    return chrome.storage.local.get(STORE_KEY).then(function (data) {
-      return data[STORE_KEY] || [];
-    });
-  }
-
-  function buildFilename(ext) {
-    var d = new Date();
-    function pad(n) { return n < 10 ? '0' + n : '' + n; }
-    return 'pause-log-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.' + (ext || 'json');
-  }
-
-  function csvEscape(v) {
-    var s = (v == null) ? '' : String(v);
-    if (/[",\n\r]/.test(s)) {
-      return '"' + s.replace(/"/g, '""') + '"';
+    var chips = [];
+    for (var i = 0; i < ids.length; i++) {
+      var id = ids[i];
+      chips.push(
+        '<span class="pp-reason-chip">' + esc(PS.reasonLabel(id)) +
+        ' <span class="pp-reason-count">' + reasonCounts[id] + '</span></span>'
+      );
     }
-    return s;
+    el.innerHTML = chips.join('');
   }
 
-  function entryToCsvRow(e) {
-    var changed = '';
-    if (e.changed === true) changed = 'true';
-    else if (e.changed === false) changed = 'false';
-    var confB = (typeof e.confBefore === 'number') ? e.confBefore : '';
-    var confA = (typeof e.confAfter === 'number') ? e.confAfter : '';
-    var reflect = '';
-    if (e.reflectConfirmed === true) reflect = 'true';
-    else if (e.reflectConfirmed === false) reflect = 'false';
-    return [
-      (e.ts == null ? '' : e.ts),
-      (e.host == null ? '' : e.host),
-      (e.prompt == null ? '' : e.prompt),
-      (e.thought == null ? '' : e.thought),
-      changed,
-      (e.note == null ? '' : e.note),
-      confB,
-      confA,
-      (e.mode == null ? '' : e.mode),
-      (e.tried == null ? '' : e.tried),
-      (e.hypothesis == null ? '' : e.hypothesis),
-      reflect
-    ].map(csvEscape).join(',');
-  }
-
-  function handleExport() {
-    readLog().then(function (log) {
-      if (!log.length) return;
-      var payload = { exportedAt: new Date().toISOString(), version: 1, count: log.length, entries: log };
-      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = buildFilename('json');
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      console.log('[Pause] exported ' + log.length + ' entries');
-    }).catch(function (err) { console.warn('[Pause] export failed', err); });
-  }
-
-  function handleExportCsv() {
-    readLog().then(function (log) {
-      if (!log.length) return;
-      var header = ['ts', 'host', 'prompt', 'thought', 'changed', 'note', 'confBefore', 'confAfter', 'mode', 'tried', 'hypothesis', 'reflectConfirmed'].join(',');
-      var rows = log.map(function (e) { return entryToCsvRow(e); });
-      var csv = header + '\n' + rows.join('\n') + '\n';
-      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = buildFilename('csv');
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      console.log('[Pause] exported ' + log.length + ' entries (csv)');
-    }).catch(function (err) { console.warn('[Pause] export csv failed', err); });
-  }
-
-  function localDayKey(ts) {
-    var d = new Date(ts);
-    if (isNaN(d.getTime())) return null;
-    var y = d.getFullYear();
-    var m = d.getMonth() + 1;
-    var day = d.getDate();
-    return y + '-' + (m < 10 ? '0' + m : '' + m) + '-' + (day < 10 ? '0' + day : '' + day);
-  }
-
-  function roundOne(n) {
-    return Math.round(n * 10) / 10;
-  }
-
-  function formatShift(v) {
-    if (v === null || typeof v !== 'number' || !isFinite(v)) return '\u2014';
-    var r = roundOne(v);
-    if (r === 0) return '0.0';
-    return (r > 0 ? '+' : '-') + Math.abs(r).toFixed(1);
-  }
-
-  function emptyModeBucket() {
-    return { entries: 0, reviewed: 0, changed: 0, confSum: 0, confPairs: 0 };
-  }
-
-  function summarizeBucket(b) {
-    return {
-      entries: b.entries,
-      changedRate: b.reviewed ? Math.round(b.changed / b.reviewed * 100) : null,
-      confShift: b.confPairs ? roundOne(b.confSum / b.confPairs) : null,
-      confPairs: b.confPairs
-    };
-  }
-
-  function computeInsights(log) {
-    var list = Array.isArray(log) ? log : [];
-    var total = list.length;
-    var days = {};
-    var reviewed = 0;
-    var changedTrue = 0;
-    var confSum = 0;
-    var confPairs = 0;
-    var buckets = { quick: emptyModeBucket(), deep: emptyModeBucket(), reflect: emptyModeBucket(), legacy: emptyModeBucket() };
-    for (var i = 0; i < total; i++) {
-      var e = list[i] || {};
-      var key = localDayKey(e.ts);
-      if (key) days[key] = true;
-      var wasReviewed = (e.changed === true || e.changed === false);
-      if (wasReviewed) reviewed++;
-      if (e.changed === true) changedTrue++;
-      var b = buckets[(e.mode === 'quick' || e.mode === 'deep' || e.mode === 'reflect') ? e.mode : 'legacy'];
-      b.entries++;
-      if (wasReviewed) b.reviewed++;
-      if (e.changed === true) b.changed++;
-      if (typeof e.confBefore === 'number' && isFinite(e.confBefore) && typeof e.confAfter === 'number' && isFinite(e.confAfter)) {
-        var diff = e.confAfter - e.confBefore;
-        confSum += diff;
-        confPairs++;
-        b.confSum += diff;
-        b.confPairs++;
+  function renderActivity(dailyActivity) {
+    var el = document.getElementById('pp-activity');
+    if (!el) return;
+    var days = Object.keys(dailyActivity || {}).sort();
+    var max = 1;
+    for (var i = 0; i < days.length; i++) {
+      if (dailyActivity[days[i]] > max) max = dailyActivity[days[i]];
+    }
+    var bars = [];
+    for (var j = 0; j < days.length; j++) {
+      var day = days[j];
+      var count = dailyActivity[day];
+      var label = day + ': ' + count + (count === 1 ? ' entry' : ' entries');
+      var inner;
+      if (count > 0) {
+        var pct = Math.max(12, Math.round(count / max * 100));
+        inner = '<span class="pp-day-fill" style="height:' + pct + '%"></span>';
+      } else {
+        inner = '<span class="pp-day-flat"></span>';
       }
+      bars.push(
+        '<span class="pp-day" role="img" title="' + esc(label) +
+        '" aria-label="' + esc(label) + '">' + inner + '</span>'
+      );
     }
-    var activeDays = Object.keys(days).length;
-    var streak = 0;
-    var now = new Date();
-    var end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (!days[localDayKey(end.getTime())]) {
-      end.setDate(end.getDate() - 1);
-      if (!days[localDayKey(end.getTime())]) end = null;
-    }
-    if (end) {
-      while (days[localDayKey(end.getTime())]) {
-        streak++;
-        end.setDate(end.getDate() - 1);
-      }
-    }
-    var byMode = {
-      quick: summarizeBucket(buckets.quick),
-      deep: summarizeBucket(buckets.deep),
-      reflect: summarizeBucket(buckets.reflect),
-      legacy: summarizeBucket(buckets.legacy)
-    };
-    return {
-      streak: streak,
-      total: total,
-      activeDays: activeDays,
-      reviewRate: total ? Math.round(reviewed / total * 100) : 0,
-      changedRate: reviewed ? Math.round(changedTrue / reviewed * 100) : null,
-      confShift: confPairs ? roundOne(confSum / confPairs) : null,
-      confPairs: confPairs,
-      byMode: byMode
-    };
+    el.innerHTML = bars.join('');
   }
 
-  function setInsightText(id, text) {
-    var el = document.getElementById(id);
-    if (el) el.textContent = text;
-  }
+  function renderInsights(rawEntries) {
+    var stats = PS.computeStats(rawEntries, new Date());
+    var countEl = document.getElementById('pp-count');
+    var emptyEl = document.getElementById('pp-stats-empty');
+    var bodyEl = document.getElementById('pp-stats-body');
+    var recentSection = document.getElementById('pp-recent-section');
 
-  function renderInsights() {
-    var ins = computeInsights(allLog);
-    setInsightText('pp-streak', ins.streak > 0 ? ins.streak + '-day streak' : 'No streak yet');
-    setInsightText('pp-stat-total', String(ins.total));
-    setInsightText('pp-stat-days', String(ins.activeDays));
-    setInsightText('pp-stat-reviewrate', ins.reviewRate + '%');
-    setInsightText('pp-stat-changedrate', ins.changedRate === null ? '\u2014' : ins.changedRate + '%');
-    setInsightText('pp-stat-confshift', ins.confShift === null ? '\u2014' : formatShift(ins.confShift) + ' (' + ins.confPairs + (ins.confPairs === 1 ? ' pair' : ' pairs') + ')');
-    var tbody = document.getElementById('pp-mode-tbody');
-    if (tbody) {
-      var order = ['quick', 'deep', 'reflect', 'legacy'];
-      var rows = [];
-      for (var i = 0; i < order.length; i++) {
-        var name = order[i];
-        var r = ins.byMode[name];
-        rows.push(
-          '<tr><td>' + name + '</td><td>' + r.entries + '</td><td>' +
-          (r.changedRate === null ? '\u2014' : r.changedRate + '%') + '</td><td>' +
-          (r.confShift === null ? '\u2014' : formatShift(r.confShift)) + '</td></tr>'
-        );
-      }
-      tbody.innerHTML = rows.join('');
+    if (stats.empty) {
+      if (countEl) countEl.textContent = '';
+      if (emptyEl) emptyEl.hidden = false;
+      if (bodyEl) bodyEl.hidden = true;
+      if (recentSection) recentSection.hidden = true;
+      return stats;
     }
+
+    if (countEl) countEl.textContent = stats.total + (stats.total === 1 ? ' entry' : ' entries');
+    if (emptyEl) emptyEl.hidden = true;
+    if (bodyEl) bodyEl.hidden = false;
+    if (recentSection) recentSection.hidden = false;
+
+    var changeRateText = formatPercent(stats.changeRate);
+    var currentText = stats.currentStreak + (stats.currentStreak === 1 ? ' day' : ' days');
+    var longestText = stats.longestStreak + (stats.longestStreak === 1 ? ' day' : ' days');
+
+    setText('pp-stat-total', String(stats.total));
+    setText('pp-stat-changerate', changeRateText);
+    setText('pp-stat-current', String(stats.currentStreak));
+    setText('pp-stat-longest', String(stats.longestStreak));
+    setTile('pp-tile-total', 'Total reflections', String(stats.total));
+    setTile('pp-tile-changerate', 'Change rate', changeRateText);
+    setTile('pp-tile-current', 'Current streak', currentText);
+    setTile('pp-tile-longest', 'Longest streak', longestText);
+
+    renderPlatforms(stats.platformCounts);
+    renderReasons(stats.reasonCounts);
+    renderActivity(stats.dailyActivity);
+    setText(
+      'pp-gate-line',
+      'Gate completed: ' + stats.gateCompleted + ' / ' + stats.total +
+      ' \u00b7 Skipped: ' + stats.gateSkippedCount
+    );
+    return stats;
   }
 
-  function computeTrends(log, now) {
-    var ref = now instanceof Date ? now : new Date();
-    var list = Array.isArray(log) ? log : [];
-    var y = ref.getFullYear();
-    var mo = ref.getMonth();
-    var da = ref.getDate();
-    var thisWeekStart = new Date(y, mo, da - 6).getTime();
-    var prevWeekStart = new Date(y, mo, da - 13).getTime();
-    var volThis = 0;
-    var volPrev = 0;
-    var reviewed = 0;
-    var changedTrue = 0;
-    var recentConfSum = 0;
-    var recentConfCount = 0;
-    var allConfSum = 0;
-    var allConfCount = 0;
-    for (var i = 0; i < list.length; i++) {
-      var e = list[i];
-      if (!e || typeof e.ts !== 'number' || !isFinite(e.ts)) continue;
-      var d = new Date(e.ts);
-      if (isNaN(d.getTime())) continue;
-      var ts = e.ts;
-      if (ts >= thisWeekStart) volThis++;
-      else if (ts >= prevWeekStart) volPrev++;
-      var inRecent = ts >= prevWeekStart;
-      if (inRecent) {
-        if (e.changed === true || e.changed === false) {
-          reviewed++;
-          if (e.changed === true) changedTrue++;
+  function renderRecent(rawEntries) {
+    var list = document.getElementById('pp-recent-list');
+    if (!list) return;
+    var recent = PS.groupRecent(rawEntries, RECENT_LIMIT);
+    if (!recent.length) {
+      list.innerHTML = '<div class="pp-empty">' + EMPTY_MSG + '</div>';
+      return;
+    }
+    var rows = [];
+    for (var i = 0; i < recent.length; i++) {
+      var e = recent[i];
+      var v1 = e.schemaVersion === 1 ? '<span class="pp-flag v1">v1</span>' : '';
+      var platform = e.platform || 'unknown';
+      var thought = e.firstThought ? e.firstThought : '(empty thought)';
+      var tags = '';
+      if (e.changeReasons.length) {
+        var chips = [];
+        for (var r = 0; r < e.changeReasons.length; r++) {
+          chips.push('<span class="pp-tag">' + esc(PS.reasonLabel(e.changeReasons[r])) + '</span>');
         }
+        tags = '<div class="pp-tags">' + chips.join('') + '</div>';
       }
-      if (typeof e.confBefore === 'number' && isFinite(e.confBefore)) {
-        allConfSum += e.confBefore;
-        allConfCount++;
-        if (inRecent) {
-          recentConfSum += e.confBefore;
-          recentConfCount++;
-        }
-      }
+      rows.push(
+        '<div class="pp-entry">' +
+        '<div class="pp-meta"><span>' + esc(platform) + v1 + '</span>' +
+        '<span class="pp-flag ' + viewChangedClass(e.viewChanged) + '">' +
+        viewChangedLabel(e.viewChanged) + '</span></div>' +
+        '<div class="pp-thought pp-one-line" title="' + esc(thought) + '">' + esc(thought) + '</div>' +
+        tags +
+        '</div>'
+      );
     }
-    return {
-      volThis: volThis,
-      volPrev: volPrev,
-      delta: volThis - volPrev,
-      viewChangedPct: reviewed ? Math.round(changedTrue / reviewed * 100) : null,
-      hasReviews: reviewed > 0,
-      confRecent: recentConfCount ? roundOne(recentConfSum / recentConfCount) : null,
-      confAll: allConfCount ? roundOne(allConfSum / allConfCount) : null,
-      hasConfRecent: recentConfCount > 0,
-      hasConfAll: allConfCount > 0
-    };
+    list.innerHTML = rows.join('');
   }
 
-  function formatConfAvg(v) {
-    var r = roundOne(v);
-    if (r === 0) r = 0;
-    return r.toFixed(1);
-  }
-
-  function renderTrends() {
-    var tr = computeTrends(allLog, new Date());
-    var volumeText = 'Prompts: ' + tr.volThis + ' this week vs ' + tr.volPrev + ' last week';
-    if (tr.volPrev >= 1) {
-      if (tr.delta > 0) volumeText += '\nChange: +' + tr.delta + ' vs last week';
-      else if (tr.delta < 0) volumeText += '\nChange: ' + tr.delta + ' vs last week';
-      else volumeText += '\nSame as last week';
-    }
-    setInsightText('pp-trend-volume', volumeText);
-    setInsightText('pp-trend-viewchanged', tr.hasReviews
-      ? 'AI changed your view in ' + tr.viewChangedPct + '% of reviewed prompts (14d)'
-      : 'AI changed your view in \u2014 (no reviews yet)');
-    var confText;
-    if (!tr.hasConfRecent && !tr.hasConfAll) {
-      confText = 'Starting confidence: \u2014';
-    } else if (tr.hasConfRecent && tr.hasConfAll) {
-      confText = 'Starting confidence: ' + formatConfAvg(tr.confRecent) + ' (14d avg) vs ' + formatConfAvg(tr.confAll) + ' (all-time avg)';
-    } else if (tr.hasConfRecent) {
-      confText = 'Starting confidence: ' + formatConfAvg(tr.confRecent) + ' (14d avg)';
-    } else {
-      confText = 'Starting confidence: ' + formatConfAvg(tr.confAll) + ' (all-time avg)';
-    }
-    setInsightText('pp-trend-conf', confText);
-  }
-
-  function handleClear() {
-    readLog().then(function (log) {
-      if (!log.length) return;
-      var n = log.length;
-      var msg = 'Clear all ' + n + (n === 1 ? ' entry' : ' entries') + '?\n\nThis cannot be undone.';
-      if (!window.confirm(msg)) return;
-      return chrome.storage.local.remove(STORE_KEY).then(function () {
-        console.log('[Pause] cleared ' + n + ' entries');
-        allLog = [];
-        var insSec = document.getElementById('pp-insights');
-        if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
-        var trSec = document.getElementById('pp-trends');
-        if (trSec && !trSec.classList.contains('pp-trends-hidden')) renderTrends();
-        resetFilterControls();
-        rebuildHostOptions();
-        renderList();
-      });
-    }).catch(function (err) { console.warn('[Pause] clear failed', err); });
-  }
-
-  function pad2(n) {
-    return n < 10 ? '0' + n : '' + n;
-  }
-
-  function backupFilename() {
-    var d = new Date();
-    return 'pause-backup-' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
-      '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
-  }
-
-  function backupAll() {
-    readSettings().then(function (settings) {
-      var payload = {
-        exportedAt: new Date().toISOString(),
-        kind: 'pause-backup',
-        version: 1,
-        settings: settings,
-        entries: allLog
-      };
-      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = backupFilename();
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      console.log('[Pause] backup written (' + allLog.length + ' entries)');
-    }).catch(function (err) { console.warn('[Pause] backup failed', err); });
-  }
-
-  function restoreFromFile(file) {
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onerror = function () {
-      window.alert('Could not read the backup file.');
-    };
-    reader.onload = function () {
-      var data;
-      try {
-        data = JSON.parse(reader.result);
-      } catch (err) {
-        window.alert('This file is not a valid Pause backup.');
-        return;
-      }
-      if (!data || typeof data !== 'object' || Array.isArray(data)) {
-        window.alert('This file is not a valid Pause backup.');
-        return;
-      }
-      if (data.kind !== 'pause-backup') {
-        window.alert('This file is not a Pause backup.');
-        return;
-      }
-      if (data.version !== 1) {
-        window.alert('This backup version is not supported.');
-        return;
-      }
-      var rawSettings = data.settings;
-      if (!rawSettings || typeof rawSettings !== 'object' || Array.isArray(rawSettings)) {
-        window.alert('This backup has no valid settings.');
-        return;
-      }
-      if (!Array.isArray(data.entries)) {
-        window.alert('This backup has no valid entries.');
-        return;
-      }
-      var clean = [];
-      var skipped = 0;
-      for (var i = 0; i < data.entries.length; i++) {
-        var e = data.entries[i];
-        if (!e || typeof e !== 'object' || Array.isArray(e) || typeof e.ts !== 'number' || !isFinite(e.ts)) {
-          skipped++;
-          continue;
-        }
-        clean.push(e);
-      }
-      var msg = 'Restore ' + clean.length + ' entries and overwrite settings? This replaces your current log.';
-      if (!window.confirm(msg)) return;
-      var has = Object.prototype.hasOwnProperty;
-      var next = {
-        frequency: (rawSettings.frequency === 'every' || rawSettings.frequency === 'day' || rawSettings.frequency === 'session') ? rawSettings.frequency : 'every',
-        triage: has.call(rawSettings, 'triage') ? !!rawSettings.triage : false,
-        mode: (rawSettings.mode === 'quick' || rawSettings.mode === 'deep' || rawSettings.mode === 'reflect') ? rawSettings.mode : 'quick',
-        focusMode: has.call(rawSettings, 'focusMode') ? !!rawSettings.focusMode : false,
-        coach: has.call(rawSettings, 'coach') ? !!rawSettings.coach : true,
-        adaptive: has.call(rawSettings, 'adaptive') ? !!rawSettings.adaptive : true
-      };
-      chrome.storage.local.set({ [STORE_KEY]: clean, [SETTINGS_KEY]: next }).then(function () {
-        allLog = clean.map(VS.normalizeEntry);
-        console.log('[Pause] restored ' + clean.length + ' entries (' + skipped + ' skipped)');
-        document.getElementById('pp-frequency').value = next.frequency;
-        document.getElementById('pp-mode').value = next.mode;
-        document.getElementById('pp-focus').checked = next.focusMode;
-        document.getElementById('pp-triage').checked = next.triage;
-        document.getElementById('pp-coach').checked = next.coach;
-        document.getElementById('pp-adaptive').checked = next.adaptive;
-        resetFilterControls();
-        rebuildHostOptions();
-        renderList();
-        var insSec = document.getElementById('pp-insights');
-        if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
-        var trSec = document.getElementById('pp-trends');
-        if (trSec && !trSec.classList.contains('pp-trends-hidden')) renderTrends();
-      }).catch(function (err) {
-        window.alert('Restore failed.');
-        console.warn('[Pause] restore failed', err);
-      });
-    };
-    reader.readAsText(file);
+  function renderFromLog(rawEntries) {
+    var raw = Array.isArray(rawEntries) ? rawEntries : [];
+    renderInsights(raw);
+    renderRecent(raw);
   }
 
   function readSettings() {
@@ -669,93 +255,6 @@
       chrome.storage.session.remove(SESSION_GATE_KEY).catch(function () {})
     ]);
   }
-
-  function resetFilterControls() {
-    filters = { search: '', host: '', flag: '', mode: '' };
-    var s = document.getElementById('pp-search');
-    var h = document.getElementById('pp-host-filter');
-    var f = document.getElementById('pp-flag-filter');
-    var m = document.getElementById('pp-mode-filter');
-    if (s) s.value = '';
-    if (h) h.value = '';
-    if (f) f.value = '';
-    if (m) m.value = '';
-  }
-
-  var trendsToggle = document.getElementById('pp-trends-toggle');
-  var trendsSection = document.getElementById('pp-trends');
-  var trendsOpened = false;
-  if (trendsToggle && trendsSection) {
-    trendsToggle.addEventListener('click', function () {
-      var tHidden = trendsSection.classList.toggle('pp-trends-hidden');
-      trendsToggle.setAttribute('aria-expanded', tHidden ? 'false' : 'true');
-      if (!tHidden) {
-        renderTrends();
-        if (!trendsOpened) {
-          trendsOpened = true;
-          console.log('[Pause] trends rendered');
-        }
-      }
-    });
-  }
-
-  var insightsToggle = document.getElementById('pp-insights-toggle');
-  var insightsSection = document.getElementById('pp-insights');
-  var insightsOpened = false;
-  if (insightsToggle && insightsSection) {
-    insightsToggle.addEventListener('click', function () {
-      var hidden = insightsSection.classList.toggle('pp-insights-hidden');
-      insightsToggle.setAttribute('aria-expanded', hidden ? 'false' : 'true');
-      if (!hidden) {
-        renderInsights();
-        if (trendsSection && !trendsSection.classList.contains('pp-trends-hidden')) renderTrends();
-        if (!insightsOpened) {
-          insightsOpened = true;
-          console.log('[Pause] insights rendered');
-        }
-      }
-    });
-  }
-
-  document.getElementById('pp-export').addEventListener('click', handleExport);
-  document.getElementById('pp-export-csv').addEventListener('click', handleExportCsv);
-  document.getElementById('pp-clear').addEventListener('click', handleClear);
-  document.getElementById('pp-backup').addEventListener('click', backupAll);
-  document.getElementById('pp-restore').addEventListener('click', function () {
-    var input = document.getElementById('pp-restore-file');
-    if (input) {
-      input.value = '';
-      input.click();
-    }
-  });
-  var restoreInput = document.getElementById('pp-restore-file');
-  if (restoreInput) {
-    restoreInput.addEventListener('change', function (e) {
-      var file = e.target.files && e.target.files[0];
-      if (file) restoreFromFile(file);
-      restoreInput.value = '';
-    });
-  }
-
-  document.getElementById('pp-search').addEventListener('input', function (e) {
-    filters.search = e.target.value.trim();
-    renderList();
-  });
-
-  document.getElementById('pp-host-filter').addEventListener('change', function (e) {
-    filters.host = e.target.value;
-    renderList();
-  });
-
-  document.getElementById('pp-flag-filter').addEventListener('change', function (e) {
-    filters.flag = e.target.value;
-    renderList();
-  });
-
-  document.getElementById('pp-mode-filter').addEventListener('change', function (e) {
-    filters.mode = e.target.value;
-    renderList();
-  });
 
   document.getElementById('pp-frequency').addEventListener('change', function (e) {
     var freq = e.target.value;
@@ -817,10 +316,9 @@
     document.getElementById('pp-adaptive').checked = s.adaptive;
   });
 
+  // Read pause_log_v1 once on open. The popup never writes this key.
   chrome.storage.local.get(STORE_KEY).then(function (data) {
-    allLog = (data[STORE_KEY] || []).map(VS.normalizeEntry);
-    rebuildHostOptions();
-    renderList();
+    renderFromLog(data[STORE_KEY] || []);
   }).catch(function (err) {
     console.warn('[Pause] popup read failed', err);
   });

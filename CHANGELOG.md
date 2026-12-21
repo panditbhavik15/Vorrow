@@ -1,5 +1,25 @@
 # Changelog
 
+## [2.4.0] — 2026-12-21
+### Added
+- Thinking Insights popup view: four stat tiles (Total reflections, Change
+  rate, Current streak, Longest streak), platform breakdown bars, reason tag
+  counts, a 14-day activity strip and a gate completion line. All values come
+  from `pause_log_v1` on open.
+- Recent reflections: the last 5 entries in read-only form, with platform,
+  one-line first thought, view status and reason tags. Old v1 entries get a
+  small `v1` marker.
+- `pause-ext/popup-stats.js`: pure helpers (`normalizeEntry`, `computeStats`,
+  `groupRecent`). No DOM and no `chrome.*` calls.
+### Changed
+- The popup is read-only for the log. The old entry list, search, filters,
+  export, backup, restore and clear are removed. Settings and the Thinking
+  Coach panel stay.
+- Empty log shows one short message and hides the tiles and strips.
+### Unchanged
+- Permissions stay ["storage"] only. No new network call, dependency or build
+  step. Stored v1 and v2 entries are not rewritten.
+
 ## [2.3.0] — 2026-12-21
 ### Added
 - Hypothesis gate: a two-step dialog before a prompt is sent. Step 1 asks
