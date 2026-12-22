@@ -215,81 +215,10 @@
   }
   footer button:disabled { opacity: 0.4; cursor: default; }
   footer button.danger { color: #e0b3a8; }
-  #pp-export-enc:hover, #pp-import-enc:hover { background: #343844; }
-  .pp-enc-panel {
-    margin-top: 12px;
-    padding: 10px;
-    background: #0f1115;
-    border: 1px solid #2a2d35;
-    border-radius: 10px;
-    font-size: 12px;
-    color: #e8e8ea;
-  }
-  .pp-enc-panel.pp-enc-hidden { display: none; }
-  .pp-enc-form { display: flex; flex-direction: column; gap: 7px; }
-  .pp-enc-form.pp-enc-hidden { display: none; }
-  .pp-enc-title { font-weight: 600; font-size: 12px; color: #e8e8ea; }
-  .pp-enc-note { color: #a9aeb8; font-size: 11px; line-height: 1.4; margin: 0; }
-  .pp-enc-field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #c9ccd2; }
-  .pp-enc-field input[type="password"],
-  .pp-enc-field select {
-    background: #16181d;
-    color: #e8e8ea;
-    border: 1px solid #2a2d35;
-    border-radius: 6px;
-    padding: 5px 7px;
-    font: inherit;
-    font-size: 12px;
-    box-sizing: border-box;
-    width: 100%;
-  }
-  .pp-enc-file-row { display: flex; align-items: center; gap: 8px; }
-  .pp-enc-file-name {
-    color: #a9aeb8;
-    font-size: 11px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-    min-width: 0;
-  }
-  #pp-import-file { display: none; }
-  .pp-enc-confirm {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    font-size: 11px;
-    color: #e8e8ea;
-    cursor: pointer;
-    line-height: 1.35;
-  }
-  .pp-enc-confirm.pp-enc-hidden { display: none; }
-  .pp-enc-confirm input[type="checkbox"] { margin-top: 2px; cursor: pointer; }
-  .pp-enc-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
-  .pp-enc-panel button {
-    background: #2a2d35;
-    color: #e8e8ea;
-    border: none;
-    border-radius: 8px;
-    padding: 5px 10px;
-    cursor: pointer;
-    font: inherit;
-    font-size: 12px;
-  }
-  .pp-enc-panel button:hover:not(:disabled) { background: #343844; }
-  .pp-enc-panel button.primary { background: #4f7cff; color: #fff; }
-  .pp-enc-panel button.primary:hover:not(:disabled) { background: #5f8cff; }
-  .pp-enc-panel button:disabled { opacity: 0.45; cursor: not-allowed; }
-  .pp-enc-status {
-    margin-top: 8px;
-    font-size: 11px;
-    line-height: 1.4;
-    color: #c9ccd2;
-    min-height: 0;
-    word-break: break-word;
-  }
-  .pp-enc-status:empty { display: none; margin-top: 0; }
-  .pp-enc-status.is-error { color: #ff9b9b; }
+  #pp-backup, #pp-restore { padding: 6px 10px; font-size: 11px; }
+  #pp-backup:hover, #pp-restore:hover { background: #343844; }
+  #pp-backup:focus, #pp-restore:focus { outline: 1px solid #4f7cff; }
+  #pp-restore-file { display: none; }
   .pp-coach { margin-top: 12px; padding-top: 10px; border-top: 1px solid #2a2d35; }
   .pp-coach-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
   .pp-coach-title { font-weight: 600; font-size: 12px; }
@@ -418,6 +347,207 @@
     gap: 6px;
   }
   #pp-insights #pp-trends .pp-stat-value { white-space: pre-line; }
+  .pp-hidden { display: none !important; }
+  .pp-sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .pp-weekly {
+    background: #0f1115;
+    border: 1px solid #2a2d35;
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+    color: #e8e8ea;
+  }
+  .pp-weekly-title {
+    margin: 0 0 2px;
+    font-weight: 600;
+    font-size: 13px;
+    color: #e8e8ea;
+  }
+  .pp-weekly-range {
+    margin: 0 0 8px;
+    color: #8a8f98;
+    font-size: 11px;
+  }
+  .pp-weekly-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
+    margin-bottom: 8px;
+    font-size: 11px;
+    color: #c9ccd2;
+  }
+  .pp-weekly-stats strong {
+    color: #e8e8ea;
+    font-weight: 600;
+  }
+  .pp-weekly-highlight {
+    background: #16181d;
+    border: 1px solid #2a2d35;
+    border-radius: 8px;
+    padding: 7px 8px;
+    margin-bottom: 9px;
+  }
+  .pp-weekly-highlight-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 4px;
+    font-size: 11px;
+    color: #8a8f98;
+  }
+  .pp-weekly-highlight-platform {
+    font-weight: 600;
+    color: #c9ccd2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pp-weekly-highlight-text {
+    margin: 0;
+    font-size: 12px;
+    color: #e8e8ea;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .pp-weekly-prompt-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #e8e8ea;
+    margin-bottom: 4px;
+  }
+  .pp-weekly-textarea {
+    display: block;
+    width: 100%;
+    min-height: 54px;
+    resize: vertical;
+    box-sizing: border-box;
+    background: #16181d;
+    color: #e8e8ea;
+    border: 1px solid #3c404b;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .pp-weekly-textarea::placeholder { color: #8a8f98; }
+  .pp-weekly-textarea:focus-visible {
+    outline: 2px solid #4f7cff;
+    outline-offset: 2px;
+  }
+  .pp-weekly-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .pp-weekly-actions button {
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    transition: background 0.12s ease, opacity 0.12s ease;
+  }
+  .pp-weekly-actions button.primary {
+    background: #2b5cd9;
+    color: #ffffff;
+    font-weight: 600;
+  }
+  .pp-weekly-actions button.primary:hover:not(:disabled) { background: #3669e8; }
+  .pp-weekly-actions button.secondary {
+    background: #2a2d35;
+    color: #e8e8ea;
+  }
+  .pp-weekly-actions button.secondary:hover:not(:disabled) { background: #343844; }
+  .pp-weekly-actions button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .pp-weekly-charcount {
+    margin-left: auto;
+    font-size: 10px;
+    color: #8a8f98;
+  }
+  .pp-weekly-committed-text {
+    margin: 4px 0 6px;
+    font-size: 12px;
+    color: #e8e8ea;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .pp-weekly-committed-date {
+    margin: 0;
+    font-size: 11px;
+    color: #8a8f98;
+  }
+  .pp-insights-footer {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #2a2d35;
+  }
+  .pp-weekly-reopen {
+    background: none;
+    border: none;
+    color: #9ec1ff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    padding: 0;
+    text-decoration: underline;
+  }
+  .pp-weekly-reopen:hover { color: #c0d8ff; }
+  .pp-past-commitments {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #2a2d35;
+  }
+  .pp-past-commitments-title {
+    margin: 0 0 6px;
+    font-weight: 600;
+    font-size: 12px;
+    color: #e8e8ea;
+  }
+  .pp-past-commitments-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .pp-past-commitments-list li {
+    font-size: 12px;
+    color: #c9ccd2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pp-past-commitments-list .pp-past-week {
+    color: #8a8f98;
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pp-switch-input,
+    .pp-switch-input::after,
+    .pp-weekly-actions button {
+      transition: none;
+    }
+  }
 </style>
 </head>
 <body>
@@ -425,6 +555,25 @@
     <span class="pp-h">Pause — recent thoughts</span>
     <span class="pp-count" id="pp-count"></span>
   </header>
+  <div id="pp-weekly-status" class="pp-sr-only" aria-live="polite"></div>
+  <section id="pp-weekly-reflection" class="pp-weekly pp-hidden" aria-labelledby="pp-weekly-heading">
+    <h2 class="pp-weekly-title" id="pp-weekly-heading">This week's reflection</h2>
+    <p class="pp-weekly-range" id="pp-weekly-range"></p>
+    <div class="pp-weekly-stats" id="pp-weekly-stats"></div>
+    <div class="pp-weekly-highlight" id="pp-weekly-highlight"></div>
+    <label class="pp-weekly-prompt-label" for="pp-weekly-commitment">What will you do differently next week?</label>
+    <textarea id="pp-weekly-commitment" class="pp-weekly-textarea" maxlength="280" placeholder="One sentence, your own words."></textarea>
+    <div class="pp-weekly-actions">
+      <button type="button" id="pp-weekly-save" class="primary" disabled>Save commitment</button>
+      <button type="button" id="pp-weekly-skip" class="secondary">Skip this week</button>
+      <span class="pp-weekly-charcount" id="pp-weekly-charcount" aria-hidden="true">0/280</span>
+    </div>
+  </section>
+  <section id="pp-weekly-committed" class="pp-weekly pp-weekly-committed pp-hidden" aria-labelledby="pp-weekly-committed-heading">
+    <h2 class="pp-weekly-title" id="pp-weekly-committed-heading">This week's commitment</h2>
+    <p class="pp-weekly-committed-text" id="pp-weekly-committed-text"></p>
+    <p class="pp-weekly-committed-date" id="pp-weekly-committed-date"></p>
+  </section>
   <section class="pp-controls" aria-labelledby="pp-controls-heading">
     <div class="pp-controls-head">
       <span class="pp-controls-title" id="pp-controls-heading">Controls</span>
@@ -570,62 +719,25 @@
       <div class="pp-coach-answer" id="pp-coach-answer"></div>
       <div class="pp-coach-note">With an https endpoint, only the last 30 entries leave your browser, and only when you click Ask coach. Local endpoints and Chrome built-in AI send nothing.</div>
     </div>
+    <div class="pp-insights-footer pp-hidden" id="pp-insights-footer">
+      <button type="button" id="pp-weekly-reopen" class="pp-weekly-reopen">Re-open this week's reflection</button>
+    </div>
   </section>
   <div id="pp-list"><div class="pp-empty">No entries yet.<br>Send a prompt with a thought to see it here.</div></div>
-  <section id="pp-enc-panel" class="pp-enc-panel pp-enc-hidden" aria-label="Encrypted export and import">
-    <form id="pp-export-form" class="pp-enc-form pp-enc-hidden" novalidate>
-      <div class="pp-enc-title">Export (encrypted)</div>
-      <p class="pp-enc-note">If you lose this passphrase, the file cannot be decrypted.</p>
-      <label class="pp-enc-field">
-        <span>Passphrase (min 8 characters)</span>
-        <input type="password" id="pp-export-pw" autocomplete="new-password" required>
-      </label>
-      <label class="pp-enc-field">
-        <span>Confirm passphrase</span>
-        <input type="password" id="pp-export-pw-confirm" autocomplete="new-password" required>
-      </label>
-      <div class="pp-enc-actions">
-        <button type="button" id="pp-export-cancel">Cancel</button>
-        <button type="submit" id="pp-export-submit" class="primary">Export</button>
-      </div>
-    </form>
-    <form id="pp-import-form" class="pp-enc-form pp-enc-hidden" novalidate>
-      <div class="pp-enc-title">Import encrypted export</div>
-      <div class="pp-enc-file-row">
-        <button type="button" id="pp-import-pick">Choose file</button>
-        <span class="pp-enc-file-name" id="pp-import-file-name">No file selected</span>
-        <input type="file" id="pp-import-file" accept=".json,application/json">
-      </div>
-      <label class="pp-enc-field">
-        <span>Passphrase</span>
-        <input type="password" id="pp-import-pw" autocomplete="current-password" required>
-      </label>
-      <label class="pp-enc-field">
-        <span>Import mode</span>
-        <select id="pp-import-mode">
-          <option value="merge" selected>Merge into current</option>
-          <option value="replace">Replace current</option>
-        </select>
-      </label>
-      <label class="pp-enc-confirm pp-enc-hidden" id="pp-import-confirm-row">
-        <input type="checkbox" id="pp-import-confirm">
-        <span>I understand this will delete my current reflections.</span>
-      </label>
-      <div class="pp-enc-actions">
-        <button type="button" id="pp-import-cancel">Cancel</button>
-        <button type="submit" id="pp-import-submit" class="primary">Import</button>
-      </div>
-    </form>
-    <div id="pp-enc-status" class="pp-enc-status" role="status" aria-live="polite"></div>
+  <section id="pp-past-commitments" class="pp-past-commitments pp-hidden" aria-labelledby="pp-past-commitments-heading">
+    <h2 class="pp-past-commitments-title" id="pp-past-commitments-heading">Past commitments</h2>
+    <ul id="pp-past-commitments-list" class="pp-past-commitments-list"></ul>
   </section>
   <footer>
-    <button type="button" id="pp-export-enc">Export (encrypted)</button>
-    <button type="button" id="pp-import-enc">Import</button>
+    <button type="button" id="pp-export">Export JSON</button>
+    <button type="button" id="pp-export-csv">Export CSV</button>
+    <button type="button" id="pp-backup">Backup</button>
+    <button type="button" id="pp-restore">Restore</button>
     <button type="button" id="pp-clear" class="danger">Clear</button>
+    <input type="file" id="pp-restore-file" accept=".json">
   </footer>
   <script src="settings.js"></script>
-  <script src="export.js"></script>
-  <script src="crypto.js"></script>
+  <script src="weekly.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>
