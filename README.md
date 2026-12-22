@@ -118,8 +118,8 @@ The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STO
 - **Adaptive panel** — tick it to show a momentum line from your own log, such as a gap or streak reminder.
 - **Search and filters** — search your prompt or thought, and filter by host, review flag, or mode.
 - **Insights** — click the **Insights** button to open or close the weekly summary. It shows your streak, total entries, active days, review rate, view-changed rate, confidence shift, and a table that compares quick, deep, reflect, and legacy entries. Click it again to close it.
-- **Export JSON** — save all entries as a JSON file.
-- **Export CSV** — save all entries as a CSV file with 12 columns.
+- **Export (encrypted)** — save all `pause_log_v1` entries as an AES-GCM-256 encrypted JSON file (`vorrow-export-YYYY-MM-DD.json`) derived with PBKDF2-SHA256. Exports are encrypted locally with a passphrase you choose. Vorrow has no server and cannot recover your passphrase.
+- **Import** — decrypt and import a Vorrow encrypted export in **Merge into current** mode (skips duplicates) or **Replace current** mode (requires confirmation). Plaintext JSON/CSV exports are no longer exposed in the popup.
 - **Clear** — delete all saved entries. Click **OK** to confirm. Your settings stay.
 
 ## Log flags in the popup
@@ -139,6 +139,9 @@ Vorrow/
 ├── SECURITY.md
 └── pause-ext/
     ├── manifest.json
+    ├── settings.js
+    ├── export.js
+    ├── crypto.js
     ├── content.js
     ├── styles.css
     ├── popup.html

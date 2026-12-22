@@ -215,10 +215,81 @@
   }
   footer button:disabled { opacity: 0.4; cursor: default; }
   footer button.danger { color: #e0b3a8; }
-  #pp-backup, #pp-restore { padding: 6px 10px; font-size: 11px; }
-  #pp-backup:hover, #pp-restore:hover { background: #343844; }
-  #pp-backup:focus, #pp-restore:focus { outline: 1px solid #4f7cff; }
-  #pp-restore-file { display: none; }
+  #pp-export-enc:hover, #pp-import-enc:hover { background: #343844; }
+  .pp-enc-panel {
+    margin-top: 12px;
+    padding: 10px;
+    background: #0f1115;
+    border: 1px solid #2a2d35;
+    border-radius: 10px;
+    font-size: 12px;
+    color: #e8e8ea;
+  }
+  .pp-enc-panel.pp-enc-hidden { display: none; }
+  .pp-enc-form { display: flex; flex-direction: column; gap: 7px; }
+  .pp-enc-form.pp-enc-hidden { display: none; }
+  .pp-enc-title { font-weight: 600; font-size: 12px; color: #e8e8ea; }
+  .pp-enc-note { color: #a9aeb8; font-size: 11px; line-height: 1.4; margin: 0; }
+  .pp-enc-field { display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: #c9ccd2; }
+  .pp-enc-field input[type="password"],
+  .pp-enc-field select {
+    background: #16181d;
+    color: #e8e8ea;
+    border: 1px solid #2a2d35;
+    border-radius: 6px;
+    padding: 5px 7px;
+    font: inherit;
+    font-size: 12px;
+    box-sizing: border-box;
+    width: 100%;
+  }
+  .pp-enc-file-row { display: flex; align-items: center; gap: 8px; }
+  .pp-enc-file-name {
+    color: #a9aeb8;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+  }
+  #pp-import-file { display: none; }
+  .pp-enc-confirm {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 11px;
+    color: #e8e8ea;
+    cursor: pointer;
+    line-height: 1.35;
+  }
+  .pp-enc-confirm.pp-enc-hidden { display: none; }
+  .pp-enc-confirm input[type="checkbox"] { margin-top: 2px; cursor: pointer; }
+  .pp-enc-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
+  .pp-enc-panel button {
+    background: #2a2d35;
+    color: #e8e8ea;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+  }
+  .pp-enc-panel button:hover:not(:disabled) { background: #343844; }
+  .pp-enc-panel button.primary { background: #4f7cff; color: #fff; }
+  .pp-enc-panel button.primary:hover:not(:disabled) { background: #5f8cff; }
+  .pp-enc-panel button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .pp-enc-status {
+    margin-top: 8px;
+    font-size: 11px;
+    line-height: 1.4;
+    color: #c9ccd2;
+    min-height: 0;
+    word-break: break-word;
+  }
+  .pp-enc-status:empty { display: none; margin-top: 0; }
+  .pp-enc-status.is-error { color: #ff9b9b; }
   .pp-coach { margin-top: 12px; padding-top: 10px; border-top: 1px solid #2a2d35; }
   .pp-coach-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
   .pp-coach-title { font-weight: 600; font-size: 12px; }
@@ -501,15 +572,60 @@
     </div>
   </section>
   <div id="pp-list"><div class="pp-empty">No entries yet.<br>Send a prompt with a thought to see it here.</div></div>
+  <section id="pp-enc-panel" class="pp-enc-panel pp-enc-hidden" aria-label="Encrypted export and import">
+    <form id="pp-export-form" class="pp-enc-form pp-enc-hidden" novalidate>
+      <div class="pp-enc-title">Export (encrypted)</div>
+      <p class="pp-enc-note">If you lose this passphrase, the file cannot be decrypted.</p>
+      <label class="pp-enc-field">
+        <span>Passphrase (min 8 characters)</span>
+        <input type="password" id="pp-export-pw" autocomplete="new-password" required>
+      </label>
+      <label class="pp-enc-field">
+        <span>Confirm passphrase</span>
+        <input type="password" id="pp-export-pw-confirm" autocomplete="new-password" required>
+      </label>
+      <div class="pp-enc-actions">
+        <button type="button" id="pp-export-cancel">Cancel</button>
+        <button type="submit" id="pp-export-submit" class="primary">Export</button>
+      </div>
+    </form>
+    <form id="pp-import-form" class="pp-enc-form pp-enc-hidden" novalidate>
+      <div class="pp-enc-title">Import encrypted export</div>
+      <div class="pp-enc-file-row">
+        <button type="button" id="pp-import-pick">Choose file</button>
+        <span class="pp-enc-file-name" id="pp-import-file-name">No file selected</span>
+        <input type="file" id="pp-import-file" accept=".json,application/json">
+      </div>
+      <label class="pp-enc-field">
+        <span>Passphrase</span>
+        <input type="password" id="pp-import-pw" autocomplete="current-password" required>
+      </label>
+      <label class="pp-enc-field">
+        <span>Import mode</span>
+        <select id="pp-import-mode">
+          <option value="merge" selected>Merge into current</option>
+          <option value="replace">Replace current</option>
+        </select>
+      </label>
+      <label class="pp-enc-confirm pp-enc-hidden" id="pp-import-confirm-row">
+        <input type="checkbox" id="pp-import-confirm">
+        <span>I understand this will delete my current reflections.</span>
+      </label>
+      <div class="pp-enc-actions">
+        <button type="button" id="pp-import-cancel">Cancel</button>
+        <button type="submit" id="pp-import-submit" class="primary">Import</button>
+      </div>
+    </form>
+    <div id="pp-enc-status" class="pp-enc-status" role="status" aria-live="polite"></div>
+  </section>
   <footer>
-    <button type="button" id="pp-export">Export JSON</button>
-    <button type="button" id="pp-export-csv">Export CSV</button>
-    <button type="button" id="pp-backup">Backup</button>
-    <button type="button" id="pp-restore">Restore</button>
+    <button type="button" id="pp-export-enc">Export (encrypted)</button>
+    <button type="button" id="pp-import-enc">Import</button>
     <button type="button" id="pp-clear" class="danger">Clear</button>
-    <input type="file" id="pp-restore-file" accept=".json">
   </footer>
   <script src="settings.js"></script>
+  <script src="export.js"></script>
+  <script src="crypto.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

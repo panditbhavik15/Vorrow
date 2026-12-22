@@ -1,6 +1,8 @@
 (function () {
   const STORE_KEY = 'pause_log_v1';
   const SETTINGS_API = globalThis.VorrowSettings;
+  const EXPORT_API = globalThis.VorrowExport;
+  const CRYPTO_API = globalThis.VorrowCrypto;
   const SETTINGS_KEY = SETTINGS_API.SETTINGS_KEY;
   const SUPPORTED_HOSTS = SETTINGS_API.SUPPORTED_HOSTS;
   const SUPPORTED_HOST_ENTRIES = SETTINGS_API.SUPPORTED_HOST_ENTRIES;
@@ -107,11 +109,7 @@
 
   function setButtonsEnabled(enabled) {
     var clear = document.getElementById('pp-clear');
-    var exp = document.getElementById('pp-export');
-    var csv = document.getElementById('pp-export-csv');
     if (clear) clear.disabled = !enabled;
-    if (exp) exp.disabled = !enabled;
-    if (csv) csv.disabled = !enabled;
   }
 
   function matchesFilters(e) {
@@ -178,79 +176,238 @@
     });
   }
 
-  function buildFilename(ext) {
-    var d = new Date();
-    function pad(n) { return n < 10 ? '0' + n : '' + n; }
-    return 'pause-log-' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + '.' + (ext || 'json');
+  function setEncStatus(msg, isError) {
+    var panel = document.getElementById('pp-enc-panel');
+    var status = document.getElementById('pp-enc-status');
+    if (!status) return;
+    status.textContent = msg || '';
+    status.classList.toggle('is-error', !!isError);
+    if (panel && msg) panel.classList.remove('pp-enc-hidden');
   }
 
-  function csvEscape(v) {
-    var s = (v == null) ? '' : String(v);
-    if (/[",\n\r]/.test(s)) {
-      return '"' + s.replace(/"/g, '""') + '"';
+  function clearExportInputs() {
+    var pw = document.getElementById('pp-export-pw');
+    var pw2 = document.getElementById('pp-export-pw-confirm');
+    if (pw) pw.value = '';
+    if (pw2) pw2.value = '';
+  }
+
+  function clearImportInputs() {
+    var pw = document.getElementById('pp-import-pw');
+    var fileInput = document.getElementById('pp-import-file');
+    var fileName = document.getElementById('pp-import-file-name');
+    var modeSel = document.getElementById('pp-import-mode');
+    var confirmBox = document.getElementById('pp-import-confirm');
+    if (pw) pw.value = '';
+    if (fileInput) fileInput.value = '';
+    if (fileName) fileName.textContent = 'No file selected';
+    if (modeSel) modeSel.value = 'merge';
+    if (confirmBox) confirmBox.checked = false;
+    syncImportReplaceUI();
+  }
+
+  function syncImportReplaceUI() {
+    var modeSel = document.getElementById('pp-import-mode');
+    var confirmRow = document.getElementById('pp-import-confirm-row');
+    var confirmBox = document.getElementById('pp-import-confirm');
+    var submitBtn = document.getElementById('pp-import-submit');
+    var isReplace = !!(modeSel && modeSel.value === 'replace');
+    if (confirmRow) confirmRow.classList.toggle('pp-enc-hidden', !isReplace);
+    if (!isReplace && confirmBox) confirmBox.checked = false;
+    if (submitBtn) submitBtn.disabled = isReplace && !(confirmBox && confirmBox.checked);
+  }
+
+  function closeEncForms(clearStatus) {
+    var panel = document.getElementById('pp-enc-panel');
+    var exportForm = document.getElementById('pp-export-form');
+    var importForm = document.getElementById('pp-import-form');
+    clearExportInputs();
+    clearImportInputs();
+    if (exportForm) exportForm.classList.add('pp-enc-hidden');
+    if (importForm) importForm.classList.add('pp-enc-hidden');
+    if (clearStatus) setEncStatus('', false);
+    if (panel && (clearStatus || !((document.getElementById('pp-enc-status') || {}).textContent))) {
+      panel.classList.add('pp-enc-hidden');
     }
-    return s;
   }
 
-  function entryToCsvRow(e) {
-    var changed = '';
-    if (e.changed === true) changed = 'true';
-    else if (e.changed === false) changed = 'false';
-    var confB = (typeof e.confBefore === 'number') ? e.confBefore : '';
-    var confA = (typeof e.confAfter === 'number') ? e.confAfter : '';
-    var reflect = '';
-    if (e.reflectConfirmed === true) reflect = 'true';
-    else if (e.reflectConfirmed === false) reflect = 'false';
-    return [
-      (e.ts == null ? '' : e.ts),
-      (e.host == null ? '' : e.host),
-      (e.prompt == null ? '' : e.prompt),
-      (e.thought == null ? '' : e.thought),
-      changed,
-      (e.note == null ? '' : e.note),
-      confB,
-      confA,
-      (e.mode == null ? '' : e.mode),
-      (e.tried == null ? '' : e.tried),
-      (e.hypothesis == null ? '' : e.hypothesis),
-      reflect
-    ].map(csvEscape).join(',');
+  function openExportForm() {
+    var panel = document.getElementById('pp-enc-panel');
+    var exportForm = document.getElementById('pp-export-form');
+    var importForm = document.getElementById('pp-import-form');
+    clearImportInputs();
+    setEncStatus('', false);
+    if (importForm) importForm.classList.add('pp-enc-hidden');
+    if (exportForm) exportForm.classList.remove('pp-enc-hidden');
+    if (panel) panel.classList.remove('pp-enc-hidden');
+    var pw = document.getElementById('pp-export-pw');
+    if (pw) pw.focus();
   }
 
-  function handleExport() {
-    readLog().then(function (log) {
-      if (!log.length) return;
-      var payload = { exportedAt: new Date().toISOString(), version: 1, count: log.length, entries: log };
-      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = buildFilename('json');
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      console.log('[Pause] exported ' + log.length + ' entries');
-    }).catch(function (err) { console.warn('[Pause] export failed', err); });
+  function openImportForm() {
+    var panel = document.getElementById('pp-enc-panel');
+    var exportForm = document.getElementById('pp-export-form');
+    var importForm = document.getElementById('pp-import-form');
+    clearExportInputs();
+    setEncStatus('', false);
+    syncImportReplaceUI();
+    if (exportForm) exportForm.classList.add('pp-enc-hidden');
+    if (importForm) importForm.classList.remove('pp-enc-hidden');
+    if (panel) panel.classList.remove('pp-enc-hidden');
+    var pick = document.getElementById('pp-import-pick');
+    if (pick) pick.focus();
   }
 
-  function handleExportCsv() {
-    readLog().then(function (log) {
-      if (!log.length) return;
-      var header = ['ts', 'host', 'prompt', 'thought', 'changed', 'note', 'confBefore', 'confAfter', 'mode', 'tried', 'hypothesis', 'reflectConfirmed'].join(',');
-      var rows = log.map(function (e) { return entryToCsvRow(e); });
-      var csv = header + '\n' + rows.join('\n') + '\n';
-      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = buildFilename('csv');
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      console.log('[Pause] exported ' + log.length + ' entries (csv)');
-    }).catch(function (err) { console.warn('[Pause] export csv failed', err); });
+  function triggerDownload(text, filename) {
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  async function handleEncryptedExportSubmit(e) {
+    e.preventDefault();
+    var pwEl = document.getElementById('pp-export-pw');
+    var pw2El = document.getElementById('pp-export-pw-confirm');
+    var submitBtn = document.getElementById('pp-export-submit');
+    var pw = pwEl ? pwEl.value : '';
+    var pw2 = pw2El ? pw2El.value : '';
+
+    var check = EXPORT_API.validatePassphrase(pw, pw2);
+    if (!check.valid) {
+      setEncStatus(check.reason, true);
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      var log = await readLog();
+      if (!log.length) {
+        clearExportInputs();
+        setEncStatus('Nothing to export yet.', false);
+        return;
+      }
+      setEncStatus('Encrypting\u2026', false);
+      var payload = EXPORT_API.buildExportPayload(log, new Date());
+      var envelope = await CRYPTO_API.encryptJson(payload, pw);
+      var filename = EXPORT_API.formatExportFilename(new Date(payload.exportedAt));
+      triggerDownload(JSON.stringify(envelope, null, 2), filename);
+      clearExportInputs();
+      var exportForm = document.getElementById('pp-export-form');
+      if (exportForm) exportForm.classList.add('pp-enc-hidden');
+      setEncStatus('Exported ' + log.length + ' entries.', false);
+    } catch (_err) {
+      clearExportInputs();
+      setEncStatus('Export failed.', true);
+    } finally {
+      clearExportInputs();
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  }
+
+  function refreshLogViews() {
+    resetFilterControls();
+    rebuildHostOptions();
+    renderList();
+    var insSec = document.getElementById('pp-insights');
+    if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
+    var trSec = document.getElementById('pp-trends');
+    if (trSec && !trSec.classList.contains('pp-trends-hidden')) renderTrends();
+  }
+
+  async function handleEncryptedImportSubmit(e) {
+    e.preventDefault();
+    var fileInput = document.getElementById('pp-import-file');
+    var pwEl = document.getElementById('pp-import-pw');
+    var modeSel = document.getElementById('pp-import-mode');
+    var confirmBox = document.getElementById('pp-import-confirm');
+    var submitBtn = document.getElementById('pp-import-submit');
+
+    var file = fileInput && fileInput.files && fileInput.files[0];
+    if (!file) {
+      setEncStatus('Choose an export file first.', true);
+      return;
+    }
+    var mode = modeSel && modeSel.value === 'replace' ? 'replace' : 'merge';
+    if (mode === 'replace' && !(confirmBox && confirmBox.checked)) {
+      syncImportReplaceUI();
+      setEncStatus('Confirm that you understand current reflections will be deleted.', true);
+      return;
+    }
+    var pw = pwEl ? pwEl.value : '';
+    if (!pw) {
+      setEncStatus('Enter the passphrase for this export.', true);
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      var text = await file.text();
+      var envelope;
+      try {
+        envelope = JSON.parse(text);
+      } catch (_parseErr) {
+        setEncStatus('This file is not a valid Vorrow export.', true);
+        return;
+      }
+
+      var envCheck = EXPORT_API.validateExportEnvelope(envelope);
+      if (!envCheck.valid) {
+        setEncStatus(envCheck.reason || 'This file is missing required fields.', true);
+        return;
+      }
+
+      setEncStatus('Decrypting\u2026', false);
+      var decrypted = await CRYPTO_API.decryptEnvelope(envelope, pw);
+      if (!decrypted || !decrypted.ok) {
+        setEncStatus('Wrong passphrase or damaged file.', true);
+        return;
+      }
+
+      if (!decrypted.data || typeof decrypted.data !== 'object' || Array.isArray(decrypted.data) || !Array.isArray(decrypted.data.entries)) {
+        setEncStatus('This file is not a valid Vorrow export.', true);
+        return;
+      }
+
+      var validIncoming = [];
+      var invalidCount = 0;
+      for (var i = 0; i < decrypted.data.entries.length; i++) {
+        var res = EXPORT_API.validateImportedEntry(decrypted.data.entries[i]);
+        if (res.valid) validIncoming.push(res.entry);
+        else invalidCount++;
+      }
+
+      if (mode === 'replace') {
+        await chrome.storage.local.set({ [STORE_KEY]: validIncoming });
+        allLog = validIncoming;
+        refreshLogViews();
+        setEncStatus('Replaced with ' + validIncoming.length + ' entries. ' + invalidCount + ' entries were invalid and skipped.', false);
+      } else {
+        var existing = await readLog();
+        var mergedResult = EXPORT_API.mergeEntries(existing, validIncoming);
+        await chrome.storage.local.set({ [STORE_KEY]: mergedResult.merged });
+        allLog = mergedResult.merged;
+        refreshLogViews();
+        setEncStatus(
+          'Added ' + mergedResult.added + ' entries. Skipped ' + mergedResult.skipped +
+          ' that already exist. ' + invalidCount + ' entries were invalid and skipped.',
+          false
+        );
+      }
+
+      var importForm = document.getElementById('pp-import-form');
+      if (importForm) importForm.classList.add('pp-enc-hidden');
+    } catch (_err) {
+      setEncStatus('Import failed.', true);
+    } finally {
+      clearImportInputs();
+      if (submitBtn) syncImportReplaceUI();
+    }
   }
 
   function localDayKey(ts) {
@@ -478,107 +635,6 @@
         renderList();
       });
     }).catch(function (err) { console.warn('[Pause] clear failed', err); });
-  }
-
-  function pad2(n) {
-    return n < 10 ? '0' + n : '' + n;
-  }
-
-  function backupFilename() {
-    var d = new Date();
-    return 'pause-backup-' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
-      '-' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.json';
-  }
-
-  function backupAll() {
-    readSettings().then(function (settings) {
-      var payload = {
-        exportedAt: new Date().toISOString(),
-        kind: 'pause-backup',
-        version: 1,
-        settings: settings,
-        entries: allLog
-      };
-      var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      var url = URL.createObjectURL(blob);
-      var a = document.createElement('a');
-      a.href = url;
-      a.download = backupFilename();
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      console.log('[Pause] backup written (' + allLog.length + ' entries)');
-    }).catch(function (err) { console.warn('[Pause] backup failed', err); });
-  }
-
-  function restoreFromFile(file) {
-    if (!file) return;
-    var reader = new FileReader();
-    reader.onerror = function () {
-      window.alert('Could not read the backup file.');
-    };
-    reader.onload = function () {
-      var data;
-      try {
-        data = JSON.parse(reader.result);
-      } catch (err) {
-        window.alert('This file is not a valid Pause backup.');
-        return;
-      }
-      if (!data || typeof data !== 'object' || Array.isArray(data)) {
-        window.alert('This file is not a valid Pause backup.');
-        return;
-      }
-      if (data.kind !== 'pause-backup') {
-        window.alert('This file is not a Pause backup.');
-        return;
-      }
-      if (data.version !== 1) {
-        window.alert('This backup version is not supported.');
-        return;
-      }
-      var rawSettings = data.settings;
-      if (!rawSettings || typeof rawSettings !== 'object' || Array.isArray(rawSettings)) {
-        window.alert('This backup has no valid settings.');
-        return;
-      }
-      if (!Array.isArray(data.entries)) {
-        window.alert('This backup has no valid entries.');
-        return;
-      }
-      var clean = [];
-      var skipped = 0;
-      for (var i = 0; i < data.entries.length; i++) {
-        var e = data.entries[i];
-        if (!e || typeof e !== 'object' || Array.isArray(e) || typeof e.ts !== 'number' || !isFinite(e.ts)) {
-          skipped++;
-          continue;
-        }
-        clean.push(e);
-      }
-      var msg = 'Restore ' + clean.length + ' entries and overwrite settings? This replaces your current log.';
-      if (!window.confirm(msg)) return;
-      var next = mergeSettings(rawSettings, SUPPORTED_HOSTS);
-      next.frequency = (rawSettings.frequency === 'every' || rawSettings.frequency === 'day' || rawSettings.frequency === 'session') ? rawSettings.frequency : 'every';
-      next.mode = (rawSettings.mode === 'quick' || rawSettings.mode === 'deep' || rawSettings.mode === 'reflect') ? rawSettings.mode : 'quick';
-      chrome.storage.local.set({ [STORE_KEY]: clean, [SETTINGS_KEY]: next }).then(function () {
-        allLog = clean;
-        console.log('[Pause] restored ' + clean.length + ' entries (' + skipped + ' skipped)');
-        applySettingsToUI(next);
-        resetFilterControls();
-        rebuildHostOptions();
-        renderList();
-        var insSec = document.getElementById('pp-insights');
-        if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
-        var trSec = document.getElementById('pp-trends');
-        if (trSec && !trSec.classList.contains('pp-trends-hidden')) renderTrends();
-      }).catch(function (err) {
-        window.alert('Restore failed.');
-        console.warn('[Pause] restore failed', err);
-      });
-    };
-    reader.readAsText(file);
   }
 
   function readSettings() {
@@ -824,25 +880,46 @@
     });
   }
 
-  document.getElementById('pp-export').addEventListener('click', handleExport);
-  document.getElementById('pp-export-csv').addEventListener('click', handleExportCsv);
+  document.getElementById('pp-export-enc').addEventListener('click', openExportForm);
+  document.getElementById('pp-import-enc').addEventListener('click', openImportForm);
   document.getElementById('pp-clear').addEventListener('click', handleClear);
-  document.getElementById('pp-backup').addEventListener('click', backupAll);
-  document.getElementById('pp-restore').addEventListener('click', function () {
-    var input = document.getElementById('pp-restore-file');
+  document.getElementById('pp-export-cancel').addEventListener('click', function () {
+    closeEncForms(true);
+  });
+  document.getElementById('pp-import-cancel').addEventListener('click', function () {
+    closeEncForms(true);
+  });
+  document.getElementById('pp-export-form').addEventListener('submit', handleEncryptedExportSubmit);
+  document.getElementById('pp-import-form').addEventListener('submit', handleEncryptedImportSubmit);
+  document.getElementById('pp-import-pick').addEventListener('click', function () {
+    var input = document.getElementById('pp-import-file');
     if (input) {
       input.value = '';
       input.click();
     }
   });
-  var restoreInput = document.getElementById('pp-restore-file');
-  if (restoreInput) {
-    restoreInput.addEventListener('change', function (e) {
+  var importFileInput = document.getElementById('pp-import-file');
+  if (importFileInput) {
+    importFileInput.addEventListener('change', function (e) {
       var file = e.target.files && e.target.files[0];
-      if (file) restoreFromFile(file);
-      restoreInput.value = '';
+      var nameEl = document.getElementById('pp-import-file-name');
+      if (nameEl) nameEl.textContent = file ? file.name : 'No file selected';
     });
   }
+  var importModeSel = document.getElementById('pp-import-mode');
+  if (importModeSel) importModeSel.addEventListener('change', syncImportReplaceUI);
+  var importConfirmBox = document.getElementById('pp-import-confirm');
+  if (importConfirmBox) importConfirmBox.addEventListener('change', syncImportReplaceUI);
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    var exportForm = document.getElementById('pp-export-form');
+    var importForm = document.getElementById('pp-import-form');
+    var exportOpen = !!(exportForm && !exportForm.classList.contains('pp-enc-hidden'));
+    var importOpen = !!(importForm && !importForm.classList.contains('pp-enc-hidden'));
+    if (exportOpen || importOpen) {
+      closeEncForms(true);
+    }
+  });
 
   document.getElementById('pp-search').addEventListener('input', function (e) {
     filters.search = e.target.value.trim();
