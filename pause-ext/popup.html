@@ -35,6 +35,126 @@
     display: flex; align-items: center; gap: 6px; cursor: pointer;
   }
   .pp-settings input[type="checkbox"] { cursor: pointer; }
+  button:focus-visible,
+  select:focus-visible,
+  input:focus-visible {
+    outline: 2px solid #4f7cff;
+    outline-offset: 2px;
+  }
+  .pp-controls {
+    background: #0f1115;
+    border: 1px solid #2a2d35;
+    border-radius: 10px;
+    padding: 8px 10px;
+    margin-bottom: 10px;
+  }
+  .pp-controls-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+  }
+  .pp-controls-title {
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #8a8f98;
+  }
+  .pp-control-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 0;
+    cursor: pointer;
+    font-size: 12px;
+    color: #e8e8ea;
+  }
+  .pp-control-master {
+    padding-bottom: 7px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid #2a2d35;
+    font-weight: 600;
+  }
+  .pp-control-default {
+    padding-top: 7px;
+    margin-top: 4px;
+    border-top: 1px solid #2a2d35;
+  }
+  .pp-site-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .pp-control-label {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+  .pp-control-name {
+    color: #e8e8ea;
+  }
+  .pp-control-host {
+    color: #8a8f98;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pp-switch-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .pp-switch-state {
+    font-size: 11px;
+    color: #8a8f98;
+    min-width: 22px;
+    text-align: right;
+  }
+  .pp-switch-input {
+    -webkit-appearance: none;
+    appearance: none;
+    position: relative;
+    width: 32px;
+    height: 18px;
+    margin: 0;
+    border-radius: 999px;
+    background: #2a2d35;
+    border: 1px solid #3c404b;
+    cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease;
+    flex-shrink: 0;
+  }
+  .pp-switch-input::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #c9ccd2;
+    transition: transform 0.12s ease, background 0.12s ease;
+  }
+  .pp-switch-input:checked {
+    background: #4f7cff;
+    border-color: #4f7cff;
+  }
+  .pp-switch-input:checked::after {
+    transform: translateX(14px);
+    background: #fff;
+  }
+  .pp-control-row.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .pp-switch-input:disabled {
+    cursor: not-allowed;
+  }
   .pp-divider {
     border-top: 1px solid #2a2d35; margin: 10px 0 10px; padding-top: 0;
   }
@@ -234,6 +354,30 @@
     <span class="pp-h">Pause — recent thoughts</span>
     <span class="pp-count" id="pp-count"></span>
   </header>
+  <section class="pp-controls" aria-labelledby="pp-controls-heading">
+    <div class="pp-controls-head">
+      <span class="pp-controls-title" id="pp-controls-heading">Controls</span>
+    </div>
+    <label class="pp-control-row pp-control-master" for="pp-master-enabled">
+      <span class="pp-control-label">
+        <span class="pp-control-name">Pause before sending</span>
+      </span>
+      <span class="pp-switch-wrap">
+        <span class="pp-switch-state" id="pp-master-state" aria-hidden="true">On</span>
+        <input type="checkbox" role="switch" id="pp-master-enabled" class="pp-switch-input" aria-label="Pause before sending" checked>
+      </span>
+    </label>
+    <div class="pp-site-list" id="pp-site-list" role="group" aria-label="Site controls"></div>
+    <label class="pp-control-row pp-control-default" id="pp-default-others-row" for="pp-default-others">
+      <span class="pp-control-label">
+        <span class="pp-control-name">Default for other sites</span>
+      </span>
+      <span class="pp-switch-wrap">
+        <span class="pp-switch-state" id="pp-default-others-state" aria-hidden="true">On</span>
+        <input type="checkbox" role="switch" id="pp-default-others" class="pp-switch-input" aria-label="Default for other sites" checked>
+      </span>
+    </label>
+  </section>
   <div class="pp-settings">
     <label for="pp-frequency">Ask me</label>
     <select id="pp-frequency">
@@ -365,6 +509,7 @@
     <button type="button" id="pp-clear" class="danger">Clear</button>
     <input type="file" id="pp-restore-file" accept=".json">
   </footer>
+  <script src="settings.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

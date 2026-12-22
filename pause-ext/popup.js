@@ -1,6 +1,11 @@
 (function () {
   const STORE_KEY = 'pause_log_v1';
-  const SETTINGS_KEY = 'pause_settings_v1';
+  const SETTINGS_API = globalThis.VorrowSettings;
+  const SETTINGS_KEY = SETTINGS_API.SETTINGS_KEY;
+  const SUPPORTED_HOSTS = SETTINGS_API.SUPPORTED_HOSTS;
+  const SUPPORTED_HOST_ENTRIES = SETTINGS_API.SUPPORTED_HOST_ENTRIES;
+  const mergeSettings = SETTINGS_API.mergeSettings;
+  const SETTINGS_DEBOUNCE_MS = 150;
   const DAY_GATE_KEY = 'pause_day_gate_v1';
   const SESSION_GATE_KEY = 'pause_session_gate_v1';
   const PROMPT_MAX = 140;
@@ -9,6 +14,10 @@
 
   let allLog = [];
   let filters = { search: '', host: '', flag: '', mode: '' };
+  let settingsWriteTimer = null;
+  let pendingSettingsPatch = null;
+  let settingsWriteQueue = Promise.resolve();
+  let controlInputs = {};
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -550,24 +559,13 @@
       }
       var msg = 'Restore ' + clean.length + ' entries and overwrite settings? This replaces your current log.';
       if (!window.confirm(msg)) return;
-      var has = Object.prototype.hasOwnProperty;
-      var next = {
-        frequency: (rawSettings.frequency === 'every' || rawSettings.frequency === 'day' || rawSettings.frequency === 'session') ? rawSettings.frequency : 'every',
-        triage: has.call(rawSettings, 'triage') ? !!rawSettings.triage : false,
-        mode: (rawSettings.mode === 'quick' || rawSettings.mode === 'deep' || rawSettings.mode === 'reflect') ? rawSettings.mode : 'quick',
-        focusMode: has.call(rawSettings, 'focusMode') ? !!rawSettings.focusMode : false,
-        coach: has.call(rawSettings, 'coach') ? !!rawSettings.coach : true,
-        adaptive: has.call(rawSettings, 'adaptive') ? !!rawSettings.adaptive : true
-      };
+      var next = mergeSettings(rawSettings, SUPPORTED_HOSTS);
+      next.frequency = (rawSettings.frequency === 'every' || rawSettings.frequency === 'day' || rawSettings.frequency === 'session') ? rawSettings.frequency : 'every';
+      next.mode = (rawSettings.mode === 'quick' || rawSettings.mode === 'deep' || rawSettings.mode === 'reflect') ? rawSettings.mode : 'quick';
       chrome.storage.local.set({ [STORE_KEY]: clean, [SETTINGS_KEY]: next }).then(function () {
         allLog = clean;
         console.log('[Pause] restored ' + clean.length + ' entries (' + skipped + ' skipped)');
-        document.getElementById('pp-frequency').value = next.frequency;
-        document.getElementById('pp-mode').value = next.mode;
-        document.getElementById('pp-focus').checked = next.focusMode;
-        document.getElementById('pp-triage').checked = next.triage;
-        document.getElementById('pp-coach').checked = next.coach;
-        document.getElementById('pp-adaptive').checked = next.adaptive;
+        applySettingsToUI(next);
         resetFilterControls();
         rebuildHostOptions();
         renderList();
@@ -585,36 +583,191 @@
 
   function readSettings() {
     return chrome.storage.local.get(SETTINGS_KEY).then(function (data) {
-      var s = data[SETTINGS_KEY] || {};
-      return {
-        frequency: s.frequency || 'every',
-        triage: !!s.triage,
-        mode: s.mode || 'quick',
-        focusMode: !!s.focusMode,
-        coach: s.coach !== false,
-        adaptive: s.adaptive !== false
-      };
+      return mergeSettings(data[SETTINGS_KEY], SUPPORTED_HOSTS);
     });
   }
 
+  function applyPatchToSettings(base, patch) {
+    var next = mergeSettings(base, SUPPORTED_HOSTS);
+    if (!patch) return next;
+    var keys = Object.keys(patch);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (k === 'sites' && patch.sites && typeof patch.sites === 'object') {
+        var nextSites = Object.assign({}, next.sites);
+        var siteKeys = Object.keys(patch.sites);
+        for (var j = 0; j < siteKeys.length; j++) {
+          var sk = siteKeys[j];
+          if (typeof patch.sites[sk] === 'boolean') nextSites[sk] = patch.sites[sk];
+        }
+        next.sites = nextSites;
+      } else {
+        next[k] = patch[k];
+      }
+    }
+    return next;
+  }
+
+  // Serialized read -> merge -> write so concurrent updates never clobber
+  // unrelated settings fields or other per-site toggles.
   function writeSettings(patch) {
-    return readSettings().then(function (current) {
-      var next = {
-        frequency: current.frequency,
-        triage: current.triage,
-        mode: current.mode,
-        focusMode: current.focusMode,
-        coach: current.coach,
-        adaptive: current.adaptive
-      };
-      if ('frequency' in patch) next.frequency = patch.frequency;
-      if ('triage' in patch) next.triage = patch.triage;
-      if ('mode' in patch) next.mode = patch.mode;
-      if ('focusMode' in patch) next.focusMode = patch.focusMode;
-      if ('coach' in patch) next.coach = patch.coach;
-      if ('adaptive' in patch) next.adaptive = patch.adaptive;
-      return chrome.storage.local.set({ [SETTINGS_KEY]: next });
+    settingsWriteQueue = settingsWriteQueue.then(function () {
+      return chrome.storage.local.get(SETTINGS_KEY).then(function (data) {
+        var next = applyPatchToSettings(data[SETTINGS_KEY], patch);
+        return chrome.storage.local.set({ [SETTINGS_KEY]: next });
+      });
     });
+    return settingsWriteQueue;
+  }
+
+  function mergePendingPatch(patch) {
+    if (!pendingSettingsPatch) pendingSettingsPatch = {};
+    var keys = Object.keys(patch);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      if (k === 'sites' && patch.sites && typeof patch.sites === 'object') {
+        if (!pendingSettingsPatch.sites) pendingSettingsPatch.sites = {};
+        Object.assign(pendingSettingsPatch.sites, patch.sites);
+      } else {
+        pendingSettingsPatch[k] = patch[k];
+      }
+    }
+  }
+
+  function flushPendingSettingsWrite() {
+    if (settingsWriteTimer) {
+      clearTimeout(settingsWriteTimer);
+      settingsWriteTimer = null;
+    }
+    if (!pendingSettingsPatch) return settingsWriteQueue;
+    var patch = pendingSettingsPatch;
+    pendingSettingsPatch = null;
+    return writeSettings(patch);
+  }
+
+  // Debounce rapid control flips by 150ms while accumulating all changed keys.
+  function scheduleSettingsWrite(patch) {
+    mergePendingPatch(patch);
+    if (settingsWriteTimer) clearTimeout(settingsWriteTimer);
+    settingsWriteTimer = setTimeout(function () {
+      settingsWriteTimer = null;
+      flushPendingSettingsWrite().catch(function (err) {
+        console.warn('[Pause] settings write failed', err);
+      });
+    }, SETTINGS_DEBOUNCE_MS);
+  }
+
+  function setSwitchStateLabel(el, enabled) {
+    if (el) el.textContent = enabled ? 'On' : 'Off';
+  }
+
+  function setSecondaryControlsDisabled(disabled) {
+    var defaultInput = document.getElementById('pp-default-others');
+    var defaultRow = document.getElementById('pp-default-others-row');
+    if (defaultInput) defaultInput.disabled = disabled;
+    if (defaultRow) defaultRow.classList.toggle('is-disabled', disabled);
+    var hosts = Object.keys(controlInputs);
+    for (var i = 0; i < hosts.length; i++) {
+      var entry = controlInputs[hosts[i]];
+      if (entry.input) entry.input.disabled = disabled;
+      if (entry.row) entry.row.classList.toggle('is-disabled', disabled);
+    }
+  }
+
+  function buildSiteControls() {
+    var container = document.getElementById('pp-site-list');
+    if (!container) return;
+    container.innerHTML = '';
+    controlInputs = {};
+    for (var i = 0; i < SUPPORTED_HOST_ENTRIES.length; i++) {
+      (function (item) {
+        var inputId = 'pp-site-' + item.host.replace(/[^a-z0-9]+/gi, '-');
+        var labelText = item.multiHost
+          ? 'Pause on ' + item.displayName + ' (' + item.host + ')'
+          : 'Pause on ' + item.displayName;
+
+        var row = document.createElement('label');
+        row.className = 'pp-control-row';
+        row.setAttribute('for', inputId);
+
+        var labelWrap = document.createElement('span');
+        labelWrap.className = 'pp-control-label';
+        var nameSpan = document.createElement('span');
+        nameSpan.className = 'pp-control-name';
+        nameSpan.textContent = item.displayName;
+        var hostSpan = document.createElement('span');
+        hostSpan.className = 'pp-control-host';
+        hostSpan.textContent = item.host;
+        labelWrap.appendChild(nameSpan);
+        labelWrap.appendChild(hostSpan);
+
+        var switchWrap = document.createElement('span');
+        switchWrap.className = 'pp-switch-wrap';
+        var stateSpan = document.createElement('span');
+        stateSpan.className = 'pp-switch-state';
+        stateSpan.setAttribute('aria-hidden', 'true');
+        stateSpan.textContent = 'On';
+
+        var input = document.createElement('input');
+        input.type = 'checkbox';
+        input.setAttribute('role', 'switch');
+        input.id = inputId;
+        input.className = 'pp-switch-input';
+        input.setAttribute('aria-label', labelText);
+        input.checked = true;
+        input.addEventListener('change', function () {
+          var enabled = input.checked;
+          setSwitchStateLabel(stateSpan, enabled);
+          var sitePatch = {};
+          sitePatch[item.host] = enabled;
+          scheduleSettingsWrite({ sites: sitePatch });
+        });
+
+        switchWrap.appendChild(stateSpan);
+        switchWrap.appendChild(input);
+        row.appendChild(labelWrap);
+        row.appendChild(switchWrap);
+        container.appendChild(row);
+        controlInputs[item.host] = { input: input, row: row, state: stateSpan };
+      })(SUPPORTED_HOST_ENTRIES[i]);
+    }
+  }
+
+  function renderControls(s) {
+    var masterInput = document.getElementById('pp-master-enabled');
+    var masterState = document.getElementById('pp-master-state');
+    var defaultInput = document.getElementById('pp-default-others');
+    var defaultState = document.getElementById('pp-default-others-state');
+    var masterOn = s.masterEnabled !== false;
+    var defaultOn = s.defaultForOthers !== false;
+
+    if (masterInput) masterInput.checked = masterOn;
+    setSwitchStateLabel(masterState, masterOn);
+
+    if (defaultInput) defaultInput.checked = defaultOn;
+    setSwitchStateLabel(defaultState, defaultOn);
+
+    var sites = s.sites || {};
+    var hosts = Object.keys(controlInputs);
+    for (var i = 0; i < hosts.length; i++) {
+      var host = hosts[i];
+      var enabled = Object.prototype.hasOwnProperty.call(sites, host) ? !!sites[host] : defaultOn;
+      var ctrl = controlInputs[host];
+      if (ctrl.input) ctrl.input.checked = enabled;
+      setSwitchStateLabel(ctrl.state, enabled);
+    }
+
+    setSecondaryControlsDisabled(!masterOn);
+  }
+
+  function applySettingsToUI(s) {
+    document.getElementById('pp-frequency').value = s.frequency;
+    document.getElementById('pp-mode').value = s.mode;
+    document.getElementById('pp-focus').checked = s.focusMode;
+    document.getElementById('pp-triage').checked = s.triage;
+    document.getElementById('pp-coach').checked = s.coach;
+    document.getElementById('pp-adaptive').checked = s.adaptive;
+    renderControls(s);
   }
 
   function resetGate() {
@@ -756,6 +909,35 @@
     });
   });
 
+  buildSiteControls();
+
+  var masterToggle = document.getElementById('pp-master-enabled');
+  if (masterToggle) {
+    masterToggle.addEventListener('change', function (e) {
+      var enabled = e.target.checked;
+      setSwitchStateLabel(document.getElementById('pp-master-state'), enabled);
+      // Disabling secondary controls must not alter their stored/checked values.
+      setSecondaryControlsDisabled(!enabled);
+      scheduleSettingsWrite({ masterEnabled: enabled });
+    });
+  }
+
+  var defaultOthersToggle = document.getElementById('pp-default-others');
+  if (defaultOthersToggle) {
+    defaultOthersToggle.addEventListener('change', function (e) {
+      var enabled = e.target.checked;
+      setSwitchStateLabel(document.getElementById('pp-default-others-state'), enabled);
+      scheduleSettingsWrite({ defaultForOthers: enabled });
+    });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') flushPendingSettingsWrite();
+  });
+  window.addEventListener('pagehide', function () {
+    flushPendingSettingsWrite();
+  });
+
   document.getElementById('pp-reset-gate').addEventListener('click', function () {
     resetGate().then(function () {
       console.log('[Pause] gate reset');
@@ -763,12 +945,7 @@
   });
 
   readSettings().then(function (s) {
-    document.getElementById('pp-frequency').value = s.frequency;
-    document.getElementById('pp-mode').value = s.mode;
-    document.getElementById('pp-focus').checked = s.focusMode;
-    document.getElementById('pp-triage').checked = s.triage;
-    document.getElementById('pp-coach').checked = s.coach;
-    document.getElementById('pp-adaptive').checked = s.adaptive;
+    applySettingsToUI(s);
   });
 
   chrome.storage.local.get(STORE_KEY).then(function (data) {

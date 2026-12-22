@@ -3,13 +3,21 @@
   const AFTER_ID = 'pause-after';
   const FOCUS_ID = 'pause-focus-curtain';
   const STORE_KEY = 'pause_log_v1';
-  const SETTINGS_KEY = 'pause_settings_v1';
+  const SETTINGS_API = globalThis.VorrowSettings;
+  const SETTINGS_KEY = SETTINGS_API.SETTINGS_KEY;
+  const SITE_DEFINITIONS = SETTINGS_API.SITE_DEFINITIONS;
+  const SUPPORTED_HOSTS = SETTINGS_API.SUPPORTED_HOSTS;
+  const mergeSettings = SETTINGS_API.mergeSettings;
+  const resolveEnabled = SETTINGS_API.resolveEnabled;
+  const resolveHostKey = SETTINGS_API.resolveHostKey;
   const DAY_GATE_KEY = 'pause_day_gate_v1';
   const SESSION_GATE_KEY = 'pause_session_gate_v1';
   const MAX_LOG = 500;
   const AFTER_DELAY_MS = 15000;
   const TRIAGE_THRESHOLD = 0;
   const TRIAGE_DEBOUNCE_MS = 500;
+  const HAS_ON_CHANGED = !!(typeof chrome !== 'undefined' && chrome.storage &&
+    chrome.storage.onChanged && typeof chrome.storage.onChanged.addListener === 'function');
 
   let panel = null;
   let panelMode = null;
@@ -21,11 +29,66 @@
   let bypass = false;
   let afterTimer = null;
   let triageTimer = null;
-  let settings = { frequency: 'every', triage: false, mode: 'quick', focusMode: false, coach: true, adaptive: true };
+  let settings = mergeSettings(undefined, SUPPORTED_HOSTS);
   let dayGateDate = '';
   let sessionGateDone = false;
   let confBeforeSel = null;
   let confAfterSel = null;
+
+  function hostsFor(name) {
+    for (var i = 0; i < SITE_DEFINITIONS.length; i++) {
+      if (SITE_DEFINITIONS[i].name === name) return SITE_DEFINITIONS[i].hosts;
+    }
+    return [];
+  }
+
+  function currentHostKey() {
+    var rawHost = String(location.hostname || '').trim().toLowerCase();
+    if (settings.sites && Object.prototype.hasOwnProperty.call(settings.sites, rawHost)) {
+      return rawHost;
+    }
+    return resolveHostKey(rawHost, SUPPORTED_HOSTS);
+  }
+
+  function isEnabledForCurrentHost() {
+    return resolveEnabled(settings, currentHostKey());
+  }
+
+  // Fallback path used only if chrome.storage.onChanged is unavailable.
+  // Keeps the in-memory cache fresh on send/focus attempts without writing back.
+  function refreshSettingsFromStorage() {
+    return chrome.storage.local.get(SETTINGS_KEY).then(function (data) {
+      applySettings(data[SETTINGS_KEY]);
+    }).catch(function (err) {
+      console.warn('[Pause] settings refresh failed', err);
+    });
+  }
+
+  function disableActiveUI() {
+    if (triageTimer) { clearTimeout(triageTimer); triageTimer = null; }
+    if (coachTimer) { clearTimeout(coachTimer); coachTimer = null; }
+    if (afterTimer) { clearTimeout(afterTimer); afterTimer = null; }
+    removeAfterCheck();
+    var curtain = document.getElementById(FOCUS_ID);
+    if (curtain) curtain.remove();
+    // Clearing and hiding the panel leaves the editor's prompt text intact
+    // and never triggers a send or logs an entry.
+    clearPanelState();
+    hidePanel();
+  }
+
+  function applySettings(stored) {
+    var prevMode = settings.mode;
+    settings = mergeSettings(stored, SUPPORTED_HOSTS);
+    if (!isEnabledForCurrentHost()) {
+      disableActiveUI();
+      return;
+    }
+    if (prevMode !== settings.mode) {
+      buildPanel();
+    }
+    updatePanelVisibility();
+  }
 
   // Site adapters. Each site lists its own editor and send-button selectors.
   // A broken selector on one site does not touch the other sites.
@@ -45,7 +108,7 @@
   const SITE_ADAPTERS = [
     {
       name: 'chatgpt',
-      hosts: ['chatgpt.com', 'chat.openai.com'],
+      hosts: hostsFor('chatgpt'),
       editors: [
         'div#prompt-textarea[contenteditable="true"]',
         'div.ProseMirror[contenteditable="true"]',
@@ -60,7 +123,7 @@
     },
     {
       name: 'claude',
-      hosts: ['claude.ai'],
+      hosts: hostsFor('claude'),
       editors: [
         'div.ProseMirror[contenteditable="true"]',
         'div[contenteditable="true"][role="textbox"]',
@@ -74,7 +137,7 @@
     },
     {
       name: 'gemini',
-      hosts: ['gemini.google.com'],
+      hosts: hostsFor('gemini'),
       editors: [
         'rich-textarea div[contenteditable="true"]',
         'div.ql-editor[contenteditable="true"]',
@@ -88,7 +151,7 @@
     },
     {
       name: 'perplexity',
-      hosts: ['perplexity.ai'],
+      hosts: hostsFor('perplexity'),
       editors: [
         // Lexical composer (current UI). The aria-label is localized, so it is
         // not used. The id #ask-input only appears in some states.
@@ -109,7 +172,7 @@
     },
     {
       name: 'deepseek',
-      hosts: ['deepseek.com', 'chat.deepseek.com'],
+      hosts: hostsFor('deepseek'),
       editors: [
         'textarea#chat-input',
         'textarea[placeholder*="Message DeepSeek" i]',
@@ -132,7 +195,7 @@
     },
     {
       name: 'grok',
-      hosts: ['grok.com'],
+      hosts: hostsFor('grok'),
       editors: [
         'textarea[aria-label*="Ask" i]',
         'textarea[data-testid="grok-input"]',
@@ -322,6 +385,7 @@
   }
 
   function shouldShowPanel() {
+    if (!isEnabledForCurrentHost()) return false;
     if (!shouldGate()) return false;
     if (!settings.triage) return true;
     var ed = findEditor();
@@ -338,7 +402,7 @@
   }
 
   function scheduleTriageCheck() {
-    if (!settings.triage) return;
+    if (!isEnabledForCurrentHost() || !settings.triage) return;
     if (triageTimer) clearTimeout(triageTimer);
     triageTimer = setTimeout(function () {
       triageTimer = null;
@@ -771,6 +835,8 @@
     if (!editor) return;
     if (e.target !== editor && !editor.contains(e.target)) return;
     if (bypass) { bypass = false; return; }
+    if (!HAS_ON_CHANGED) refreshSettingsFromStorage();
+    if (!isEnabledForCurrentHost()) return;
 
     var thought = thoughtEl ? thoughtEl.value.trim() : '';
     if (!thought) return;
@@ -798,6 +864,8 @@
     if (!btn) return;
     var editor = findEditor();
     if (!editor) return;
+    if (!HAS_ON_CHANGED) refreshSettingsFromStorage();
+    if (!isEnabledForCurrentHost()) return;
     var thought = thoughtEl ? thoughtEl.value.trim() : '';
     if (!thought) return;
 
@@ -823,12 +891,13 @@
     if (!ed) return;
     if (e.target === ed || ed.contains(e.target)) {
       activeEditor = ed;
+      if (!HAS_ON_CHANGED) refreshSettingsFromStorage();
       updatePanelVisibility();
     }
   });
 
   document.addEventListener('input', function (e) {
-    if (!settings.triage) return;
+    if (!isEnabledForCurrentHost() || !settings.triage) return;
     var ed = findEditor();
     if (!ed) return;
     if (e.target === ed || ed.contains(e.target)) {
@@ -850,37 +919,26 @@
     }
   }).observe(document.body, { childList: true });
 
-  chrome.storage.onChanged.addListener(function (changes, areaName) {
-    if (areaName === 'local') {
-      if (changes[SETTINGS_KEY]) {
-        var s = changes[SETTINGS_KEY].newValue || {};
-        var prevMode = settings.mode;
-        settings = {
-          frequency: s.frequency || 'every',
-          triage: !!s.triage,
-          mode: s.mode || 'quick',
-          focusMode: !!s.focusMode,
-          coach: s.coach !== false,
-          adaptive: s.adaptive !== false
-        };
-        if (prevMode !== settings.mode) {
-          buildPanel();
+  if (HAS_ON_CHANGED) {
+    chrome.storage.onChanged.addListener(function (changes, areaName) {
+      if (areaName === 'local') {
+        if (changes[SETTINGS_KEY]) {
+          applySettings(changes[SETTINGS_KEY].newValue);
         }
-        updatePanelVisibility();
+        if (changes[DAY_GATE_KEY]) {
+          var g = changes[DAY_GATE_KEY].newValue || {};
+          dayGateDate = g.date || '';
+          updatePanelVisibility();
+        }
+      } else if (areaName === 'session') {
+        if (changes[SESSION_GATE_KEY]) {
+          var s2 = changes[SESSION_GATE_KEY].newValue || {};
+          sessionGateDone = !!s2.done;
+          updatePanelVisibility();
+        }
       }
-      if (changes[DAY_GATE_KEY]) {
-        var g = changes[DAY_GATE_KEY].newValue || {};
-        dayGateDate = g.date || '';
-        updatePanelVisibility();
-      }
-    } else if (areaName === 'session') {
-      if (changes[SESSION_GATE_KEY]) {
-        var s2 = changes[SESSION_GATE_KEY].newValue || {};
-        sessionGateDone = !!s2.done;
-        updatePanelVisibility();
-      }
-    }
-  });
+    });
+  }
 
   Promise.all([
     chrome.storage.local.get([SETTINGS_KEY, DAY_GATE_KEY, STORE_KEY]),
@@ -888,20 +946,17 @@
   ]).then(function (results) {
     var localData = results[0] || {};
     var sessionData = results[1] || {};
-    var s = localData[SETTINGS_KEY] || {};
-    settings = {
-      frequency: s.frequency || 'every',
-      triage: !!s.triage,
-      mode: s.mode || 'quick',
-      focusMode: !!s.focusMode,
-      coach: s.coach !== false,
-      adaptive: s.adaptive !== false
-    };
+    settings = mergeSettings(localData[SETTINGS_KEY], SUPPORTED_HOSTS);
     dayGateDate = (localData[DAY_GATE_KEY] || {}).date || '';
     sessionGateDone = !!((sessionData[SESSION_GATE_KEY] || {}).done);
-    buildPanel();
+    var siteEnabled = isEnabledForCurrentHost();
+    if (siteEnabled) {
+      buildPanel();
+    } else {
+      disableActiveUI();
+    }
     var readyMomentum = momentumTier(localData[STORE_KEY] || [], settings.adaptive).tier;
-    console.log('[Pause] adapter: ' + SITE_NAME + ' (' + location.hostname + ')');
+    console.log('[Pause] adapter: ' + SITE_NAME + ' (' + location.hostname + ', enabled: ' + (siteEnabled ? 'on' : 'off') + ', sync: ' + (HAS_ON_CHANGED ? 'onChanged' : 'per-send') + ')');
     console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on, mode: ' + settings.mode + ', focus: ' + (settings.focusMode ? 'on' : 'off') + ', coach: ' + (settings.coach ? 'on' : 'off') + ', momentum: ' + readyMomentum + ')');
   });
 })();
