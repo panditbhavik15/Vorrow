@@ -5,7 +5,14 @@
   var SCHEMA_VERSION = 1;
   var MAX_WEEKS = 52;
   var COMMITMENT_MAX_CHARS = 280;
+  var FOLLOW_UP_NOTE_MAX_CHARS = 140;
   var PAST_COMMITMENTS_LIMIT = 5;
+  var FOLLOW_UP_LABELS = {
+    yes: 'Yes',
+    partially: 'Partially',
+    no: 'No',
+    skipped: 'Skipped'
+  };
 
   // Week start is fixed to Monday (local time) in this slice.
   // Making the week start day configurable is a future setting.
@@ -343,6 +350,88 @@
     return bestTag === null ? null : { tag: bestTag, count: bestCount };
   }
 
+  function validateFollowUpAnswer(answer) {
+    return typeof answer === 'string' &&
+      (answer === 'yes' || answer === 'partially' || answer === 'no' || answer === 'skipped');
+  }
+
+  function normalizeFollowUpNote(note) {
+    if (typeof note !== 'string') return null;
+    var trimmed = note.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  }
+
+  function normalizeFollowUp(raw) {
+    if (!isPlainObject(raw)) return null;
+    if (!validateFollowUpAnswer(raw.answer)) return null;
+    return {
+      answer: raw.answer,
+      answeredAt: typeof raw.answeredAt === 'string' ? raw.answeredAt : null,
+      note: normalizeFollowUpNote(raw.note)
+    };
+  }
+
+  function formatFollowUpAnswer(followUp) {
+    if (!isPlainObject(followUp) || !validateFollowUpAnswer(followUp.answer)) return '\u2014';
+    return FOLLOW_UP_LABELS[followUp.answer];
+  }
+
+  // Follow-up eligibility decision tree:
+  //   1. `weeks` not an array or `currentWeekStart` not valid YYYY-MM-DD -> null.
+  //   2. Filter candidates: plain object, valid `weekStart` strictly before
+  //      `currentWeekStart`, non-empty trimmed `commitment`, and `followUp`
+  //      missing or null (entries with a valid `followUp` object are excluded).
+  //   3. Return the single most recent candidate (largest `weekStart`) without
+  //      mutating input; older unanswered weeks are never retroactively asked.
+  function findFollowUpTarget(weeks, currentWeekStart) {
+    if (!Array.isArray(weeks) || !weeks.length) return null;
+    if (typeof currentWeekStart !== 'string' || !parseYmdLocal(currentWeekStart)) return null;
+    var best = null;
+    for (var i = 0; i < weeks.length; i++) {
+      var w = weeks[i];
+      if (!isPlainObject(w)) continue;
+      if (typeof w.weekStart !== 'string' || !parseYmdLocal(w.weekStart)) continue;
+      if (w.weekStart >= currentWeekStart) continue;
+      if (typeof w.commitment !== 'string' || w.commitment.trim().length === 0) continue;
+      if (w.followUp !== null && w.followUp !== undefined) continue;
+      if (!best || w.weekStart > best.weekStart) {
+        best = w;
+      }
+    }
+    return best;
+  }
+
+  function isFollowUpEligible(weeklyState, currentWeekStart) {
+    if (!isPlainObject(weeklyState) || !Array.isArray(weeklyState.weeks)) return false;
+    return findFollowUpTarget(weeklyState.weeks, currentWeekStart) !== null;
+  }
+
+  // Pure: returns a new array with `followUp` set on the entry matching
+  // `weekStart`. Returns `weeks` unchanged if `answer` is invalid or `weekStart`
+  // is not found. Does not mutate input arrays or entries.
+  function recordFollowUp(weeks, weekStart, answer, note, now) {
+    if (!Array.isArray(weeks)) return weeks;
+    if (!validateFollowUpAnswer(answer)) return weeks;
+    if (typeof weekStart !== 'string' || !weekStart) return weeks;
+    var foundIndex = -1;
+    for (var i = 0; i < weeks.length; i++) {
+      var w = weeks[i];
+      if (isPlainObject(w) && w.weekStart === weekStart) {
+        foundIndex = i;
+        break;
+      }
+    }
+    if (foundIndex === -1) return weeks;
+    var followUp = {
+      answer: answer,
+      answeredAt: toIso(now),
+      note: normalizeFollowUpNote(note)
+    };
+    var out = weeks.slice();
+    out[foundIndex] = Object.assign({}, weeks[foundIndex], { followUp: followUp });
+    return out;
+  }
+
   function normalizeWeekRecord(rec) {
     if (!isPlainObject(rec) || typeof rec.weekStart !== 'string' || !parseYmdLocal(rec.weekStart)) {
       return null;
@@ -355,6 +444,7 @@
       skippedAt: typeof rec.skippedAt === 'string' ? rec.skippedAt : null,
       commitment: typeof rec.commitment === 'string' ? rec.commitment : null,
       committedAt: typeof rec.committedAt === 'string' ? rec.committedAt : null,
+      followUp: normalizeFollowUp(rec.followUp),
       weekStatsSnapshot: {
         total: typeof snap.total === 'number' && isFinite(snap.total) ? snap.total : 0,
         reflected: typeof snap.reflected === 'number' && isFinite(snap.reflected) ? snap.reflected : 0,
@@ -446,6 +536,7 @@
       skippedAt: base ? base.skippedAt : null,
       commitment: base ? base.commitment : null,
       committedAt: base ? base.committedAt : null,
+      followUp: base ? base.followUp : null,
       weekStatsSnapshot: stats,
       highlightedEntryId: highlight ? getEntryId(highlight) : null
     };
@@ -473,6 +564,7 @@
           skippedAt: incoming.skippedAt || cur.skippedAt,
           commitment: keepCommitment ? cur.commitment : incoming.commitment,
           committedAt: keepCommitment ? cur.committedAt : (incoming.committedAt || cur.committedAt),
+          followUp: incoming.followUp !== null ? incoming.followUp : cur.followUp,
           weekStatsSnapshot: incoming.weekStatsSnapshot,
           highlightedEntryId: incoming.highlightedEntryId !== null ? incoming.highlightedEntryId : cur.highlightedEntryId
         });
@@ -523,11 +615,17 @@
     SCHEMA_VERSION: SCHEMA_VERSION,
     MAX_WEEKS: MAX_WEEKS,
     COMMITMENT_MAX_CHARS: COMMITMENT_MAX_CHARS,
+    FOLLOW_UP_NOTE_MAX_CHARS: FOLLOW_UP_NOTE_MAX_CHARS,
     PAST_COMMITMENTS_LIMIT: PAST_COMMITMENTS_LIMIT,
     getWeekStart: getWeekStart,
     formatWeekRange: formatWeekRange,
     formatWeekOf: formatWeekOf,
     formatShortDate: formatShortDate,
+    validateFollowUpAnswer: validateFollowUpAnswer,
+    formatFollowUpAnswer: formatFollowUpAnswer,
+    findFollowUpTarget: findFollowUpTarget,
+    isFollowUpEligible: isFollowUpEligible,
+    recordFollowUp: recordFollowUp,
     getEntryTimestamp: getEntryTimestamp,
     getEntryReasons: getEntryReasons,
     getEntryViewChanged: getEntryViewChanged,

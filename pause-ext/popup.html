@@ -495,6 +495,123 @@
     font-size: 11px;
     color: #8a8f98;
   }
+  .pp-followup {
+    transition: opacity 0.12s ease;
+  }
+  .pp-followup-text {
+    margin: 4px 0 3px;
+    font-size: 12px;
+    color: #e8e8ea;
+    word-break: break-word;
+    white-space: pre-wrap;
+  }
+  .pp-followup-date {
+    margin: 0 0 8px;
+    font-size: 11px;
+    color: #8a8f98;
+  }
+  .pp-followup-prompt {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #e8e8ea;
+  }
+  .pp-followup-buttons {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .pp-followup-btn {
+    background: #2a2d35;
+    color: #e8e8ea;
+    border: 1px solid #3c404b;
+    border-radius: 7px;
+    padding: 5px 8px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+    transition: background 0.12s ease, opacity 0.12s ease;
+  }
+  .pp-followup-btn:hover { background: #343844; }
+  .pp-followup-btn[aria-pressed="true"] {
+    background: #1e2638;
+    border-color: #4f7cff;
+    color: #e8e8ea;
+    font-weight: 600;
+  }
+  .pp-followup-btn.skip {
+    margin-left: auto;
+    color: #c9ccd2;
+  }
+  .pp-followup-note-wrap {
+    margin-top: 8px;
+  }
+  .pp-followup-note {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    background: #16181d;
+    color: #e8e8ea;
+    border: 1px solid #3c404b;
+    border-radius: 6px;
+    padding: 5px 8px;
+    font: inherit;
+    font-size: 12px;
+  }
+  .pp-followup-note::placeholder { color: #8a8f98; }
+  .pp-followup-note:focus-visible {
+    outline: 2px solid #4f7cff;
+    outline-offset: 2px;
+  }
+  .pp-followup-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .pp-followup-actions button.primary {
+    background: #2b5cd9;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 12px;
+    cursor: pointer;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    transition: background 0.12s ease, opacity 0.12s ease;
+  }
+  .pp-followup-actions button.primary:hover:not(:disabled) { background: #3669e8; }
+  .pp-followup-actions button.primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .pp-followup-change {
+    background: none;
+    border: none;
+    color: #9ec1ff;
+    cursor: pointer;
+    font: inherit;
+    font-size: 11px;
+    padding: 0;
+    text-decoration: underline;
+  }
+  .pp-followup-change:hover { color: #c0d8ff; }
+  .pp-followup-summary {
+    margin: 0 0 10px;
+    padding: 6px 10px;
+    background: #0f1115;
+    border: 1px solid #2a2d35;
+    border-radius: 8px;
+    font-size: 11px;
+    color: #8a8f98;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   .pp-insights-footer {
     margin-top: 10px;
     padding-top: 8px;
@@ -533,6 +650,8 @@
   .pp-past-commitments-list li {
     font-size: 12px;
     color: #c9ccd2;
+  }
+  .pp-past-commitments-list .pp-past-line {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -541,10 +660,24 @@
     color: #8a8f98;
     font-weight: 600;
   }
+  .pp-past-commitments-list .pp-past-answer {
+    color: #8a8f98;
+  }
+  .pp-past-commitments-list .pp-past-note {
+    font-size: 11px;
+    color: #8a8f98;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-top: 1px;
+  }
   @media (prefers-reduced-motion: reduce) {
     .pp-switch-input,
     .pp-switch-input::after,
-    .pp-weekly-actions button {
+    .pp-weekly-actions button,
+    .pp-followup,
+    .pp-followup-btn,
+    .pp-followup-actions button.primary {
       transition: none;
     }
   }
@@ -556,6 +689,32 @@
     <span class="pp-count" id="pp-count"></span>
   </header>
   <div id="pp-weekly-status" class="pp-sr-only" aria-live="polite"></div>
+  <section id="pp-followup" class="pp-weekly pp-followup pp-hidden" aria-labelledby="pp-followup-heading">
+    <h2 class="pp-weekly-title" id="pp-followup-heading">Last week's commitment</h2>
+    <p class="pp-followup-text" id="pp-followup-text"></p>
+    <p class="pp-followup-date" id="pp-followup-date"></p>
+    <p class="pp-followup-prompt" id="pp-followup-prompt">Did you follow through?</p>
+    <div class="pp-followup-buttons" role="group" aria-label="Did you follow through?">
+      <button type="button" class="pp-followup-btn" data-answer="yes" aria-pressed="false">Yes</button>
+      <button type="button" class="pp-followup-btn" data-answer="partially" aria-pressed="false">Partially</button>
+      <button type="button" class="pp-followup-btn" data-answer="no" aria-pressed="false">No</button>
+      <button type="button" class="pp-followup-btn skip" data-answer="skipped">Skip this check-in</button>
+    </div>
+    <div id="pp-followup-note-wrap" class="pp-followup-note-wrap pp-hidden">
+      <label class="pp-sr-only" for="pp-followup-note">Add a note (optional)</label>
+      <input type="text" id="pp-followup-note" class="pp-followup-note" maxlength="140" placeholder="Add a note (optional)">
+    </div>
+    <div id="pp-followup-actions" class="pp-followup-actions pp-hidden">
+      <button type="button" id="pp-followup-save" class="primary" disabled>Save</button>
+      <button type="button" id="pp-followup-change" class="pp-followup-change" aria-label="Change answer">Change answer</button>
+    </div>
+  </section>
+  <p id="pp-followup-summary" class="pp-followup-summary pp-hidden"></p>
+  <section id="pp-weekly-committed" class="pp-weekly pp-weekly-committed pp-hidden" aria-labelledby="pp-weekly-committed-heading">
+    <h2 class="pp-weekly-title" id="pp-weekly-committed-heading">This week's commitment</h2>
+    <p class="pp-weekly-committed-text" id="pp-weekly-committed-text"></p>
+    <p class="pp-weekly-committed-date" id="pp-weekly-committed-date"></p>
+  </section>
   <section id="pp-weekly-reflection" class="pp-weekly pp-hidden" aria-labelledby="pp-weekly-heading">
     <h2 class="pp-weekly-title" id="pp-weekly-heading">This week's reflection</h2>
     <p class="pp-weekly-range" id="pp-weekly-range"></p>
@@ -568,11 +727,6 @@
       <button type="button" id="pp-weekly-skip" class="secondary">Skip this week</button>
       <span class="pp-weekly-charcount" id="pp-weekly-charcount" aria-hidden="true">0/280</span>
     </div>
-  </section>
-  <section id="pp-weekly-committed" class="pp-weekly pp-weekly-committed pp-hidden" aria-labelledby="pp-weekly-committed-heading">
-    <h2 class="pp-weekly-title" id="pp-weekly-committed-heading">This week's commitment</h2>
-    <p class="pp-weekly-committed-text" id="pp-weekly-committed-text"></p>
-    <p class="pp-weekly-committed-date" id="pp-weekly-committed-date"></p>
   </section>
   <section class="pp-controls" aria-labelledby="pp-controls-heading">
     <div class="pp-controls-head">

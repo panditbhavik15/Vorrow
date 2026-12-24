@@ -18,6 +18,8 @@
   let weeklyState = WEEKLY_API.normalizeWeeklyState(null);
   let weeklyReopened = false;
   let weeklyWriteQueue = Promise.resolve();
+  let followUpTargetWeekStart = null;
+  let selectedFollowUpAnswer = null;
   let filters = { search: '', host: '', flag: '', mode: '' };
   let settingsWriteTimer = null;
   let pendingSettingsPatch = null;
@@ -1008,12 +1010,146 @@
       var w = items[i];
       var weekLabel = WEEKLY_API.formatWeekOf(w.weekStart);
       var text = String(w.commitment || '').replace(/\s+/g, ' ').trim();
+      var answerLabel = WEEKLY_API.formatFollowUpAnswer(w.followUp);
+      var line = 'Week of ' + weekLabel + ' \u2014 ' + text + ' \u2014 ' + answerLabel;
+      var noteHtml = '';
+      if (w.followUp && w.followUp.note) {
+        var noteText = String(w.followUp.note).replace(/\s+/g, ' ').trim();
+        if (noteText) {
+          noteHtml = '<div class="pp-past-note" title="' + esc(noteText) + '">' + esc(noteText) + '</div>';
+        }
+      }
       html.push(
-        '<li title="' + esc(text) + '"><span class="pp-past-week">Week of ' + esc(weekLabel) + '</span> \u2014 ' + esc(text) + '</li>'
+        '<li><div class="pp-past-line" title="' + esc(line) + '"><span class="pp-past-week">Week of ' +
+        esc(weekLabel) + '</span> \u2014 ' + esc(text) + ' \u2014 <span class="pp-past-answer">' +
+        esc(answerLabel) + '</span></div>' + noteHtml + '</li>'
       );
     }
     list.innerHTML = html.join('');
     sec.classList.remove('pp-hidden');
+  }
+
+  function findAnsweredFollowUpThisWeek(state, currentWeekStart) {
+    if (!state || !Array.isArray(state.weeks) || !currentWeekStart) return null;
+    var best = null;
+    for (var i = 0; i < state.weeks.length; i++) {
+      var w = state.weeks[i];
+      if (!w || w.weekStart >= currentWeekStart) continue;
+      if (!w.followUp || !w.followUp.answeredAt) continue;
+      if (WEEKLY_API.getWeekStart(w.followUp.answeredAt) === currentWeekStart) {
+        if (!best || w.followUp.answeredAt > best.followUp.answeredAt) {
+          best = w;
+        }
+      }
+    }
+    return best;
+  }
+
+  function resetFollowUpSelectionUI() {
+    selectedFollowUpAnswer = null;
+    var card = document.getElementById('pp-followup');
+    if (card) {
+      var btns = card.querySelectorAll('.pp-followup-btn[data-answer]');
+      for (var i = 0; i < btns.length; i++) {
+        if (btns[i].getAttribute('data-answer') !== 'skipped') {
+          btns[i].setAttribute('aria-pressed', 'false');
+        }
+      }
+    }
+    var noteWrap = document.getElementById('pp-followup-note-wrap');
+    var noteInput = document.getElementById('pp-followup-note');
+    var actionsWrap = document.getElementById('pp-followup-actions');
+    var saveBtn = document.getElementById('pp-followup-save');
+    if (noteWrap) noteWrap.classList.add('pp-hidden');
+    if (noteInput) noteInput.value = '';
+    if (actionsWrap) actionsWrap.classList.add('pp-hidden');
+    if (saveBtn) saveBtn.disabled = true;
+  }
+
+  function selectFollowUpAnswer(answer) {
+    if (answer !== 'yes' && answer !== 'partially' && answer !== 'no') return;
+    selectedFollowUpAnswer = answer;
+    var card = document.getElementById('pp-followup');
+    if (card) {
+      var btns = card.querySelectorAll('.pp-followup-btn[data-answer]');
+      for (var i = 0; i < btns.length; i++) {
+        var btnAns = btns[i].getAttribute('data-answer');
+        if (btnAns !== 'skipped') {
+          btns[i].setAttribute('aria-pressed', btnAns === answer ? 'true' : 'false');
+        }
+      }
+    }
+    var noteWrap = document.getElementById('pp-followup-note-wrap');
+    var actionsWrap = document.getElementById('pp-followup-actions');
+    var saveBtn = document.getElementById('pp-followup-save');
+    if (noteWrap) noteWrap.classList.remove('pp-hidden');
+    if (actionsWrap) actionsWrap.classList.remove('pp-hidden');
+    if (saveBtn) saveBtn.disabled = false;
+  }
+
+  function renderFollowUpSection(nowInput) {
+    var card = document.getElementById('pp-followup');
+    var summary = document.getElementById('pp-followup-summary');
+    if (!card) return;
+    var now = nowInput instanceof Date ? nowInput : new Date();
+    var currentWeekStart = WEEKLY_API.getWeekStart(now);
+    var target = WEEKLY_API.findFollowUpTarget(weeklyState.weeks, currentWeekStart);
+
+    if (target) {
+      if (followUpTargetWeekStart !== target.weekStart) {
+        followUpTargetWeekStart = target.weekStart;
+        resetFollowUpSelectionUI();
+      }
+      var textEl = document.getElementById('pp-followup-text');
+      var dateEl = document.getElementById('pp-followup-date');
+      if (textEl) textEl.textContent = target.commitment;
+      if (dateEl) {
+        var dateLabel = WEEKLY_API.formatShortDate(target.committedAt || target.weekStart);
+        dateEl.textContent = dateLabel ? 'Set on ' + dateLabel : '';
+      }
+      if (summary) {
+        summary.textContent = '';
+        summary.classList.add('pp-hidden');
+      }
+      card.classList.remove('pp-hidden');
+      return;
+    }
+
+    followUpTargetWeekStart = null;
+    resetFollowUpSelectionUI();
+    card.classList.add('pp-hidden');
+
+    if (summary) {
+      var answered = findAnsweredFollowUpThisWeek(weeklyState, currentWeekStart);
+      if (answered && answered.followUp) {
+        summary.textContent = 'You answered: ' + WEEKLY_API.formatFollowUpAnswer(answered.followUp);
+        summary.classList.remove('pp-hidden');
+      } else {
+        summary.textContent = '';
+        summary.classList.add('pp-hidden');
+      }
+    }
+  }
+
+  function persistFollowUpAnswer(answer, note) {
+    if (!followUpTargetWeekStart || !WEEKLY_API.validateFollowUpAnswer(answer)) return;
+    var targetWeek = followUpTargetWeekStart;
+    var now = new Date();
+    var cleanNote = (answer === 'skipped') ? null : note;
+    saveWeeklyState(function (current) {
+      return {
+        schemaVersion: WEEKLY_API.SCHEMA_VERSION,
+        weeks: WEEKLY_API.recordFollowUp(current.weeks, targetWeek, answer, cleanNote, now)
+      };
+    }).then(function () {
+      followUpTargetWeekStart = null;
+      resetFollowUpSelectionUI();
+      renderWeeklySection(now);
+      announceWeeklyStatus('Follow-up saved: ' + WEEKLY_API.formatFollowUpAnswer({ answer: answer }) + '.');
+    }).catch(function (err) {
+      console.warn('[Pause] follow-up save failed', err);
+      announceWeeklyStatus('Could not save follow-up answer.');
+    });
   }
 
   function renderWeeklySection(nowInput) {
@@ -1030,6 +1166,7 @@
     var eligible = WEEKLY_API.isRitualEligible(weeklyState, allLog, now);
     var showReflection = eligible || (weeklyReopened && isSkipped);
 
+    renderFollowUpSection(now);
     renderPastCommitments();
 
     if (insFooter) {
@@ -1160,6 +1297,39 @@
     });
   }
 
+  function initFollowUpEvents() {
+    var card = document.getElementById('pp-followup');
+    if (!card) return;
+    var btns = card.querySelectorAll('.pp-followup-btn[data-answer]');
+    for (var i = 0; i < btns.length; i++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          var answer = btn.getAttribute('data-answer');
+          if (answer === 'skipped') {
+            persistFollowUpAnswer('skipped', null);
+          } else {
+            selectFollowUpAnswer(answer);
+          }
+        });
+      })(btns[i]);
+    }
+    var saveBtn = document.getElementById('pp-followup-save');
+    if (saveBtn) {
+      saveBtn.addEventListener('click', function () {
+        if (!selectedFollowUpAnswer) return;
+        var noteInput = document.getElementById('pp-followup-note');
+        var rawNote = noteInput ? noteInput.value.slice(0, WEEKLY_API.FOLLOW_UP_NOTE_MAX_CHARS) : '';
+        persistFollowUpAnswer(selectedFollowUpAnswer, rawNote);
+      });
+    }
+    var changeBtn = document.getElementById('pp-followup-change');
+    if (changeBtn) {
+      changeBtn.addEventListener('click', function () {
+        resetFollowUpSelectionUI();
+      });
+    }
+  }
+
   function initWeeklyEvents() {
     var ta = document.getElementById('pp-weekly-commitment');
     var saveBtn = document.getElementById('pp-weekly-save');
@@ -1185,6 +1355,7 @@
     }
   }
 
+  initFollowUpEvents();
   initWeeklyEvents();
 
   readSettings().then(function (s) {
