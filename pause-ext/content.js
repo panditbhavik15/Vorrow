@@ -12,6 +12,7 @@
   const resolveHostKey = SETTINGS_API.resolveHostKey;
   const DAY_GATE_KEY = 'pause_day_gate_v1';
   const SESSION_GATE_KEY = 'pause_session_gate_v1';
+  const ONBOARDING_KEY = 'pause_onboarding_v1';
   const MAX_LOG = 500;
   const AFTER_DELAY_MS = 15000;
   const TRIAGE_THRESHOLD = 0;
@@ -32,8 +33,44 @@
   let settings = mergeSettings(undefined, SUPPORTED_HOSTS);
   let dayGateDate = '';
   let sessionGateDone = false;
+  let onboardingSeen = true;
+  let hasLogEntries = false;
   let confBeforeSel = null;
   let confAfterSel = null;
+
+  function isFirstRunForGate(logEntries, onboardingState) {
+    var seen = !!(onboardingState && typeof onboardingState === 'object' && !Array.isArray(onboardingState) && onboardingState.seen === true);
+    var list = Array.isArray(logEntries) ? logEntries : [];
+    return !seen && list.length === 0;
+  }
+
+  function updateOnboardingTooltip(panelRef) {
+    if (!panelRef) return;
+    var existing = panelRef.querySelector('.pp-onboarding-tip');
+    var shouldShow = !onboardingSeen && !hasLogEntries;
+    if (!shouldShow) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+    var tip = document.createElement('div');
+    tip.className = 'pp-onboarding-tip';
+    tip.innerHTML = '<span>This is Vorrow. Write your first thought before the AI answers. </span><button type="button" class="pp-onboarding-tip-btn" aria-label="Help">Got it</button>';
+    var btn = tip.querySelector('.pp-onboarding-tip-btn');
+    if (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        onboardingSeen = true;
+        tip.remove();
+        chrome.storage.local.set({ [ONBOARDING_KEY]: { seen: true } }).catch(function (err) {
+          console.warn('[Pause] onboarding save failed', err);
+        });
+      });
+    }
+    var titleEl = panelRef.querySelector('.pp-title');
+    if (titleEl) panelRef.insertBefore(tip, titleEl);
+    else panelRef.prepend(tip);
+  }
 
   function hostsFor(name) {
     for (var i = 0; i < SITE_DEFINITIONS.length; i++) {
@@ -640,11 +677,13 @@
       });
     }
     setConfUI(panel, confBeforeSel);
+    updateOnboardingTooltip(panel);
     applyMomentum(panel);
   }
 
   function showPanel() {
     buildPanel();
+    updateOnboardingTooltip(panel);
     panel.classList.remove('hidden');
   }
 
@@ -950,6 +989,11 @@
           dayGateDate = g.date || '';
           updatePanelVisibility();
         }
+        if (changes[ONBOARDING_KEY]) {
+          var ob = changes[ONBOARDING_KEY].newValue;
+          onboardingSeen = !!(ob && typeof ob === 'object' && !Array.isArray(ob) && ob.seen === true);
+          if (panel) updateOnboardingTooltip(panel);
+        }
       } else if (areaName === 'session') {
         if (changes[SESSION_GATE_KEY]) {
           var s2 = changes[SESSION_GATE_KEY].newValue || {};
@@ -961,21 +1005,24 @@
   }
 
   Promise.all([
-    chrome.storage.local.get([SETTINGS_KEY, DAY_GATE_KEY, STORE_KEY]),
+    chrome.storage.local.get([SETTINGS_KEY, DAY_GATE_KEY, STORE_KEY, ONBOARDING_KEY]),
     chrome.storage.session.get(SESSION_GATE_KEY).catch(function () { return {}; })
   ]).then(function (results) {
     var localData = results[0] || {};
     var sessionData = results[1] || {};
+    var initialLog = Array.isArray(localData[STORE_KEY]) ? localData[STORE_KEY] : [];
     settings = mergeSettings(localData[SETTINGS_KEY], SUPPORTED_HOSTS);
     dayGateDate = (localData[DAY_GATE_KEY] || {}).date || '';
     sessionGateDone = !!((sessionData[SESSION_GATE_KEY] || {}).done);
+    hasLogEntries = initialLog.length > 0;
+    onboardingSeen = !isFirstRunForGate(initialLog, localData[ONBOARDING_KEY]);
     var siteEnabled = isEnabledForCurrentHost();
     if (siteEnabled) {
       buildPanel();
     } else {
       disableActiveUI();
     }
-    var readyMomentum = momentumTier(localData[STORE_KEY] || [], settings.adaptive).tier;
+    var readyMomentum = momentumTier(initialLog, settings.adaptive).tier;
     console.log('[Pause] adapter: ' + SITE_NAME + ' (' + location.hostname + ', enabled: ' + (siteEnabled ? 'on' : 'off') + ', sync: ' + (HAS_ON_CHANGED ? 'onChanged' : 'per-send') + ')');
     console.log('[Pause] ready (frequency: ' + settings.frequency + ', triage: ' + (settings.triage ? 'on' : 'off') + ', confidence: on, mode: ' + settings.mode + ', focus: ' + (settings.focusMode ? 'on' : 'off') + ', coach: ' + (settings.coach ? 'on' : 'off') + ', momentum: ' + readyMomentum + ')');
   });

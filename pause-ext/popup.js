@@ -9,12 +9,13 @@
   const mergeSettings = SETTINGS_API.mergeSettings;
   const SETTINGS_COALESCE_MS = 300;
   const COACH_KEY = 'pause_coach_v1';
+  const ONBOARDING_KEY = 'pause_onboarding_v1';
   const WEEKLY_API = globalThis.VorrowWeekly;
   const WEEKLY_KEY = WEEKLY_API.WEEKLY_KEY;
   const DAY_GATE_KEY = 'pause_day_gate_v1';
   const SESSION_GATE_KEY = 'pause_session_gate_v1';
   const PROMPT_MAX = 140;
-  const EMPTY_HTML = 'No entries yet.<br>Send a prompt with a thought to see it here.';
+  const EMPTY_HTML = 'No entries yet. Your reflections will appear here after your first check-in.';
   const NO_MATCH_HTML = 'No entries match these filters.';
 
   let allLog = [];
@@ -154,10 +155,19 @@
     filters.host = sel.value;
   }
 
+  function updateExportEmptyNote() {
+    var note = document.getElementById('pp-export-empty-note');
+    if (!note) return;
+    var hasLog = Array.isArray(allLog) && allLog.length > 0;
+    var hasWeeks = !!(weeklyState && Array.isArray(weeklyState.weeks) && weeklyState.weeks.length > 0);
+    note.classList.toggle('pp-hidden', hasLog || hasWeeks);
+  }
+
   function renderList() {
     var list = document.getElementById('pp-list');
     var count = document.getElementById('pp-count');
     var total = allLog.length;
+    updateExportEmptyNote();
     if (!total) {
       count.textContent = '';
       list.innerHTML = '<div class="pp-empty">' + EMPTY_HTML + '</div>';
@@ -593,6 +603,15 @@
   }
 
   function renderInsights() {
+    var emptyEl = document.getElementById('pp-insights-empty');
+    var dataEl = document.getElementById('pp-insights-data');
+    if (!allLog.length) {
+      if (emptyEl) emptyEl.classList.remove('pp-hidden');
+      if (dataEl) dataEl.classList.add('pp-hidden');
+      return;
+    }
+    if (emptyEl) emptyEl.classList.add('pp-hidden');
+    if (dataEl) dataEl.classList.remove('pp-hidden');
     var ins = computeInsights(allLog);
     setInsightText('pp-streak', ins.streak > 0 ? ins.streak + '-day streak' : 'No streak yet');
     setInsightText('pp-stat-total', String(ins.total));
@@ -1324,6 +1343,7 @@
 
     renderFollowUpSection(now);
     renderPastCommitments();
+    updateExportEmptyNote();
 
     if (insFooter) {
       if (isSkipped && !weeklyReopened) insFooter.classList.remove('pp-hidden');
@@ -1511,6 +1531,76 @@
     }
   }
 
+  function normalizeOnboardingState(raw) {
+    return {
+      seen: !!(raw && typeof raw === 'object' && !Array.isArray(raw) && raw.seen === true)
+    };
+  }
+
+  // First-run rule: show onboarding only when `seen` is false AND the log is
+  // empty. Existing users upgrading with entries get `seen: true` silently.
+  function isFirstRun(logEntries, onboardingState) {
+    var list = Array.isArray(logEntries) ? logEntries : [];
+    return !normalizeOnboardingState(onboardingState).seen && list.length === 0;
+  }
+
+  function setOnboardingSeen() {
+    return chrome.storage.local.set({ [ONBOARDING_KEY]: { seen: true } }).catch(function (err) {
+      console.warn('[Pause] onboarding save failed', err);
+    });
+  }
+
+  function focusFirstPopupControl() {
+    var focusable = document.querySelector(
+      'body button:not([disabled]):not(.pp-onboarding-dismiss), body select:not([disabled]), body input:not([disabled]):not([type="file"])'
+    );
+    if (focusable && focusable.offsetParent !== null && typeof focusable.focus === 'function') {
+      focusable.focus();
+    } else if (document.body && typeof document.body.focus === 'function') {
+      document.body.focus();
+    }
+  }
+
+  function dismissOnboarding() {
+    var overlay = document.getElementById('pp-onboarding');
+    if (!overlay || overlay.classList.contains('pp-hidden')) return;
+    overlay.classList.add('pp-hidden');
+    setOnboardingSeen();
+    focusFirstPopupControl();
+  }
+
+  function renderOnboarding(logEntries, onboardingRaw) {
+    var overlay = document.getElementById('pp-onboarding');
+    if (!overlay) return;
+    var state = normalizeOnboardingState(onboardingRaw);
+    if (!state.seen && Array.isArray(logEntries) && logEntries.length > 0) {
+      // Upgrade path: existing user already has reflections; mark seen silently.
+      overlay.classList.add('pp-hidden');
+      setOnboardingSeen();
+      return;
+    }
+    if (isFirstRun(logEntries, state)) {
+      overlay.classList.remove('pp-hidden');
+      var btn = document.getElementById('pp-onboarding-dismiss');
+      if (btn) btn.focus();
+    } else {
+      overlay.classList.add('pp-hidden');
+    }
+  }
+
+  function initOnboardingEvents() {
+    var btn = document.getElementById('pp-onboarding-dismiss');
+    if (btn) btn.addEventListener('click', dismissOnboarding);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var overlay = document.getElementById('pp-onboarding');
+      if (overlay && !overlay.classList.contains('pp-hidden')) {
+        dismissOnboarding();
+      }
+    });
+  }
+
+  initOnboardingEvents();
   initFollowUpEvents();
   initWeeklyEvents();
 
@@ -1541,7 +1631,9 @@
 
   // Batched popup init read: fetch every key needed on popup open in one call
   // and distribute slices via function parameters (no shared global cache).
-  chrome.storage.local.get([STORE_KEY, SETTINGS_KEY, WEEKLY_KEY, COACH_KEY]).then(function (data) {
+  // To reset onboarding for testing: delete `pause_onboarding_v1` in DevTools
+  // Extension Storage (with an empty log) and reload the popup.
+  chrome.storage.local.get([STORE_KEY, SETTINGS_KEY, WEEKLY_KEY, COACH_KEY, ONBOARDING_KEY]).then(function (data) {
     var d = data || {};
     latestSettings = mergeSettings(d[SETTINGS_KEY], SUPPORTED_HOSTS);
     applySettingsToUI(latestSettings);
@@ -1550,6 +1642,7 @@
     rebuildHostOptions();
     renderList();
     renderWeeklySection(new Date());
+    renderOnboarding(allLog, d[ONBOARDING_KEY]);
     if (typeof window.__vorrowInitCoach === 'function') {
       var initCoachFn = window.__vorrowInitCoach;
       delete window.__vorrowInitCoach;
