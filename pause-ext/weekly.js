@@ -629,6 +629,69 @@
     };
   }
 
+  // Pure aggregate of follow-up answers across committed weeks.
+  // - Weeks without a non-empty `commitment` are ignored completely.
+  // - `rate` is the raw ratio `yes / answered` in [0, 1], or null if
+  //   `answered === 0`. `partially` is excluded from numerator (reported
+  //   separately) and `skipped` is excluded from both numerator and denominator.
+  // - Malformed/unknown `followUp.answer` values are ignored without throwing.
+  // - `recentAnswers` is newest-first by `weekStart`, capped at 5, and
+  //   includes skipped answers.
+  // Not memoized because `weeks` is capped at 52 entries (negligible cost).
+  function computeFollowThrough(weeks) {
+    var result = {
+      answered: 0,
+      skipped: 0,
+      pending: 0,
+      yes: 0,
+      partially: 0,
+      no: 0,
+      rate: null,
+      lastAnswered: null,
+      recentAnswers: []
+    };
+    if (!Array.isArray(weeks) || !weeks.length) return result;
+    var answeredList = [];
+    for (var i = 0; i < weeks.length; i++) {
+      var w = weeks[i];
+      if (!isPlainObject(w)) continue;
+      if (typeof w.weekStart !== 'string' || !parseYmdLocal(w.weekStart)) continue;
+      if (typeof w.commitment !== 'string' || w.commitment.trim().length === 0) continue;
+
+      if (w.followUp === null || w.followUp === undefined) {
+        result.pending++;
+        continue;
+      }
+      if (!isPlainObject(w.followUp) || !validateFollowUpAnswer(w.followUp.answer)) {
+        continue;
+      }
+      var ans = w.followUp.answer;
+      var note = normalizeFollowUpNote(w.followUp.note);
+      if (ans === 'yes') {
+        result.yes++;
+        result.answered++;
+      } else if (ans === 'partially') {
+        result.partially++;
+        result.answered++;
+      } else if (ans === 'no') {
+        result.no++;
+        result.answered++;
+      } else if (ans === 'skipped') {
+        result.skipped++;
+      }
+      answeredList.push({
+        weekStart: w.weekStart,
+        answer: ans,
+        note: note
+      });
+    }
+    answeredList.sort(compareWeeksDesc);
+    result.rate = result.answered > 0 ? (result.yes / result.answered) : null;
+    result.lastAnswered = answeredList.length > 0 ? answeredList[0] : null;
+    result.recentAnswers = answeredList.slice(0, PAST_COMMITMENTS_LIMIT);
+    return result;
+  }
+
   var api = {
     WEEKLY_KEY: WEEKLY_KEY,
     SCHEMA_VERSION: SCHEMA_VERSION,
@@ -637,6 +700,7 @@
     FOLLOW_UP_NOTE_MAX_CHARS: FOLLOW_UP_NOTE_MAX_CHARS,
     PAST_COMMITMENTS_LIMIT: PAST_COMMITMENTS_LIMIT,
     memoizeBy: memoizeBy,
+    computeFollowThrough: computeFollowThrough,
     getWeekStart: getWeekStart,
     formatWeekRange: formatWeekRange,
     formatWeekOf: formatWeekOf,

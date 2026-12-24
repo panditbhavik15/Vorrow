@@ -855,6 +855,50 @@
     font-weight: 600;
   }
   .pp-onboarding-dismiss:hover { background: #3669e8; }
+  .pp-followthrough {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #2a2d35;
+  }
+  .pp-followthrough-title {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .pp-followthrough-suffix {
+    font-weight: 400;
+    font-size: 11px;
+  }
+  .pp-followthrough-breakdown {
+    margin: 6px 0 0;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .pp-followthrough-pending {
+    margin: 6px 0 0;
+    font-size: 11px;
+    line-height: 1.4;
+  }
+  .pp-followthrough-recent-label {
+    margin: 8px 0 4px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .pp-followthrough-recent {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .pp-followthrough-recent li {
+    font-size: 11px;
+    line-height: 1.4;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
   @media (prefers-reduced-motion: reduce) {
     .pp-switch-input,
     .pp-switch-input::after,
@@ -1018,6 +1062,19 @@
       </thead>
       <tbody id="pp-mode-tbody"></tbody>
     </table>
+    <div id="pp-follow-through" class="pp-followthrough pp-hidden">
+      <h3 class="pp-followthrough-title">Follow-through</h3>
+      <div class="pp-stat" id="pp-ft-tile" aria-label="Followed through">
+        <span class="pp-stat-label">Followed through</span>
+        <span class="pp-stat-value" id="pp-ft-value">—</span>
+      </div>
+      <p class="pp-followthrough-breakdown pp-empty-note" id="pp-ft-breakdown"></p>
+      <p class="pp-followthrough-pending pp-empty-note pp-hidden" id="pp-ft-pending"></p>
+      <div id="pp-ft-recent-wrap" class="pp-hidden">
+        <div class="pp-followthrough-recent-label pp-empty-note">Recent answers</div>
+        <ul class="pp-followthrough-recent pp-empty-note" id="pp-ft-recent"></ul>
+      </div>
+    </div>
     <button type="button" id="pp-trends-toggle" aria-expanded="false">Trends</button>
     <div id="pp-trends" class="pp-trends-hidden">
       <div class="pp-stat"><span class="pp-stat-label">Weekly volume</span><span class="pp-stat-value" id="pp-trend-volume"></span></div>

@@ -602,6 +602,70 @@
     if (el) el.textContent = text;
   }
 
+  function renderFollowThroughSection(container, ft) {
+    if (!container) return;
+    var hasAnyCommitted = (ft.answered + ft.skipped + ft.pending) > 0;
+    if (!hasAnyCommitted) {
+      container.classList.add('pp-hidden');
+      return;
+    }
+
+    var tileEl = document.getElementById('pp-ft-tile');
+    var valueEl = document.getElementById('pp-ft-value');
+    var breakdownEl = document.getElementById('pp-ft-breakdown');
+    var pendingEl = document.getElementById('pp-ft-pending');
+    var recentWrap = document.getElementById('pp-ft-recent-wrap');
+    var recentList = document.getElementById('pp-ft-recent');
+
+    if (valueEl) {
+      if (ft.rate !== null) {
+        var pct = Math.round(ft.rate * 100);
+        var suffix = ' (' + ft.yes + ' of ' + ft.answered + ')';
+        valueEl.innerHTML = esc(pct + '%') + '<span class="pp-followthrough-suffix pp-empty-note">' + esc(suffix) + '</span>';
+        if (tileEl) tileEl.setAttribute('aria-label', 'Followed through: ' + pct + '%' + suffix);
+      } else {
+        valueEl.textContent = '\u2014';
+        if (tileEl) tileEl.setAttribute('aria-label', 'Followed through: \u2014');
+      }
+    }
+
+    if (breakdownEl) {
+      breakdownEl.textContent =
+        'Yes: ' + ft.yes + ' \u00b7 Partially: ' + ft.partially +
+        ' \u00b7 No: ' + ft.no + ' \u00b7 Skipped: ' + ft.skipped;
+    }
+
+    if (pendingEl) {
+      if (ft.answered + ft.skipped === 0 && ft.pending > 0) {
+        pendingEl.textContent = ft.pending + (ft.pending === 1 ? ' commitment' : ' commitments') + ' awaiting a follow-up check-in.';
+        pendingEl.classList.remove('pp-hidden');
+      } else {
+        pendingEl.textContent = '';
+        pendingEl.classList.add('pp-hidden');
+      }
+    }
+
+    if (recentWrap && recentList) {
+      if (ft.recentAnswers.length > 0) {
+        var items = [];
+        for (var i = 0; i < ft.recentAnswers.length; i++) {
+          var item = ft.recentAnswers[i];
+          var label = WEEKLY_API.formatWeekOf(item.weekStart);
+          var ans = WEEKLY_API.formatFollowUpAnswer({ answer: item.answer });
+          var line = label + ' \u2014 ' + ans + (item.note ? (' \u2014 ' + item.note) : '');
+          items.push('<li title="' + esc(line) + '">' + esc(line) + '</li>');
+        }
+        recentList.innerHTML = items.join('');
+        recentWrap.classList.remove('pp-hidden');
+      } else {
+        recentList.innerHTML = '';
+        recentWrap.classList.add('pp-hidden');
+      }
+    }
+
+    container.classList.remove('pp-hidden');
+  }
+
   function renderInsights() {
     var emptyEl = document.getElementById('pp-insights-empty');
     var dataEl = document.getElementById('pp-insights-data');
@@ -634,6 +698,9 @@
       }
       tbody.innerHTML = rows.join('');
     }
+    var ftContainer = document.getElementById('pp-follow-through');
+    // Not memoized: runs only on <= 52 weekly entries (negligible cost).
+    renderFollowThroughSection(ftContainer, WEEKLY_API.computeFollowThrough(weeklyState.weeks, new Date()));
   }
 
   function computeTrends(log, now) {
@@ -1320,6 +1387,8 @@
       followUpTargetWeekStart = null;
       resetFollowUpSelectionUI();
       renderWeeklySection(now);
+      var insSec = document.getElementById('pp-insights');
+      if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
       announceWeeklyStatus('Follow-up saved: ' + WEEKLY_API.formatFollowUpAnswer({ answer: answer }) + '.');
     }).catch(function (err) {
       console.warn('[Pause] follow-up save failed', err);
