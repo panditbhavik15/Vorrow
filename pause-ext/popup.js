@@ -7,7 +7,8 @@
   const SUPPORTED_HOSTS = SETTINGS_API.SUPPORTED_HOSTS;
   const SUPPORTED_HOST_ENTRIES = SETTINGS_API.SUPPORTED_HOST_ENTRIES;
   const mergeSettings = SETTINGS_API.mergeSettings;
-  const SETTINGS_DEBOUNCE_MS = 150;
+  const SETTINGS_COALESCE_MS = 300;
+  const COACH_KEY = 'pause_coach_v1';
   const WEEKLY_API = globalThis.VorrowWeekly;
   const WEEKLY_KEY = WEEKLY_API.WEEKLY_KEY;
   const DAY_GATE_KEY = 'pause_day_gate_v1';
@@ -25,6 +26,7 @@
   let filters = { search: '', host: '', flag: '', mode: '' };
   let settingsWriteTimer = null;
   let pendingSettingsPatch = null;
+  let latestSettings = mergeSettings(null, SUPPORTED_HOSTS);
   let settingsWriteQueue = Promise.resolve();
   let controlInputs = {};
 
@@ -500,7 +502,7 @@
     };
   }
 
-  function computeInsights(log) {
+  function computeInsightsRaw(log) {
     var list = Array.isArray(log) ? log : [];
     var total = list.length;
     var days = {};
@@ -559,6 +561,31 @@
       byMode: byMode
     };
   }
+
+  // Fingerprint covers entry count, largest id, and largest timestamp
+  // (updatedAt / createdAt / ts) plus today's local day key for streak accuracy.
+  function insightsFingerprint(log) {
+    var todayKey = localDayKey(Date.now()) || '';
+    var list = Array.isArray(log) ? log : [];
+    if (!list.length) return todayKey + ':0::';
+    var maxId = '';
+    var maxTime = '';
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (!e || typeof e !== 'object') continue;
+      if (e.id != null) {
+        var idStr = String(e.id);
+        if (idStr > maxId) maxId = idStr;
+      }
+      var tVal = e.updatedAt != null ? String(e.updatedAt)
+        : (e.createdAt != null ? String(e.createdAt)
+          : (typeof e.ts === 'number' && isFinite(e.ts) ? String(e.ts) : ''));
+      if (tVal > maxTime) maxTime = tVal;
+    }
+    return todayKey + ':' + list.length + ':' + maxId + ':' + maxTime;
+  }
+
+  var computeInsights = WEEKLY_API.memoizeBy(computeInsightsRaw, insightsFingerprint);
 
   function setInsightText(id, text) {
     var el = document.getElementById(id);
@@ -747,6 +774,8 @@
     }
   }
 
+  // Synchronous flush helper so `pagehide` / `visibilitychange(hidden)` writes
+  // the coalesced settings object immediately before the popup unloads.
   function flushPendingSettingsWrite() {
     if (settingsWriteTimer) {
       clearTimeout(settingsWriteTimer);
@@ -755,19 +784,26 @@
     if (!pendingSettingsPatch) return settingsWriteQueue;
     var patch = pendingSettingsPatch;
     pendingSettingsPatch = null;
-    return writeSettings(patch);
+    latestSettings = applyPatchToSettings(latestSettings, patch);
+    var snapshot = applyPatchToSettings(latestSettings, null);
+    var p = chrome.storage.local.set({ [SETTINGS_KEY]: snapshot });
+    settingsWriteQueue = settingsWriteQueue.then(function () { return p; });
+    return p;
   }
 
-  // Debounce rapid control flips by 150ms while accumulating all changed keys.
+  // Fixed 300ms coalescing window from the first toggle in a burst.
+  // Subsequent toggles merge into `pendingSettingsPatch` without resetting the
+  // timer, so rapid multi-toggle bursts produce a single storage.local.set.
   function scheduleSettingsWrite(patch) {
+    latestSettings = applyPatchToSettings(latestSettings, patch);
     mergePendingPatch(patch);
-    if (settingsWriteTimer) clearTimeout(settingsWriteTimer);
+    if (settingsWriteTimer) return;
     settingsWriteTimer = setTimeout(function () {
       settingsWriteTimer = null;
       flushPendingSettingsWrite().catch(function (err) {
         console.warn('[Pause] settings write failed', err);
       });
-    }, SETTINGS_DEBOUNCE_MS);
+    }, SETTINGS_COALESCE_MS);
   }
 
   function setSwitchStateLabel(el, enabled) {
@@ -1000,47 +1036,40 @@
 
   document.getElementById('pp-frequency').addEventListener('change', function (e) {
     var freq = e.target.value;
-    writeSettings({ frequency: freq }).then(function () {
-      if (freq === 'day') return chrome.storage.local.remove(DAY_GATE_KEY);
-      if (freq === 'session') return chrome.storage.session.remove(SESSION_GATE_KEY).catch(function () {});
-    }).then(function () {
-      console.log('[Pause] frequency set to ' + freq);
-    });
+    scheduleSettingsWrite({ frequency: freq });
+    if (freq === 'day') chrome.storage.local.remove(DAY_GATE_KEY);
+    if (freq === 'session') chrome.storage.session.remove(SESSION_GATE_KEY).catch(function () {});
+    console.log('[Pause] frequency set to ' + freq);
   });
 
   document.getElementById('pp-mode').addEventListener('change', function (e) {
     var mode = e.target.value;
-    writeSettings({ mode: mode }).then(function () {
-      console.log('[Pause] mode set to ' + mode);
-    });
+    scheduleSettingsWrite({ mode: mode });
+    console.log('[Pause] mode set to ' + mode);
   });
 
   document.getElementById('pp-focus').addEventListener('change', function (e) {
     var enabled = e.target.checked;
-    writeSettings({ focusMode: enabled }).then(function () {
-      console.log('[Pause] focus mode ' + (enabled ? 'on' : 'off'));
-    });
+    scheduleSettingsWrite({ focusMode: enabled });
+    console.log('[Pause] focus mode ' + (enabled ? 'on' : 'off'));
   });
 
   document.getElementById('pp-triage').addEventListener('change', function (e) {
     var enabled = e.target.checked;
-    writeSettings({ triage: enabled }).then(function () {
-      console.log('[Pause] triage ' + (enabled ? 'on' : 'off'));
-    });
+    scheduleSettingsWrite({ triage: enabled });
+    console.log('[Pause] triage ' + (enabled ? 'on' : 'off'));
   });
 
   document.getElementById('pp-coach').addEventListener('change', function (e) {
     var enabled = e.target.checked;
-    writeSettings({ coach: enabled }).then(function () {
-      console.log('[Pause] coach ' + (enabled ? 'on' : 'off'));
-    });
+    scheduleSettingsWrite({ coach: enabled });
+    console.log('[Pause] coach ' + (enabled ? 'on' : 'off'));
   });
 
   document.getElementById('pp-adaptive').addEventListener('change', function (e) {
     var enabled = e.target.checked;
-    writeSettings({ adaptive: enabled }).then(function () {
-      console.log('[Pause] adaptive panel ' + (enabled ? 'on' : 'off'));
-    });
+    scheduleSettingsWrite({ adaptive: enabled });
+    console.log('[Pause] adaptive panel ' + (enabled ? 'on' : 'off'));
   });
 
   buildSiteControls();
@@ -1485,16 +1514,47 @@
   initFollowUpEvents();
   initWeeklyEvents();
 
-  readSettings().then(function (s) {
-    applySettingsToUI(s);
-  });
+  if (window.__vorrowDebug) {
+    window.__vorrowStorageAudit = async function () {
+      var getBytes = (chrome.storage.local && typeof chrome.storage.local.getBytesInUse === 'function')
+        ? function (key) { return chrome.storage.local.getBytesInUse(key); }
+        : function () { return Promise.resolve(0); };
+      var res = await Promise.all([
+        getBytes(STORE_KEY),
+        getBytes(WEEKLY_KEY),
+        getBytes(SETTINGS_KEY),
+        chrome.storage.local.get([STORE_KEY, WEEKLY_KEY])
+      ]);
+      var raw = res[3] || {};
+      var logArr = Array.isArray(raw[STORE_KEY]) ? raw[STORE_KEY] : [];
+      var wkObj = raw[WEEKLY_KEY];
+      var wkArr = (wkObj && Array.isArray(wkObj.weeks)) ? wkObj.weeks : [];
+      return {
+        logBytes: res[0] || 0,
+        weeklyBytes: res[1] || 0,
+        settingsBytes: res[2] || 0,
+        logCount: logArr.length,
+        weeklyCount: wkArr.length
+      };
+    };
+  }
 
-  chrome.storage.local.get([STORE_KEY, WEEKLY_KEY]).then(function (data) {
-    allLog = data[STORE_KEY] || [];
-    weeklyState = WEEKLY_API.normalizeWeeklyState(data[WEEKLY_KEY]);
+  // Batched popup init read: fetch every key needed on popup open in one call
+  // and distribute slices via function parameters (no shared global cache).
+  chrome.storage.local.get([STORE_KEY, SETTINGS_KEY, WEEKLY_KEY, COACH_KEY]).then(function (data) {
+    var d = data || {};
+    latestSettings = mergeSettings(d[SETTINGS_KEY], SUPPORTED_HOSTS);
+    applySettingsToUI(latestSettings);
+    allLog = Array.isArray(d[STORE_KEY]) ? d[STORE_KEY] : [];
+    weeklyState = WEEKLY_API.normalizeWeeklyState(d[WEEKLY_KEY]);
     rebuildHostOptions();
     renderList();
     renderWeeklySection(new Date());
+    if (typeof window.__vorrowInitCoach === 'function') {
+      var initCoachFn = window.__vorrowInitCoach;
+      delete window.__vorrowInitCoach;
+      initCoachFn(d[COACH_KEY]);
+    }
   }).catch(function (err) {
     console.warn('[Pause] popup read failed', err);
   });
@@ -1815,13 +1875,13 @@
     }
   }
 
-  function initCoach() {
+  function initCoach(initialCoachSlice) {
     var presetEl = document.getElementById('pp-coach-preset');
     var ep = document.getElementById('pp-coach-endpoint');
     var modelEl = document.getElementById('pp-coach-model');
     var ky = document.getElementById('pp-coach-key');
     if (!ep || !ky) return;
-    readCoach().then(function (c) {
+    function applyCoachConfig(c) {
       if (presetEl) presetEl.value = c.preset || 'custom';
       ep.value = c.endpoint || '';
       if (modelEl) modelEl.value = c.model || 'gpt-4o-mini';
@@ -1834,6 +1894,13 @@
       } else if (c.endpoint) {
         setCoachStatus('ready');
       }
+    }
+    var raw = initialCoachSlice || {};
+    applyCoachConfig({
+      endpoint: raw.endpoint || '',
+      key: raw.key || '',
+      model: raw.model || 'gpt-4o-mini',
+      preset: raw.preset || 'custom'
     });
     if (presetEl) {
       presetEl.addEventListener('change', function () {
@@ -1869,10 +1936,6 @@
     });
   }
 
-  // call initCoach when DOM is ready
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initCoach);
-  } else {
-    initCoach();
-  }
+  // Invoked by the batched popup init read so Coach avoids a separate storage.get.
+  window.__vorrowInitCoach = initCoach;
 })();

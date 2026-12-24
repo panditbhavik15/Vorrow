@@ -610,6 +610,25 @@
     return out;
   }
 
+  // Pure single-entry memoization helper: replaces the cached entry whenever
+  // `keyFn` returns a different key (cap = 1, never grows unbounded).
+  function memoizeBy(fn, keyFn) {
+    var hasCache = false;
+    var lastKey = null;
+    var lastValue = undefined;
+    return function () {
+      var key = keyFn.apply(null, arguments);
+      if (hasCache && key === lastKey) {
+        return lastValue;
+      }
+      var nextValue = fn.apply(null, arguments);
+      lastKey = key;
+      lastValue = nextValue;
+      hasCache = true;
+      return nextValue;
+    };
+  }
+
   var api = {
     WEEKLY_KEY: WEEKLY_KEY,
     SCHEMA_VERSION: SCHEMA_VERSION,
@@ -617,6 +636,7 @@
     COMMITMENT_MAX_CHARS: COMMITMENT_MAX_CHARS,
     FOLLOW_UP_NOTE_MAX_CHARS: FOLLOW_UP_NOTE_MAX_CHARS,
     PAST_COMMITMENTS_LIMIT: PAST_COMMITMENTS_LIMIT,
+    memoizeBy: memoizeBy,
     getWeekStart: getWeekStart,
     formatWeekRange: formatWeekRange,
     formatWeekOf: formatWeekOf,

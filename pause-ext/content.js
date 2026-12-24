@@ -264,6 +264,8 @@
     return Promise.resolve();
   }
 
+  // Invariant: NEVER cache `findEditor()` / `findSendButton()` results across
+  // sends. SPA editors and submit buttons are frequently replaced in place.
   function findEditor() {
     for (var i = 0; i < EDITOR_SELECTORS.length; i++) {
       var el = document.querySelector(EDITOR_SELECTORS[i]);
@@ -825,7 +827,7 @@
     clearPanelState();
   }
 
-  document.addEventListener('keydown', function (e) {
+  function onKeyDown(e) {
     if (e.key === 'Escape') {
       var c = document.getElementById(FOCUS_ID);
       if (c) { c.remove(); return; }
@@ -856,9 +858,9 @@
         if (btn) btn.click();
       }
     }, 400);
-  }, true);
+  }
 
-  document.addEventListener('click', function (e) {
+  function onClick(e) {
     if (bypass) { bypass = false; return; }
     var btn = isSendButton(e.target);
     if (!btn) return;
@@ -884,9 +886,9 @@
         if (b) b.click();
       }
     }, 400);
-  }, true);
+  }
 
-  document.addEventListener('focusin', function (e) {
+  function onFocusIn(e) {
     var ed = findEditor();
     if (!ed) return;
     if (e.target === ed || ed.contains(e.target)) {
@@ -894,23 +896,41 @@
       if (!HAS_ON_CHANGED) refreshSettingsFromStorage();
       updatePanelVisibility();
     }
-  });
+  }
 
-  document.addEventListener('input', function (e) {
+  function onInput(e) {
     if (!isEnabledForCurrentHost() || !settings.triage) return;
     var ed = findEditor();
     if (!ed) return;
     if (e.target === ed || ed.contains(e.target)) {
       scheduleTriageCheck();
     }
-  }, true);
+  }
 
-  document.addEventListener('mousedown', function (e) {
+  function onMouseDown(e) {
     if (!panel || panel.classList.contains('hidden')) return;
     if (panel.contains(e.target)) return;
     if (activeEditor && (activeEditor === e.target || activeEditor.contains(e.target))) return;
     hidePanel();
-  });
+  }
+
+  // Register document-level listeners once per content-script lifetime using
+  // named module-scope handlers so SPA route changes never accumulate listeners.
+  var SEND_LISTENER_FLAG = '__vorrowSendListenersCount';
+  if (!window[SEND_LISTENER_FLAG]) {
+    document.addEventListener('keydown', onKeyDown, true);
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('input', onInput, true);
+    document.addEventListener('mousedown', onMouseDown);
+    window[SEND_LISTENER_FLAG] = 1;
+  }
+
+  if (window.__vorrowDebug) {
+    window.__vorrowDebugSendListenerCount = function () {
+      return window[SEND_LISTENER_FLAG] || 0;
+    };
+  }
 
   new MutationObserver(function () {
     if (panel && !document.body.contains(panel)) {
