@@ -16,11 +16,22 @@
 
   // Week start is fixed to Monday (local time) in this slice.
   // Making the week start day configurable is a future setting.
-  var WEEKDAYS_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  var MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var WEEKDAY_DAY_MONTH_FMT = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short'
+  });
+  var SHORT_DATE_FMT = new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric'
+  });
 
-  function pad2(n) {
-    return n < 10 ? '0' + n : '' + n;
+  function formatWeekdayDayMonth(date) {
+    var parts = WEEKDAY_DAY_MONTH_FMT.formatToParts(date);
+    var map = {};
+    for (var i = 0; i < parts.length; i++) map[parts[i].type] = parts[i].value;
+    return map.weekday + ' ' + map.day + ' ' + map.month;
   }
 
   function isPlainObject(v) {
@@ -61,7 +72,7 @@
   }
 
   function formatYmdLocal(date) {
-    return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate());
+    return date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
   }
 
   // Returns the local Monday ("YYYY-MM-DD") of the week containing `date`.
@@ -87,21 +98,19 @@
     var start = parseYmdLocal(weekStart);
     if (!start) return '';
     var end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-    var s = WEEKDAYS_SHORT[start.getDay()] + ' ' + start.getDate() + ' ' + MONTHS_SHORT[start.getMonth()];
-    var e = WEEKDAYS_SHORT[end.getDay()] + ' ' + end.getDate() + ' ' + MONTHS_SHORT[end.getMonth()];
-    return s + ' \u2013 ' + e;
+    return formatWeekdayDayMonth(start) + ' \u2013 ' + formatWeekdayDayMonth(end);
   }
 
   function formatWeekOf(weekStart) {
     var start = parseYmdLocal(weekStart);
     if (!start) return '';
-    return WEEKDAYS_SHORT[start.getDay()] + ' ' + start.getDate() + ' ' + MONTHS_SHORT[start.getMonth()];
+    return formatWeekdayDayMonth(start);
   }
 
   function formatShortDate(dateOrIso) {
     var d = toLocalDate(dateOrIso);
     if (!d) return '';
-    return d.getDate() + ' ' + MONTHS_SHORT[d.getMonth()] + ' ' + d.getFullYear();
+    return SHORT_DATE_FMT.format(d);
   }
 
   // Read-only adapters for pause_log_v1 entries.
@@ -413,14 +422,9 @@
     if (!Array.isArray(weeks)) return weeks;
     if (!validateFollowUpAnswer(answer)) return weeks;
     if (typeof weekStart !== 'string' || !weekStart) return weeks;
-    var foundIndex = -1;
-    for (var i = 0; i < weeks.length; i++) {
-      var w = weeks[i];
-      if (isPlainObject(w) && w.weekStart === weekStart) {
-        foundIndex = i;
-        break;
-      }
-    }
+    var foundIndex = weeks.findIndex(function (w) {
+      return isPlainObject(w) && w.weekStart === weekStart;
+    });
     if (foundIndex === -1) return weeks;
     var followUp = {
       answer: answer,
@@ -482,11 +486,9 @@
 
   function findWeekEntry(weeklyState, weekStart) {
     if (!isPlainObject(weeklyState) || !Array.isArray(weeklyState.weeks) || !weekStart) return null;
-    for (var i = 0; i < weeklyState.weeks.length; i++) {
-      var w = weeklyState.weeks[i];
-      if (w && w.weekStart === weekStart) return w;
-    }
-    return null;
+    return weeklyState.weeks.find(function (w) {
+      return w && w.weekStart === weekStart;
+    }) || null;
   }
 
   function hasEntryInWeek(entries, weekStart) {

@@ -45,10 +45,6 @@
     sites: DEFAULT_SITES
   };
 
-  function hasOwn(obj, key) {
-    return Object.prototype.hasOwnProperty.call(obj, key);
-  }
-
   function isPlainObject(v) {
     return !!v && typeof v === 'object' && !Array.isArray(v);
   }
@@ -63,10 +59,10 @@
     var h = normalizeHost(hostname);
     if (!h) return '';
     var list = Array.isArray(supportedHosts) ? supportedHosts : SUPPORTED_HOSTS;
-    if (list.indexOf(h) !== -1) return h;
-    if (h.indexOf('www.') === 0) {
+    if (list.includes(h)) return h;
+    if (h.startsWith('www.')) {
       var stripped = h.slice(4);
-      if (list.indexOf(stripped) !== -1) return stripped;
+      if (list.includes(stripped)) return stripped;
     }
     return h;
   }
@@ -80,19 +76,15 @@
     var src = isPlainObject(stored) ? stored : {};
     var hosts = Array.isArray(supportedHosts) ? supportedHosts : SUPPORTED_HOSTS;
 
-    var merged = {};
-    var keys = Object.keys(src);
-    for (var i = 0; i < keys.length; i++) {
-      var k = keys[i];
-      if (k !== 'sites') merged[k] = src[k];
-    }
+    var merged = Object.assign({}, src);
+    delete merged.sites;
 
     merged.frequency = src.frequency || DEFAULT_SETTINGS.frequency;
-    merged.triage = hasOwn(src, 'triage') ? !!src.triage : DEFAULT_SETTINGS.triage;
+    merged.triage = Object.hasOwn(src, 'triage') ? !!src.triage : DEFAULT_SETTINGS.triage;
     merged.mode = src.mode || DEFAULT_SETTINGS.mode;
-    merged.focusMode = hasOwn(src, 'focusMode') ? !!src.focusMode : DEFAULT_SETTINGS.focusMode;
-    merged.coach = hasOwn(src, 'coach') ? src.coach !== false : DEFAULT_SETTINGS.coach;
-    merged.adaptive = hasOwn(src, 'adaptive') ? src.adaptive !== false : DEFAULT_SETTINGS.adaptive;
+    merged.focusMode = Object.hasOwn(src, 'focusMode') ? !!src.focusMode : DEFAULT_SETTINGS.focusMode;
+    merged.coach = Object.hasOwn(src, 'coach') ? src.coach !== false : DEFAULT_SETTINGS.coach;
+    merged.adaptive = Object.hasOwn(src, 'adaptive') ? src.adaptive !== false : DEFAULT_SETTINGS.adaptive;
 
     merged.masterEnabled = typeof src.masterEnabled === 'boolean'
       ? src.masterEnabled
@@ -103,19 +95,17 @@
 
     var nextSites = {};
     var srcSites = isPlainObject(src.sites) ? src.sites : {};
-    var srcSiteKeys = Object.keys(srcSites);
-    for (var j = 0; j < srcSiteKeys.length; j++) {
-      var sk = srcSiteKeys[j];
+    Object.keys(srcSites).forEach(function (sk) {
       if (typeof srcSites[sk] === 'boolean') {
         nextSites[normalizeHost(sk)] = srcSites[sk];
       }
-    }
-    for (var m = 0; m < hosts.length; m++) {
-      var hostKey = normalizeHost(hosts[m]);
-      if (hostKey && !hasOwn(nextSites, hostKey)) {
+    });
+    hosts.forEach(function (host) {
+      var hostKey = normalizeHost(host);
+      if (hostKey && !Object.hasOwn(nextSites, hostKey)) {
         nextSites[hostKey] = merged.defaultForOthers;
       }
-    }
+    });
     merged.sites = nextSites;
 
     return merged;
@@ -131,7 +121,7 @@
       : DEFAULT_SETTINGS.defaultForOthers;
     var sites = isPlainObject(s.sites) ? s.sites : null;
     var hostKey = normalizeHost(host);
-    if (sites && hostKey && hasOwn(sites, hostKey) && typeof sites[hostKey] === 'boolean') {
+    if (sites && hostKey && Object.hasOwn(sites, hostKey) && typeof sites[hostKey] === 'boolean') {
       return sites[hostKey];
     }
     return defaultOthers;
@@ -140,10 +130,7 @@
   function freezeDeep(obj) {
     if (!obj || typeof obj !== 'object') return obj;
     Object.freeze(obj);
-    var keys = Object.keys(obj);
-    for (var i = 0; i < keys.length; i++) {
-      freezeDeep(obj[keys[i]]);
-    }
+    Object.values(obj).forEach(freezeDeep);
     return obj;
   }
 

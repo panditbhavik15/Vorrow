@@ -73,15 +73,13 @@
   }
 
   function hostsFor(name) {
-    for (var i = 0; i < SITE_DEFINITIONS.length; i++) {
-      if (SITE_DEFINITIONS[i].name === name) return SITE_DEFINITIONS[i].hosts;
-    }
-    return [];
+    var def = SITE_DEFINITIONS.find(function (d) { return d.name === name; });
+    return def ? def.hosts : [];
   }
 
   function currentHostKey() {
     var rawHost = String(location.hostname || '').trim().toLowerCase();
-    if (settings.sites && Object.prototype.hasOwnProperty.call(settings.sites, rawHost)) {
+    if (settings.sites && Object.hasOwn(settings.sites, rawHost)) {
       return rawHost;
     }
     return resolveHostKey(rawHost, SUPPORTED_HOSTS);
@@ -276,8 +274,7 @@
 
   function todayLocal() {
     var d = new Date();
-    function pad(n) { return n < 10 ? '0' + n : '' + n; }
-    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
   function shouldGate() {
@@ -405,7 +402,7 @@
     else if (s.length > 100) score += 2;
     else if (s.length > 50) score += 1;
     if (s.length < 20) score -= 2;
-    if (s.indexOf('?') >= 0) score += 1;
+    if (s.includes('?')) score += 1;
     if ((s.match(/\?/g) || []).length >= 2) score += 2;
     if (/\b(how|why)\b/.test(lower)) score += 1;
     if (/\b(explain|analyze|analyse|compare|contrast|evaluate|assess)\b/.test(lower)) score += 2;
@@ -499,7 +496,7 @@
     var words = t.split(/\s+/).filter(Boolean);
     if (words.length < 3) return true;
     var flat = t.replace(/[^a-z\s]/g, ' ').replace(/\s+/g, ' ').trim();
-    return LOW_EFFORT_WORDS.indexOf(flat) !== -1;
+    return LOW_EFFORT_WORDS.includes(flat);
   }
 
   function coachTip(mode, thought, tried, reflectChecked) {
@@ -508,7 +505,7 @@
       return 'That looks like a placeholder \u2014 write your own guess in a full sentence.';
     }
     if (t.length < 15) return 'One full sentence works best \u2014 what do you already suspect?';
-    if (t.indexOf('?') !== -1) return 'Before asking \u2014 write your own best guess as the thought.';
+    if (t.includes('?')) return 'Before asking \u2014 write your own best guess as the thought.';
     if (mode === 'deep' && !String(tried == null ? '' : tried).trim()) return 'Fill in what you\u2019ve already tried \u2014 even one line helps.';
     if (mode === 'reflect' && !reflectChecked) return 'Tick the box only if you really gave it a moment first.';
     return '';

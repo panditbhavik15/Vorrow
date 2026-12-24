@@ -13,33 +13,20 @@
     throw new Error('Web Crypto unavailable');
   }
 
+  var TEXT_ENCODER = new TextEncoder();
+  var TEXT_DECODER = new TextDecoder();
+
   function bytesToBase64(bytes) {
-    var bin = '';
+    var chunks = [];
     var chunkSize = 8192;
     for (var i = 0; i < bytes.length; i += chunkSize) {
-      var slice = bytes.subarray(i, i + chunkSize);
-      for (var j = 0; j < slice.length; j++) {
-        bin += String.fromCharCode(slice[j]);
-      }
+      chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
     }
-    return btoa(bin);
+    return btoa(chunks.join(''));
   }
 
   function base64ToBytes(b64) {
-    var bin = atob(b64);
-    var out = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) {
-      out[i] = bin.charCodeAt(i);
-    }
-    return out;
-  }
-
-  function utf8Encode(str) {
-    return new TextEncoder().encode(str);
-  }
-
-  function utf8Decode(bytes) {
-    return new TextDecoder().decode(bytes);
+    return Uint8Array.from(atob(b64), function (ch) { return ch.charCodeAt(0); });
   }
 
   async function deriveKey(passphrase, salt, iterations) {
@@ -47,7 +34,7 @@
     var iter = typeof iterations === 'number' ? iterations : EXPORT_API.PBKDF2_ITERATIONS;
     var keyMaterial = await webCrypto.subtle.importKey(
       'raw',
-      utf8Encode(String(passphrase)),
+      TEXT_ENCODER.encode(String(passphrase)),
       'PBKDF2',
       false,
       ['deriveKey']
@@ -91,7 +78,7 @@
     var ciphertextBuf = await webCrypto.subtle.encrypt(
       { name: 'AES-GCM', iv: iv },
       key,
-      utf8Encode(JSON.stringify(plaintextObj))
+      TEXT_ENCODER.encode(JSON.stringify(plaintextObj))
     );
 
     // Envelope omits `entries`, `weekly`, and counts so no plaintext metadata leaks.
@@ -123,7 +110,7 @@
         key,
         ct
       );
-      var data = JSON.parse(utf8Decode(new Uint8Array(plainBuf)));
+      var data = JSON.parse(TEXT_DECODER.decode(new Uint8Array(plainBuf)));
       return { ok: true, data: data };
     } catch (_err) {
       // Never distinguish wrong passphrase from damaged ciphertext/JSON.

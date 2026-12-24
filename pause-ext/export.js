@@ -24,14 +24,6 @@
     return !!v && typeof v === 'object' && !Array.isArray(v);
   }
 
-  function hasOwn(obj, key) {
-    return Object.prototype.hasOwnProperty.call(obj, key);
-  }
-
-  function pad2(n) {
-    return n < 10 ? '0' + n : '' + n;
-  }
-
   function isValidYmd(str) {
     if (typeof str !== 'string') return false;
     var m = YMD_RE.exec(str.trim());
@@ -65,8 +57,8 @@
   }
 
   function formatExportFilename(date) {
-    var d = date instanceof Date && !isNaN(date.getTime()) ? date : new Date();
-    return 'vorrow-export-' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '.json';
+    var d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
+    return 'vorrow-export-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
   }
 
   // Ensures a stable `{ schemaVersion: 1, weeks: [...] }` shape without
@@ -114,26 +106,24 @@
       return { valid: false, reason: 'This file is missing required fields.' };
     }
     if (
-      !hasOwn(obj, 'vorrowExport') ||
-      !hasOwn(obj, 'kdf') ||
-      !hasOwn(obj, 'cipher') ||
-      !hasOwn(obj, 'iterations') ||
-      !hasOwn(obj, 'salt') ||
-      !hasOwn(obj, 'iv') ||
-      !hasOwn(obj, 'ct')
+      !Object.hasOwn(obj, 'vorrowExport') ||
+      !Object.hasOwn(obj, 'kdf') ||
+      !Object.hasOwn(obj, 'cipher') ||
+      !Object.hasOwn(obj, 'iterations') ||
+      !Object.hasOwn(obj, 'salt') ||
+      !Object.hasOwn(obj, 'iv') ||
+      !Object.hasOwn(obj, 'ct')
     ) {
       return { valid: false, reason: 'This file is missing required fields.' };
     }
-    if (SUPPORTED_EXPORT_VERSIONS.indexOf(obj.vorrowExport) === -1) {
+    if (!SUPPORTED_EXPORT_VERSIONS.includes(obj.vorrowExport)) {
       return { valid: false, reason: 'This file is missing required fields.' };
     }
     if (obj.kdf !== EXPORT_KDF || obj.cipher !== EXPORT_CIPHER) {
       return { valid: false, reason: 'This file is missing required fields.' };
     }
     if (
-      typeof obj.iterations !== 'number' ||
-      !isFinite(obj.iterations) ||
-      Math.floor(obj.iterations) !== obj.iterations ||
+      !Number.isInteger(obj.iterations) ||
       obj.iterations < 1 ||
       obj.iterations > MAX_ITERATIONS
     ) {
@@ -148,7 +138,7 @@
     if (base64ByteLength(obj.ct) < MIN_CT_BYTES) {
       return { valid: false, reason: 'This file is missing required fields.' };
     }
-    if (hasOwn(obj, 'exportedAt') && typeof obj.exportedAt !== 'string') {
+    if (Object.hasOwn(obj, 'exportedAt') && typeof obj.exportedAt !== 'string') {
       return { valid: false, reason: 'This file is missing required fields.' };
     }
     return { valid: true, version: obj.vorrowExport };
@@ -160,7 +150,7 @@
     if (!isPlainObject(raw)) {
       return { valid: false };
     }
-    if (typeof raw.ts !== 'number' || !isFinite(raw.ts)) {
+    if (!Number.isFinite(raw.ts)) {
       return { valid: false };
     }
     return { valid: true, entry: raw };

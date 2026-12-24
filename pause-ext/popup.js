@@ -131,7 +131,7 @@
     if (filters.flag === 'unreviewed' && e.changed !== null && e.changed !== undefined) return false;
     if (filters.search) {
       var hay = [e.prompt, e.thought, e.note, e.tried, e.hypothesis].join(' ').toLowerCase();
-      if (hay.indexOf(filters.search.toLowerCase()) === -1) return false;
+      if (!hay.includes(filters.search.toLowerCase())) return false;
     }
     return true;
   }
@@ -140,19 +140,13 @@
     var sel = document.getElementById('pp-host-filter');
     if (!sel) return;
     var current = sel.value;
-    var hosts = [];
-    for (var i = 0; i < allLog.length; i++) {
-      var h = allLog[i].host || '';
-      if (h && hosts.indexOf(h) === -1) hosts.push(h);
-    }
-    hosts.sort();
+    var hosts = Array.from(new Set(allLog.map(function (e) { return e.host || ''; }).filter(Boolean))).sort();
     var html = '<option value="">All hosts</option>';
     for (var j = 0; j < hosts.length; j++) {
       html += '<option value="' + esc(hosts[j]) + '">' + esc(hosts[j]) + '</option>';
     }
     sel.innerHTML = html;
-    if (hosts.indexOf(current) !== -1) sel.value = current;
-    else sel.value = '';
+    sel.value = hosts.includes(current) ? current : '';
     filters.host = sel.value;
   }
 
@@ -482,11 +476,8 @@
 
   function localDayKey(ts) {
     var d = new Date(ts);
-    if (isNaN(d.getTime())) return null;
-    var y = d.getFullYear();
-    var m = d.getMonth() + 1;
-    var day = d.getDate();
-    return y + '-' + (m < 10 ? '0' + m : '' + m) + '-' + (day < 10 ? '0' + day : '' + day);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
 
   function roundOne(n) {
@@ -494,7 +485,7 @@
   }
 
   function formatShift(v) {
-    if (v === null || typeof v !== 'number' || !isFinite(v)) return '\u2014';
+    if (!Number.isFinite(v)) return '\u2014';
     var r = roundOne(v);
     if (r === 0) return '0.0';
     return (r > 0 ? '+' : '-') + Math.abs(r).toFixed(1);
@@ -922,7 +913,7 @@
   function buildSiteControls() {
     var container = document.getElementById('pp-site-list');
     if (!container) return;
-    container.innerHTML = '';
+    container.replaceChildren();
     controlInputs = {};
     for (var i = 0; i < SUPPORTED_HOST_ENTRIES.length; i++) {
       (function (item) {
@@ -996,7 +987,7 @@
     var hosts = Object.keys(controlInputs);
     for (var i = 0; i < hosts.length; i++) {
       var host = hosts[i];
-      var enabled = Object.prototype.hasOwnProperty.call(sites, host) ? !!sites[host] : defaultOn;
+      var enabled = Object.hasOwn(sites, host) ? !!sites[host] : defaultOn;
       var ctrl = controlInputs[host];
       if (ctrl.input) ctrl.input.checked = enabled;
       setSwitchStateLabel(ctrl.state, enabled);
@@ -1903,9 +1894,9 @@
 
   function coachEndpointAllowed(endpoint) {
     var s = String(endpoint || '').trim().toLowerCase();
-    return s.indexOf('https://') === 0 ||
-      s.indexOf('http://localhost') === 0 ||
-      s.indexOf('http://127.0.0.1') === 0;
+    return s.startsWith('https://') ||
+      s.startsWith('http://localhost') ||
+      s.startsWith('http://127.0.0.1');
   }
 
   function buildCoachRequest(cfg, log) {
