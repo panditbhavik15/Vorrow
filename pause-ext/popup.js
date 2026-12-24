@@ -28,6 +28,7 @@
   let settingsWriteTimer = null;
   let pendingSettingsPatch = null;
   let latestSettings = mergeSettings(null, SUPPORTED_HOSTS);
+  let settingsLoaded = false;
   let settingsWriteQueue = Promise.resolve();
   let controlInputs = {};
 
@@ -573,13 +574,15 @@
   }
 
   // Fingerprint covers entry count, largest id, and largest timestamp
-  // (updatedAt / createdAt / ts) plus today's local day key for streak accuracy.
+  // (comparing numeric `ts` numerically and ISO strings lexicographically)
+  // plus today's local day key for streak accuracy.
   function insightsFingerprint(log) {
     var todayKey = localDayKey(Date.now()) || '';
     var list = Array.isArray(log) ? log : [];
-    if (!list.length) return todayKey + ':0::';
+    if (!list.length) return todayKey + ':0:::';
     var maxId = '';
-    var maxTime = '';
+    var maxTimeStr = '';
+    var maxTsNum = -Infinity;
     for (var i = 0; i < list.length; i++) {
       var e = list[i];
       if (!e || typeof e !== 'object') continue;
@@ -587,12 +590,19 @@
         var idStr = String(e.id);
         if (idStr > maxId) maxId = idStr;
       }
-      var tVal = e.updatedAt != null ? String(e.updatedAt)
-        : (e.createdAt != null ? String(e.createdAt)
-          : (typeof e.ts === 'number' && isFinite(e.ts) ? String(e.ts) : ''));
-      if (tVal > maxTime) maxTime = tVal;
+      if (e.updatedAt != null) {
+        var uStr = String(e.updatedAt);
+        if (uStr > maxTimeStr) maxTimeStr = uStr;
+      } else if (e.createdAt != null) {
+        var cStr = String(e.createdAt);
+        if (cStr > maxTimeStr) maxTimeStr = cStr;
+      }
+      if (typeof e.ts === 'number' && isFinite(e.ts) && e.ts > maxTsNum) {
+        maxTsNum = e.ts;
+      }
     }
-    return todayKey + ':' + list.length + ':' + maxId + ':' + maxTime;
+    var tsPart = maxTsNum === -Infinity ? '' : String(maxTsNum);
+    return todayKey + ':' + list.length + ':' + maxId + ':' + maxTimeStr + ':' + tsPart;
   }
 
   var computeInsights = WEEKLY_API.memoizeBy(computeInsightsRaw, insightsFingerprint);
@@ -803,14 +813,9 @@
         resetFilterControls();
         rebuildHostOptions();
         renderList();
+        renderWeeklySection(new Date());
       });
     }).catch(function (err) { console.warn('[Pause] clear failed', err); });
-  }
-
-  function readSettings() {
-    return chrome.storage.local.get(SETTINGS_KEY).then(function (data) {
-      return mergeSettings(data[SETTINGS_KEY], SUPPORTED_HOSTS);
-    });
   }
 
   function applyPatchToSettings(base, patch) {
@@ -862,6 +867,8 @@
 
   // Synchronous flush helper so `pagehide` / `visibilitychange(hidden)` writes
   // the coalesced settings object immediately before the popup unloads.
+  // If settings have not finished loading from storage yet, fall back to the
+  // serialized read -> merge -> write path so stored values are never clobbered.
   function flushPendingSettingsWrite() {
     if (settingsWriteTimer) {
       clearTimeout(settingsWriteTimer);
@@ -870,6 +877,9 @@
     if (!pendingSettingsPatch) return settingsWriteQueue;
     var patch = pendingSettingsPatch;
     pendingSettingsPatch = null;
+    if (!settingsLoaded) {
+      return writeSettings(patch);
+    }
     latestSettings = applyPatchToSettings(latestSettings, patch);
     var snapshot = applyPatchToSettings(latestSettings, null);
     var p = chrome.storage.local.set({ [SETTINGS_KEY]: snapshot });
@@ -1091,6 +1101,8 @@
   if (importConfirmBox) importConfirmBox.addEventListener('change', syncImportReplaceUI);
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
+    var onboardingOverlay = document.getElementById('pp-onboarding');
+    if (onboardingOverlay && !onboardingOverlay.classList.contains('pp-hidden')) return;
     var exportForm = document.getElementById('pp-export-form');
     var importForm = document.getElementById('pp-import-form');
     var exportOpen = !!(exportForm && !exportForm.classList.contains('pp-enc-hidden'));
@@ -1511,6 +1523,8 @@
       ta.value = '';
       weeklyReopened = false;
       renderWeeklySection(now);
+      var insSec = document.getElementById('pp-insights');
+      if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
       announceWeeklyStatus('Weekly commitment saved.');
     }).catch(function (err) {
       console.warn('[Pause] weekly save failed', err);
@@ -1535,6 +1549,8 @@
     }).then(function () {
       weeklyReopened = false;
       renderWeeklySection(now);
+      var insSec = document.getElementById('pp-insights');
+      if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
       announceWeeklyStatus('Weekly reflection skipped for this week.');
     }).catch(function (err) {
       console.warn('[Pause] weekly skip failed', err);
@@ -1705,6 +1721,7 @@
   chrome.storage.local.get([STORE_KEY, SETTINGS_KEY, WEEKLY_KEY, COACH_KEY, ONBOARDING_KEY]).then(function (data) {
     var d = data || {};
     latestSettings = mergeSettings(d[SETTINGS_KEY], SUPPORTED_HOSTS);
+    settingsLoaded = true;
     applySettingsToUI(latestSettings);
     allLog = Array.isArray(d[STORE_KEY]) ? d[STORE_KEY] : [];
     weeklyState = WEEKLY_API.normalizeWeeklyState(d[WEEKLY_KEY]);
