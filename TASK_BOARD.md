@@ -48,6 +48,16 @@ Execution mode: Native multi-agent (`VOR-A-003` executed by `research` subagent 
 | VOR-FXC-003 | Guided 4-step inline setup wizard + read-only samples + privacy disclosure | Launch | Software Engineering | VOR-FXC-001 | DONE | `pause-ext/popup.html` + `pause-ext/popup.js`; zero new storage keys/fields/permissions/`fetch()` |
 | VOR-FXC-004 | `study/FIREFOX_COACH_GAP.md`, README update, memory sync | Launch | Launch + Growth | VOR-FXC-002, VOR-FXC-003 | DONE | Gap summary, README Firefox Coach notes, `DEC-008`, `DEC-009`, `RESEARCH_LOG.md` updated |
 
+## Store Submission Package Slice (Simulated Specialist Passes)
+
+| ID | Task | SCALE | Owner | Depends on | Status | Definition of done / evidence |
+|---|---|---|---|---|---|---|
+| VOR-ST-001 | Discovery first & `study/STORE_DISCOVERY.md` | Launch | HERO Orchestrator | None | DONE | Inventoried all existing docs, `8/8` screenshots (none at `1280x800`), missing manifests/scripts |
+| VOR-ST-002 | Store-ready `PRIVACY.md` (all 7 keys, exact Coach payload, local export) | Launch | Quality + Security | VOR-ST-001 | DONE | 1–2 pages, no compliance claims, exact deletion steps, last updated `2026-12-25` |
+| VOR-ST-003 | `study/STORE_LISTING.md`, `study/PERMISSIONS.md`, `study/STORE_REQUIREMENTS.md`, `study/SUBMISSION_CHECKLIST.md` | Launch | Launch + Growth / Research | VOR-ST-001 | DONE | Separate CWS/Edge/AMO copy, cited limits + `unverified` labels, pasteable justifications, zero steps marked done |
+| VOR-ST-004 | `study/SCREENSHOT_PLAN.md` + dev-only `scripts/seed-demo-data.js` | Launch | UI/UX + SWE | VOR-ST-001 | DONE | All 5 target `1280x800` screenshots marked `BLOCKED` (no live browser); cleanup function included outside `pause-ext/` |
+| VOR-ST-005 | Memory sync (`DEC-011`, `RESEARCH_LOG.md`), verify zero `pause-ext/` runtime changes, commit & push | Launch | HERO Orchestrator | VOR-ST-002..004 | DONE | Verified `scripts/seed-demo-data.js` not referenced in `pause-ext/` or packaged zips |
+
 ## Corrective Follow-Up Backlog (from `study/AUTOMATION_AUDIT.md`)
 
 Not implemented in this slice per Stage A scope boundary (no extension runtime changes).

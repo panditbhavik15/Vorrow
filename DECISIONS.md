@@ -71,3 +71,12 @@ Record one decision per section. Do not overwrite previous decisions; supersede 
 - Alternatives: Refactor Coach into `content.js` with new schema fields; fake a local AI fallback on Firefox; add native Anthropic `/v1/messages` parsing.
 - Rationale: Closes the Firefox unavailable-state dead end cleanly with zero new permissions, zero schema churn, zero unrequested behavior changes, and honest privacy/endpoint disclosures.
 - Consequences: Native Anthropic `/v1/messages` requires an OpenAI-compatible proxy unless added in a future slice. Live Firefox wizard & CORS tests remain unverified.
+
+## DEC-011 — Store submission package scope, factual tone, and dev-only fixture
+- Date: 2026-12-25
+- Status: Accepted
+- Decision: Publish accurate, compliance-neutral `PRIVACY.md` (all 7 storage keys + exact Thinking Coach payload + local encrypted export/import), per-store listing copy (`study/STORE_LISTING.md`), permission justifications (`study/PERMISSIONS.md`), cited requirements matrix (`study/STORE_REQUIREMENTS.md`), maintainer submission checklist (`study/SUBMISSION_CHECKLIST.md`), screenshot plan (`study/SCREENSHOT_PLAN.md`), and dev-only `scripts/seed-demo-data.js` outside `pause-ext/`. Do NOT fabricate screenshots, store limits, metrics, or legal compliance claims.
+- Context: All 8 existing screenshots in `docs/screenshots/` are non-store dimensions (`1000x520`, `1000x720`, `380x1080`, `380x820`) and `popup.png`/`insights.png` show stale v1.0.x UI. `pause-ext/manifest.firefox.json` does not exist yet.
+- Alternatives: Capture synthetic mockups; reuse one generic listing block across all 3 stores; embed demo seed code in `pause-ext/`.
+- Rationale: Honest, verified copy prevents store rejections (especially CWS privacy mismatches and Edge competitor-name policies). Keeping `seed-demo-data.js` outside `pause-ext/` guarantees it never ships.
+- Consequences: All 5 store screenshots (`1280x800`), hosted `PRIVACY.md` URL, `300x300` Edge logo, and `manifest.firefox.json` remain explicit maintainer actions before submitting.
