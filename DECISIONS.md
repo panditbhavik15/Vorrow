@@ -37,3 +37,21 @@ Record one decision per section. Do not overwrite previous decisions; supersede 
 - Alternatives: Patch `coachEndpointAllowed()`, `validateExportEnvelope()`, and `computeWeekStats()` inline.
 - Rationale: Keeps the slice small, reviewable, and faithful to the build-verify-fix boundary; `VOR-SEC-001` (medium) is prioritized first after gate exit.
 - Consequences: `VOR-SEC-001` remains an open medium risk documented in the Stage A gate report.
+
+## DEC-005 — Enter SCALE Stage L (Launch readiness)
+- Date: 2026-12-25
+- Status: Accepted
+- Decision: Advance Vorrow from Stage A (`a2148db`) to Stage L — Launch readiness evaluation without adding user-facing features.
+- Context: Stage A baseline delivered 40/40 deterministic tests, `.github/workflows/ci.yml`, `study/AUTOMATION_AUDIT.md` (0 critical, 0 high findings), and synced `README.md`.
+- Alternatives: Fix medium/low findings before evaluating launch readiness; submit to stores immediately without a launch checklist.
+- Rationale: Evaluating launch readiness explicitly surfaces all store blockers (stale screenshots, missing Firefox manifest, button contrast, live QA) alongside audit dispositions so nothing is silently skipped.
+- Consequences: Stage L exit verdict is honestly `BLOCKED` until mandatory store artifacts and live browser checks are completed.
+
+## DEC-006 — Patch version bump to `2.2.1` and dynamic zip naming
+- Date: 2026-12-25
+- Status: Accepted
+- Decision: Bump `pause-ext/manifest.json` and `pause-ext/package.json` from `2.2.0` (and stale `1.0.0`) to `2.2.1`, and derive zip filenames dynamically from `pause-ext/manifest.json` in `package.json` and `.github/workflows/release-zip.yml`.
+- Context: `CHANGELOG.md` uses minor bumps (`2.1.0`, `2.2.0`) for new features and patch bumps (`1.0.x`) for hardening/release prep. Stage L adds zero user-facing features.
+- Alternatives: Bump to `2.3.0`; keep hardcoded `1.0.0` in packaging scripts.
+- Rationale: Patch bump matches repo convention and eliminates version drift across manifest, package metadata, and release zip artifacts.
+- Consequences: Release workflow produces `vorrow-pause-2.2.1.zip`. `manifest.firefox.json` is not fabricated because it does not exist and requires a real permanent `gecko.id`.

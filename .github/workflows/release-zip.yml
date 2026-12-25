@@ -13,11 +13,16 @@ jobs:
           else
             echo "node not found; skipping syntax check"
           fi
+      - name: Read version from manifest.json
+        id: meta
+        run: |
+          VERSION=$(node -p "require('./pause-ext/manifest.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
       - name: Build zip
         run: |
           cd pause-ext
-          zip -r ../vorrow-pause-1.0.0.zip . -x '*.DS_Store'
+          zip -r "../vorrow-pause-${{ steps.meta.outputs.version }}.zip" . -x '*.DS_Store'
       - uses: actions/upload-artifact@v4
         with:
-          name: vorrow-pause-1.0.0
-          path: vorrow-pause-1.0.0.zip
+          name: vorrow-pause-${{ steps.meta.outputs.version }}
+          path: vorrow-pause-${{ steps.meta.outputs.version }}.zip

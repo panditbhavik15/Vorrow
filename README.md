@@ -1,15 +1,16 @@
 # Vorrow — Pause
 
 ## Status
-- **Version:** 2.2.0 (manifest `pause-ext/manifest.json`; note `pause-ext/package.json` release zip script still references `1.0.0`)
+- **Version:** 2.2.1 (`pause-ext/manifest.json`, `pause-ext/package.json`, and `.github/workflows/release-zip.yml`)
 - **Chrome Web Store:** [STORE_ID]
 - **Privacy:** PRIVACY.md
 - **Security:** SECURITY.md
 - **Security & privacy audit (Stage A):** study/AUTOMATION_AUDIT.md
+- **Launch readiness checklist (Stage L):** study/LAUNCH_READINESS.md
 - **Study verdict:** study/VERDICT.md
 - **QA:** study/QA.md
 - **Runbook:** study/FINAL_RUN.md
-- **SCALE stage:** A — Automation baseline (see `PROJECT_STATE.md`, `TASK_BOARD.md`, `DECISIONS.md`).
+- **SCALE stage:** L — Launch readiness (`BLOCKED` pending fresh screenshots, Firefox manifest, live browser/a11y checks; see `PROJECT_STATE.md`, `TASK_BOARD.md`, `DECISIONS.md`).
 
 Vorrow contains **Pause**, a small Chrome extension (Manifest V3) that asks for your own first thought before you send a prompt to an AI chat.
 
@@ -89,6 +90,20 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 
 To update after a code change, open `chrome://extensions` and click the reload icon on the Pause card. Then hard-refresh the site tab with **Ctrl+Shift+R**.
 
+### Supported browsers and install
+
+- **Google Chrome** — Load unpacked via `chrome://extensions` (see steps above); Chrome Web Store listing pending (`[STORE_ID]`).
+- **Microsoft Edge** — Load unpacked via `edge://extensions` (turn on **Developer mode** → **Load unpacked** → select `pause-ext/`); Edge Add-ons store listing pending (see `study/LAUNCH_READINESS.md`).
+- **Brave** — Load unpacked via `brave://extensions` (same MV3 package as Chrome); Brave users can install from Chrome Web Store once published.
+- **Firefox** — **Not yet packaged for release.** `pause-ext/manifest.firefox.json` (with permanent `browser_specific_settings.gecko.id`) is missing and AMO compatibility has not been tested (see `study/LAUNCH_READINESS.md`).
+
+### Launch-relevant known limitations
+
+- **On-device Thinking Coach (`LanguageModel`)** is a Chrome built-in AI feature; it is unavailable on Firefox and requires hardware/model download on supported Chrome versions.
+- **Settings and Coach configuration** (`pause_settings_v1`, `pause_coach_v1`) are not included in encrypted exports — exports contain reflections (`pause_log_v1`) and weekly data (`pause_weekly_v1`) only.
+- **Screenshots in `docs/screenshots/`** (`popup.png`, `insights.png`) reflect an older v1.0.x popup layout and must be refreshed before store submission.
+- **Open audit finding:** `VOR-SEC-001` (medium — `startsWith()` endpoint validation in `coachEndpointAllowed()`) is deferred in `study/LAUNCH_READINESS.md` / `TASK_BOARD.md` (`VOR-A-SEC-01`).
+
 ### Chrome Web Store
 
 The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STORE_ID].
@@ -165,7 +180,8 @@ Vorrow/
 │   ├── popup-helpers.test.js
 │   └── content-helpers.test.js
 ├── study/
-│   └── AUTOMATION_AUDIT.md
+│   ├── AUTOMATION_AUDIT.md
+│   └── LAUNCH_READINESS.md
 ├── PROJECT_STATE.md
 ├── TASK_BOARD.md
 ├── DECISIONS.md

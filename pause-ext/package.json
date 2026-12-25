@@ -1,9 +1,9 @@
 {
   "name": "vorrow-pause",
-  "version": "1.0.0",
+  "version": "2.2.1",
   "private": true,
   "description": "Vorrow / Pause Chrome extension — release tooling only. No runtime dependencies.",
   "scripts": {
-    "zip": "cd . && zip -r ../vorrow-pause-1.0.0.zip . -x '*.DS_Store'"
+    "zip": "node -e \"const cp=require('child_process'); const v=require('./manifest.json').version; cp.execFileSync('zip',['-r','../vorrow-pause-'+v+'.zip','.','-x','*.DS_Store'],{stdio:'inherit'});\""
   }
 }

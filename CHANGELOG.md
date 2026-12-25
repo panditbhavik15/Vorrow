@@ -1,5 +1,22 @@
 # Changelog
 
+## [2.2.1] — 2026-12-25
+### Changed
+- Launch readiness prep (SCALE Stage L): bumped extension version to `2.2.1`
+  (patch bump, no user-facing features).
+- Updated `pause-ext/package.json` and `.github/workflows/release-zip.yml` so
+  packaged zip filenames read the version dynamically from
+  `pause-ext/manifest.json`.
+- Aligned `PRIVACY.md`, `SECURITY.md`, and `README.md` with actual storage
+  keys (7), supported host patterns (11 across 6 sites), and opt-in Thinking
+  Coach behavior.
+### Added
+- `study/LAUNCH_READINESS.md` checklist with audit dispositions, WCAG/a11y
+  checks, Node.js performance benchmarks, and per-browser store status.
+### Unchanged
+- Permissions stay `["storage"]` only. No runtime dependencies, no schema
+  changes, no export envelope changes, and no crypto parameter changes.
+
 ## [2.2.0] — 2026-12-18
 ### Added
 - Offline coach: a "Chrome built-in AI" coach preset. It uses the Prompt API

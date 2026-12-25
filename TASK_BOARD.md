@@ -13,6 +13,27 @@ Execution mode: Native multi-agent (`VOR-A-003` executed by `research` subagent 
 | VOR-A-005 | Targeted `README.md` sync with live features and Stage A checks | Automation | HERO Orchestrator | VOR-A-002, VOR-A-003, VOR-A-004 | DONE | Updated `README.md` (4 targeted edits); removed stale "read-only log" claim; documented site controls, weekly ritual, follow-up, Coach, 7 storage keys, and `npm test` |
 | VOR-A-006 | Stage A verification checklist & stage-gate verdict | Automation | HERO Orchestrator | VOR-A-002, VOR-A-003, VOR-A-004, VOR-A-005 | DONE | Verdict: `CONDITIONAL PASS` — all local checks pass; open items: live CI run (`VOR-A-CI-01`), `VOR-SEC-001` (medium), `VOR-SEC-002`–`005` (low), and doc drift outside `README.md` (`VOR-A-SEC-06`) |
 
+## Stage L Slice — Launch Readiness (Simulated Specialist Passes)
+
+| ID | Task | SCALE | Owner | Depends on | Status | Definition of done / evidence |
+|---|---|---|---|---|---|---|
+| VOR-L-001 | Stage L pre-flight, memory update, and research log | Launch | HERO Orchestrator | VOR-A-006 | DONE | Updated `PROJECT_STATE.md`, `TASK_BOARD.md`, `DECISIONS.md` (`DEC-005`, `DEC-006`), `RESEARCH_LOG.md` |
+| VOR-L-002 | Audit follow-up dispositions & policy doc sync (`VOR-SEC-008`) | Launch | Quality + Security | VOR-L-001 | DONE | All 10 findings from `study/AUTOMATION_AUDIT.md` dispositioned in `study/LAUNCH_READINESS.md`; `PRIVACY.md` & `SECURITY.md` aligned to 7 storage keys & 11 host patterns |
+| VOR-L-003 | Version bump (`2.2.1`) & dynamic release zip packaging | Launch | Automation + DevOps | VOR-L-001 | DONE | `pause-ext/manifest.json`, `pause-ext/package.json`, `.github/workflows/release-zip.yml`, `CHANGELOG.md` updated to `2.2.1`; `manifest.firefox.json` missing → logged `BLOCKED` |
+| VOR-L-004 | Accessibility (WCAG contrast + static ARIA) & Node perf benchmarks | Launch | UI/UX Specialist | VOR-L-001 | DONE | Contrast computed (`#fff/#4f7cff` = `3.71:1` FAIL); 5,000+52 pure compute `16.74 ms`; 100-entry export/import `85.36 ms`/`78.27 ms`; live browser/SR checks `BLOCKED` |
+| VOR-L-005 | Launch-readiness checklist & Vorrow README launch sync | Launch | Launch + Growth | VOR-L-002, VOR-L-003, VOR-L-004 | DONE | `study/LAUNCH_READINESS.md` created (all 7 workstreams, blockers, risks, limitations); Vorrow `README.md` updated with `2.2.1`, browsers, install pointers, limitations |
+| VOR-L-006 | Add verbatim Mermaid diagrams to SCALE + HERO kit `README.md` | Launch | HERO Orchestrator | VOR-L-001 | DONE | Added `"Architecture and lifecycle"` section between `"Quick start"` and `"Compatibility"` in extracted kit `README.md` with exact captions & closing paragraph |
+| VOR-L-007 | Stage L gate verification & final report | Launch | HERO Orchestrator | VOR-L-002..006 | DONE | Verification complete: manifests `2.2.1`, tests `40/40` pass, verbatim Mermaid match OK; verdict = `BLOCKED` pending store blockers |
+
+## Launch Blocker Follow-Ups
+
+| ID | Task | SCALE | Owner | Depends on | Status | Definition of done / evidence |
+|---|---|---|---|---|---|---|
+| VOR-L-BLK-01 | Refresh stale screenshots (`docs/screenshots/popup.png`, `insights.png`) | Launch | Launch + Growth | VOR-L-007 | TODO | Captures show v2.2.1 Controls, Weekly, Follow-through, Trends, Encrypted Export/Import |
+| VOR-L-BLK-02 | Add `pause-ext/manifest.firefox.json` with permanent `gecko.id` & test in Firefox | Launch | Automation + DevOps | VOR-L-007 | TODO | Valid AMO MV3 manifest, `storage.session` verified in Firefox, AMO listing drafted |
+| VOR-L-BLK-03 | Fix content primary button contrast (`#fff` on `#4f7cff` → `#2b5cd9`) & `<html lang="en">` / `<title>` | Launch | Software Engineering | VOR-L-007 | TODO | Contrast >= `4.5:1` (`5.78:1`); `styles.css` `prefers-reduced-motion` added |
+| VOR-L-BLK-04 | Complete `study/VERDICT.md`, replace `[STORE_ID]`, run live `study/QA.md` + SR/perf checks | Launch | Launch + Growth / UI/UX | VOR-L-007 | TODO | Observed Chrome timings, keyboard + screen-reader pass notes, filled verdict |
+
 ## Corrective Follow-Up Backlog (from `study/AUTOMATION_AUDIT.md`)
 
 Not implemented in this slice per Stage A scope boundary (no extension runtime changes).

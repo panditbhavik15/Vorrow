@@ -6,13 +6,19 @@ you prompt an AI chat. This document states exactly what data Pause handles.
 ## Data Pause stores on your device
 - Your prompt text, your first thought, your after-check note, your confidence
   ratings, your selected mode, and whether your view changed. Stored in
-  chrome.storage.local under the key `pause_log_v1`, capped at 500 entries.
+  `chrome.storage.local` under the key `pause_log_v1`, capped at 500 entries
+  during capture (imports are not currently capped; see `study/AUTOMATION_AUDIT.md`).
 - Your settings (frequency, mode, focus mode, triage, coach tips, adaptive
-  panel) under `pause_settings_v1`.
-- Your day/session gate state under `pause_day_gate_v1` and
-  `pause_session_gate_v1`.
+  panel, `masterEnabled`, `defaultForOthers`, and per-site toggles under
+  `sites`) under `pause_settings_v1`.
+- Your weekly reflection ritual state, weekly stats snapshot, commitments, and
+  follow-up answers/notes under `pause_weekly_v1`, capped at 52 weeks.
+- Your first-run onboarding dismissed state under `pause_onboarding_v1`.
+- Your day/session gate state under `pause_day_gate_v1` (local) and
+  `pause_session_gate_v1` (`chrome.storage.session`).
 - If you configure the optional Thinking Coach: the endpoint URL, model name,
-  preset, and API key you typed, under `pause_coach_v1`.
+  preset, and API key you typed, under `pause_coach_v1`. (API key is stored
+  unencrypted in local extension storage; use "Forget key" to clear it.)
 
 ## Data Pause does NOT collect
 - No account, no sign-in, no server, no analytics, no telemetry, no crash

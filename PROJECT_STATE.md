@@ -4,9 +4,9 @@
 - Repository: `https://github.com/panditbhavik15/Vorrow` (local working clone: `C:\Users\Bhavik\.gemini\antigravity\scratch\Vorrow-stage-a`, base commit `bd8b873`)
 - Project category: Browser extension (privacy-first local reflection tool with optional user-configured Thinking Coach)
 - Complexity: `Medium` (client-side encryption via Web Crypto, content scripts across 6 AI chat sites, multi-key Chrome storage, optional outbound API integration)
-- Current SCALE stage: `A — Automation`
-- Execution mode: `Native multi-agent (HERO orchestrator + research subagent 0fea9923-3968-4374-b676-509f65f98605 for VOR-A-003 Quality + Security audit; Software Engineering, Automation + DevOps, and Docs sync executed directly by HERO)`
-- Overall status: `CONDITIONAL PASS — Stage A baseline verified locally`
+- Current SCALE stage: `L — Launch`
+- Execution mode: `Tools-assisted single agent (Stage L simulated specialist passes by HERO: Quality + Security, Automation + DevOps, Launch + Growth, UI/UX Specialist, Software Engineering — reusing Stage A native subagent audit 0fea9923-3968-4374-b676-509f65f98605)`
+- Overall status: `BLOCKED — Launch readiness checklist complete; store submission blockers remain`
 - Last updated: `2026-12-25`
 
 ## Outcome
@@ -31,20 +31,25 @@ Establish a repeatable, evidenced automation baseline for Vorrow (zero-dependenc
 - Pre-flight inspection of HERO docs (`SCALE-HERO-v1.zip`) and Vorrow repository (`bd8b873`).
 - Scoped security and privacy audit (`VOR-A-003`) completed by Quality + Security subagent and written to `study/AUTOMATION_AUDIT.md`.
 - Root `package.json` added with `test`, `check:syntax`, and `check:manifest` scripts (zero dependencies).
-- Automated test suite added under `tests/` (6 test files + `tests/helpers/load-inline.js`): **40/40 passed** deterministically on two consecutive runs (`npm test`, exit `0`, ~509–525 ms).
-- Verified `node --test` exits non-zero (`1`) on intentional failure.
-- Verified `npm run check:syntax` (`0`), `npm run check:manifest` (`manifest.json valid JSON, MV3, v2.2.0`), zero tests in `pause-ext/`, zero diff in `pause-ext/`, and zero secret regex matches.
-- GitHub Actions CI workflow added at `.github/workflows/ci.yml` (structural check passed; 59 lines, no tabs, no deploy step, `contents: read`).
-- Targeted `README.md` sync completed.
+- Stage A baseline pushed to GitHub (`a2148db`): 40/40 unit tests passing, `.github/workflows/ci.yml`, `study/AUTOMATION_AUDIT.md`, synced `README.md`.
+- Stage L launch-readiness review completed: `study/LAUNCH_READINESS.md` with all 7 workstreams and all 10 audit findings dispositioned.
+- Extension version bumped `2.2.0` → `2.2.1` in `pause-ext/manifest.json` and `pause-ext/package.json`; `.github/workflows/release-zip.yml` updated to read version dynamically from `manifest.json`; `CHANGELOG.md` updated.
+- Policy docs (`PRIVACY.md`, `SECURITY.md`) and Vorrow `README.md` aligned with live host list (11 patterns), 7 storage keys, supported browsers, and launch-relevant limitations.
+- Computed WCAG 2.1 contrast ratios, static ARIA checks, and Node.js performance benchmarks (5,000 log + 52 weekly entries pure compute: `16.74 ms`; 100-entry + 12-week encrypt/decrypt round-trip: `85.36 ms` / `78.27 ms`).
+- SCALE + HERO kit `README.md` updated with `"Architecture and lifecycle"` section containing verbatim Mermaid flowcharts from `SCALE-PLAYBOOK.md` and `ARCHITECTURE.md`.
 
 ## Active tasks
 
-- None in the Stage A baseline slice. Follow-up backlog items (`VOR-A-SEC-01`..`06`, `VOR-A-CI-01`) are queued on `TASK_BOARD.md`.
+- None open inside the Stage L prep slice. Store submission blockers tracked on `TASK_BOARD.md`.
 
 ## Blockers
 
-- Live GitHub Actions execution of `.github/workflows/ci.yml` requires committing and pushing to GitHub (not performed without user authorization).
-- Strict YAML parser (`python`/`pyyaml`) is unavailable locally; only structural checks ran on `.github/workflows/ci.yml`.
+- Stale screenshots (`docs/screenshots/popup.png`, `insights.png`) confirmed visually.
+- `pause-ext/manifest.firefox.json` missing (needs permanent `gecko.id` + Firefox testing).
+- Live interactive browser checks (keyboard nav, screen reader pass, popup DOM paint @ 5,000 entries, gate open time on 2+ live AI sites) cannot execute in this environment.
+- `study/VERDICT.md` unfilled and `[STORE_ID]` placeholder remains.
+- Content panel primary button contrast `#fff` on `#4f7cff` is `3.71:1` (fails WCAG AA normal text `4.5:1`).
+- Live GitHub Actions CI run status not yet observed in this session.
 
 ## Decisions
 
@@ -62,4 +67,4 @@ Establish a repeatable, evidenced automation baseline for Vorrow (zero-dependenc
 
 ## Next action
 
-Fix `VOR-SEC-001` (medium) and low-severity audit tasks (`VOR-A-SEC-01`..`05`), align `PRIVACY.md`, `SECURITY.md`, `popup.html` footer, and version numbers (`VOR-A-SEC-06`), push to GitHub to confirm green Actions CI, then proceed to SCALE Stage L — Launch readiness.
+Resolve the launch blockers in `study/LAUNCH_READINESS.md` (fix `VOR-SEC-001` and `#4f7cff` button contrast, refresh `docs/screenshots/`, complete `study/VERDICT.md`, run `study/QA.md` + screen-reader/perf checks in Chrome, add `pause-ext/manifest.firefox.json` if targeting AMO), then submit `vorrow-pause-2.2.1.zip` to Chrome Web Store and Edge Add-ons.

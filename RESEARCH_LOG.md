@@ -11,3 +11,13 @@
 ## Notes
 
 - Web search results for Node.js, OWASP, and Chrome documentation were accessed on `2026-12-25`. No page-level publication/last-modified dates were returned in the search snippets, so only access date is recorded.
+
+## Stage L — Launch Readiness Sources
+
+| Date | Topic / Question | Source | Publisher | Decision Supported |
+|---|---|---|---|---|
+| 2026-12-25 | Chrome Web Store single-purpose & privacy summary requirements | Search summary for CWS listing privacy practices (≤132 chars) | Google / Chrome Web Store | Verified `RELEASE.md` summary/single-purpose/`storage` justification alignment; flagged stale `popup.html` footer & `PRIVACY.md` update. |
+| 2026-12-25 | Microsoft Edge Add-ons MV3 publish requirements | [Microsoft Edge Add-ons MV3 documentation](https://learn.microsoft.com/en-us/microsoft-edge/extensions-chromium/publish/) (via search redirects) | Microsoft | Confirmed Chromium MV3 zip compatibility, Partner Center account, no remote code, single-purpose & privacy URL requirements in `study/LAUNCH_READINESS.md`. |
+| 2026-12-25 | Firefox AMO MV3 `browser_specific_settings.gecko.id` & `storage.session` | [Firefox Extension Workshop — MV3 & manifest](https://extensionworkshop.com/) (via search redirects) | Mozilla | Confirmed MV3 on AMO requires a permanent `gecko.id` in `browser_specific_settings`; prevented fabricating a fake `manifest.firefox.json`. |
+| 2026-12-25 | Local WCAG 2.1 contrast, static ARIA, and Node perf measurements | Inline Node `v24.14.1` script against `pause-ext/` | Local environment | Recorded actual contrast ratios (`#fff/#4f7cff` = `3.71:1` FAIL), static ARIA gaps, and Node timings (`16.74 ms` / `85.36 ms` / `78.27 ms`) in `study/LAUNCH_READINESS.md`. |
+| 2026-12-25 | Visual inspection of store screenshots | `docs/screenshots/popup.png`, `docs/screenshots/insights.png` | Vorrow repository | Confirmed screenshots show pre-Controls/pre-Weekly/pre-Encrypted-Export UI and are stale launch blockers. |
