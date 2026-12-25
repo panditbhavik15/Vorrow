@@ -1,7 +1,8 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
+<title>Vorrow — Pause</title>
 <style>
   html, body {
     margin: 0; padding: 0;
@@ -277,8 +278,8 @@
     font-size: 12px;
   }
   .pp-enc-panel button:hover:not(:disabled) { background: #343844; }
-  .pp-enc-panel button.primary { background: #4f7cff; color: #fff; }
-  .pp-enc-panel button.primary:hover:not(:disabled) { background: #5f8cff; }
+  .pp-enc-panel button.primary { background: #2b5cd9; color: #fff; }
+  .pp-enc-panel button.primary:hover:not(:disabled) { background: #3669e8; }
   .pp-enc-panel button:disabled { opacity: 0.45; cursor: not-allowed; }
   .pp-enc-status {
     margin-top: 8px;
@@ -299,7 +300,7 @@
   .pp-coach-controls { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
   .pp-coach-controls input { background: #0f1115; color: #e8e8ea; border: 1px solid #2a2d35; border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 12px; box-sizing: border-box; width: 100%; }
   .pp-coach-controls button { background: #2a2d35; color: #e8e8ea; border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12px; }
-  .pp-coach-controls button.primary { background: #4f7cff; color: #fff; }
+  .pp-coach-controls button.primary { background: #2b5cd9; color: #fff; }
   .pp-coach-answer { margin-top: 10px; padding: 8px 10px; background: #0f1115; border: 1px solid #2a2d35; border-radius: 8px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
   .pp-coach-answer:empty { display: none; }
   .pp-coach-hint {
@@ -314,6 +315,47 @@
     gap: 6px;
   }
   .pp-coach-buttons button { flex: 1 1 auto; }
+  .pp-coach-setup-link {
+    background: none; border: none; color: #9ec1ff;
+    cursor: pointer; font: inherit; font-size: 11px;
+    padding: 0; text-decoration: underline; flex-shrink: 0;
+  }
+  .pp-coach-setup-link:hover { color: #c0d8ff; }
+  .pp-coach-wizard {
+    margin-top: 8px; padding: 8px 10px;
+    background: #0f1115; border: 1px solid #2a2d35; border-radius: 8px;
+    font-size: 12px; color: #c9ccd2;
+  }
+  .pp-cw-step.pp-hidden, .pp-coach-controls.pp-hidden, .pp-coach-wizard.pp-hidden { display: none; }
+  .pp-cw-title { margin: 0 0 6px; font-size: 12px; font-weight: 600; color: #e8e8ea; }
+  .pp-cw-text { margin: 0 0 8px; font-size: 11px; line-height: 1.45; color: #c9ccd2; }
+  .pp-cw-radios { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
+  .pp-cw-radio { display: flex; align-items: flex-start; gap: 6px; font-size: 11px; cursor: pointer; color: #c9ccd2; }
+  .pp-cw-field { display: flex; flex-direction: column; gap: 3px; margin-bottom: 6px; font-size: 11px; color: #8a8f98; }
+  .pp-cw-field input {
+    background: #16181d; color: #e8e8ea; border: 1px solid #2a2d35;
+    border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 12px;
+    box-sizing: border-box; width: 100%;
+  }
+  .pp-cw-pre {
+    margin: 4px 0 8px; padding: 6px 8px; background: #16181d;
+    border: 1px solid #2a2d35; border-radius: 6px; color: #c9ccd2;
+    font-size: 10px; line-height: 1.35; overflow-x: auto; white-space: pre-wrap;
+  }
+  .pp-cw-error { margin: 0 0 6px; font-size: 11px; color: #ff8e8e; min-height: 0; }
+  .pp-cw-error:empty { display: none; }
+  .pp-cw-actions { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .pp-cw-actions button {
+    background: #2a2d35; color: #e8e8ea; border: none; border-radius: 8px;
+    padding: 5px 10px; cursor: pointer; font: inherit; font-size: 11px;
+  }
+  .pp-cw-actions button.primary { background: #2b5cd9; color: #fff; }
+  .pp-cw-actions button.primary:hover:not(:disabled) { background: #3669e8; }
+  .pp-cw-actions button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .pp-coach-samples { margin-top: 8px; font-size: 11px; color: #8a8f98; }
+  .pp-coach-samples summary { cursor: pointer; color: #9ec1ff; }
+  .pp-coach-samples ul { margin: 6px 0 4px; padding-left: 16px; line-height: 1.45; }
+  .pp-coach-samples code { color: #e8e8ea; font-size: 10px; word-break: break-all; }
   #pp-insights-toggle {
     display: block;
     width: 100%;
@@ -1086,6 +1128,7 @@
       <div class="pp-coach-head">
         <span class="pp-coach-title">Thinking coach</span>
         <span class="pp-coach-status" id="pp-coach-status"></span>
+        <button type="button" id="pp-coach-wizard-open" class="pp-coach-setup-link">Set up coach</button>
       </div>
       <div class="pp-coach-body" id="pp-coach-body">
         <p class="pp-coach-help">Off by default. When you click Ask coach, the
@@ -1093,7 +1136,71 @@
         configure below, or to Chrome's built-in AI on this device. Nothing is
         sent until you click the button.</p>
       </div>
-      <div class="pp-coach-controls">
+      <div id="pp-coach-wizard" class="pp-coach-wizard pp-hidden" aria-label="Thinking Coach setup wizard">
+        <div class="pp-cw-step" id="pp-cw-step-1" role="group" aria-labelledby="pp-cw-s1-title">
+          <h3 class="pp-cw-title" id="pp-cw-s1-title">Enable the Thinking Coach</h3>
+          <p class="pp-cw-text">Chrome's built-in AI is not available in Firefox (or unsupported Chrome devices). Vorrow can still coach you with an OpenAI-compatible <code>/v1/chat/completions</code> endpoint (HTTPS for remote servers, or local <code>http://localhost</code>).</p>
+          <p class="pp-cw-text">Vorrow has no server. The endpoint you configure is the only destination this coach can send to.</p>
+          <div class="pp-cw-actions">
+            <button type="button" id="pp-cw-cancel-1">Cancel</button>
+            <button type="button" id="pp-cw-next-1" class="primary">Next</button>
+          </div>
+        </div>
+        <div class="pp-cw-step pp-hidden" id="pp-cw-step-2" role="group" aria-labelledby="pp-cw-s2-title">
+          <h3 class="pp-cw-title" id="pp-cw-s2-title">Where should the coach send its request?</h3>
+          <div class="pp-cw-radios">
+            <label class="pp-cw-radio"><input type="radio" name="pp-cw-provider" value="openai"><span>OpenAI-compatible remote endpoint (e.g. OpenAI, OpenRouter, or hosted proxy)</span></label>
+            <label class="pp-cw-radio"><input type="radio" name="pp-cw-provider" value="ollama"><span>Local OpenAI-compatible server (e.g. Ollama or LM Studio on localhost)</span></label>
+            <label class="pp-cw-radio"><input type="radio" name="pp-cw-provider" value="custom"><span>Other OpenAI-compatible endpoint (I'll enter URL and model myself)</span></label>
+          </div>
+          <p class="pp-cw-text">Note: native Anthropic <code>/v1/messages</code> format is not supported yet — use an OpenAI-compatible proxy endpoint if using Anthropic.</p>
+          <div class="pp-cw-actions">
+            <button type="button" id="pp-cw-back-2">Back</button>
+            <button type="button" id="pp-cw-cancel-2">Cancel</button>
+            <button type="button" id="pp-cw-next-2" class="primary" disabled>Next</button>
+          </div>
+        </div>
+        <div class="pp-cw-step pp-hidden" id="pp-cw-step-3" role="group" aria-labelledby="pp-cw-s3-title">
+          <h3 class="pp-cw-title" id="pp-cw-s3-title">Enter your endpoint</h3>
+          <label class="pp-cw-field" for="pp-cw-endpoint">
+            <span>Endpoint URL (required: https://, or http://localhost / 127.0.0.1 / [::1])</span>
+            <input type="text" id="pp-cw-endpoint" placeholder="https://your-endpoint/v1/chat/completions">
+          </label>
+          <label class="pp-cw-field" for="pp-cw-model">
+            <span>Model name (optional)</span>
+            <input type="text" id="pp-cw-model" placeholder="gpt-4o-mini">
+          </label>
+          <label class="pp-cw-field" for="pp-cw-key">
+            <span>API key (optional, stored locally, never synced)</span>
+            <input type="password" id="pp-cw-key" autocomplete="off" placeholder="Optional API key">
+          </label>
+          <p class="pp-cw-error" id="pp-cw-error" aria-live="polite"></p>
+          <p class="pp-cw-text">Example request payload (read-only):</p>
+          <pre class="pp-cw-pre" readonly aria-label="Example request payload">{
+  "model": "&lt;your model&gt;",
+  "messages": [
+    { "role": "system", "content": "&lt;coach system prompt&gt;" },
+    { "role": "user", "content": "Here is my log (oldest to newest):\n- prompt: ... | thought: ..." }
+  ],
+  "temperature": 0.4,
+  "max_tokens": 300
+}</pre>
+          <p class="pp-cw-text"><strong>What Ask coach sends:</strong> up to the last 30 log entries (prompt truncated to 200 chars, thought, mode, confidence before/after, view-changed flag, and after-check note; capped at 12,000 characters combined). Your tried text, hypothesis, reflect confirmation, follow-up notes, weekly commitments, and settings are never sent.</p>
+          <div class="pp-cw-actions">
+            <button type="button" id="pp-cw-back-3">Back</button>
+            <button type="button" id="pp-cw-cancel-3">Cancel</button>
+            <button type="button" id="pp-cw-save" class="primary" disabled>Save and enable</button>
+          </div>
+        </div>
+        <div class="pp-cw-step pp-hidden" id="pp-cw-step-4" role="group" aria-labelledby="pp-cw-s4-title">
+          <h3 class="pp-cw-title" id="pp-cw-s4-title">Thinking Coach configured</h3>
+          <p class="pp-cw-text" id="pp-cw-done-msg"></p>
+          <div class="pp-cw-actions">
+            <button type="button" id="pp-cw-done" class="primary">Done</button>
+          </div>
+        </div>
+      </div>
+      <div class="pp-coach-controls" id="pp-coach-controls">
         <select id="pp-coach-preset">
           <option value="custom">Custom endpoint</option>
           <option value="openai">OpenAI</option>
@@ -1116,8 +1223,18 @@
           <button type="button" id="pp-coach-clear">Forget key</button>
         </div>
       </div>
+      <details class="pp-coach-samples">
+        <summary>Example endpoints (read-only reference)</summary>
+        <ul>
+          <li>OpenAI-compatible: <code>https://api.openai.com/v1/chat/completions</code> (model: <code>gpt-4o-mini</code>)</li>
+          <li>OpenRouter: <code>https://openrouter.ai/api/v1/chat/completions</code> (model: <code>openai/gpt-4o-mini</code>)</li>
+          <li>Local Ollama (OpenAI-compatible): <code>http://localhost:11434/v1/chat/completions</code> (model: <code>llama3.1</code>)</li>
+          <li>Local LM Studio: <code>http://localhost:1234/v1/chat/completions</code> (model: <code>local-model</code>)</li>
+        </ul>
+        <p class="pp-cw-text">Nothing is pre-filled or fetched from these URLs. Remote endpoints require <code>https://</code>; local HTTP is allowed only for exact hostnames <code>localhost</code>, <code>127.0.0.1</code>, and <code>[::1]</code>. Native Anthropic <code>/v1/messages</code> requires an OpenAI-compatible proxy.</p>
+      </details>
       <div class="pp-coach-answer" id="pp-coach-answer"></div>
-      <div class="pp-coach-note">With an https endpoint, only the last 30 entries leave your browser, and only when you click Ask coach. Local endpoints and Chrome built-in AI send nothing.</div>
+      <div class="pp-coach-note">When you click Ask coach with an external https endpoint, Vorrow sends only up to the last 30 log entries (prompt truncated to 200 chars, thought, mode, confidence before/after, view-changed flag, and note; max 12,000 chars). Your tried text, hypothesis, reflect confirmation, follow-up notes, weekly commitments, and settings are never sent. Localhost endpoints and Chrome built-in AI stay on this machine.</div>
     </div>
     <div class="pp-insights-footer pp-hidden" id="pp-insights-footer">
       <button type="button" id="pp-weekly-reopen" class="pp-weekly-reopen">Re-open this week's reflection</button>
@@ -1181,10 +1298,10 @@
     <button type="button" id="pp-clear" class="danger">Clear</button>
   </footer>
   <div class="pp-info-footer">
-    <p class="pp-info-line">Vorrow pauses before you prompt. Everything is local.</p>
+    <p class="pp-info-line">Vorrow pauses before you prompt. Local by default.</p>
     <details class="pp-how-it-works">
       <summary>How it works</summary>
-      <p>Vorrow intercepts your prompt before it reaches the AI, asks you to write your first thought, and shows you the same thought after the AI replies. Weekly, it summarizes your reflections and asks for one commitment. No data leaves your browser.</p>
+      <p>Vorrow intercepts your prompt before it reaches the AI, asks you to write your first thought, and shows you the same thought after the AI replies. Weekly, it summarizes your reflections and asks for one commitment. No data leaves your browser unless you click Ask coach with an external endpoint you configure.</p>
     </details>
   </div>
   <div id="pp-onboarding" class="pp-onboarding-backdrop pp-hidden">
@@ -1201,6 +1318,7 @@
       </div>
     </div>
   </div>
+  <script src="browser-api.js"></script>
   <script src="settings.js"></script>
   <script src="weekly.js"></script>
   <script src="export.js"></script>

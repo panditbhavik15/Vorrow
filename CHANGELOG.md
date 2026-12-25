@@ -13,6 +13,16 @@
 ### Added
 - `study/LAUNCH_READINESS.md` checklist with audit dispositions, WCAG/a11y
   checks, Node.js performance benchmarks, and per-browser store status.
+### Fixed
+- `VOR-SEC-001`: `coachEndpointAllowed()` in `pause-ext/popup.js` now validates
+  endpoints with `new URL()`, rejects URL credentials, and restricts HTTP to
+  exact hostnames `localhost`, `127.0.0.1`, and `[::1]`. `postToEndpoint()`
+  sets `redirect: 'error'`.
+- Accessibility contrast: darkened primary/active button fills from `#4f7cff`
+  (`3.71:1`) to `#2b5cd9` (`5.78:1`, WCAG AA pass) in `pause-ext/styles.css`
+  and `pause-ext/popup.html` (hover `#3669e8`).
+- `pause-ext/popup.html`: added `<html lang="en">`, `<title>Vorrow — Pause</title>`,
+  and aligned footer copy with optional external Thinking Coach behavior.
 ### Unchanged
 - Permissions stay `["storage"]` only. No runtime dependencies, no schema
   changes, no export envelope changes, and no crypto parameter changes.

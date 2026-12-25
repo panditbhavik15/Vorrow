@@ -21,3 +21,11 @@
 | 2026-12-25 | Firefox AMO MV3 `browser_specific_settings.gecko.id` & `storage.session` | [Firefox Extension Workshop — MV3 & manifest](https://extensionworkshop.com/) (via search redirects) | Mozilla | Confirmed MV3 on AMO requires a permanent `gecko.id` in `browser_specific_settings`; prevented fabricating a fake `manifest.firefox.json`. |
 | 2026-12-25 | Local WCAG 2.1 contrast, static ARIA, and Node perf measurements | Inline Node `v24.14.1` script against `pause-ext/` | Local environment | Recorded actual contrast ratios (`#fff/#4f7cff` = `3.71:1` FAIL), static ARIA gaps, and Node timings (`16.74 ms` / `85.36 ms` / `78.27 ms`) in `study/LAUNCH_READINESS.md`. |
 | 2026-12-25 | Visual inspection of store screenshots | `docs/screenshots/popup.png`, `docs/screenshots/insights.png` | Vorrow repository | Confirmed screenshots show pre-Controls/pre-Weekly/pre-Encrypted-Export UI and are stale launch blockers. |
+
+## Firefox Thinking Coach Sources
+
+| Date | Topic / Question | Source | Publisher | Status | Decision Supported |
+|---|---|---|---|---|---|
+| 2026-12-25 | Does Firefox support `window.LanguageModel` (Prompt API)? | Web search (`dev.to`, `logrocket.com`, Mozilla standards position) | Community / Mozilla | Verified by search (no native implementation as of 2026) | `localUnavailableMessage()` explains Firefox lacks Chrome's built-in AI; no fake fallback added. |
+| 2026-12-25 | Can content scripts call `chrome.action.openPopup()` / `browser.action.openPopup()`? | [Chrome `chrome.action`](https://developer.chrome.com/docs/extensions/reference/api/action) & [MDN `action.openPopup()`](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/API/action/openPopup) (via search) | Google / Mozilla | Verified by docs (content scripts lack `action` API; requires user action in trusted extension context) | Did not add message-passing/background script; Coach remains popup-only. |
+| 2026-12-25 | Firefox custom-endpoint CORS behavior from popup `fetch()` | Not live-tested in Firefox | Local environment | **Unverified live** | Noted as unverified in `study/FIREFOX_COACH_DISCOVERY.md` and `study/FIREFOX_COACH_GAP.md`. |

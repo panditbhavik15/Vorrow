@@ -139,7 +139,7 @@
   cursor: pointer;
   font: inherit;
 }
-#pause-after button.primary { background: #4f7cff; color: #fff; }
+#pause-after button.primary { background: #2b5cd9; color: #fff; }
 
 #pause-panel .pp-conf, #pause-after .pp-conf {
   display: flex;
@@ -169,9 +169,9 @@
   border-color: #4f7cff;
 }
 #pause-panel .pp-conf button.active, #pause-after .pp-conf button.active {
-  background: #4f7cff;
+  background: #2b5cd9;
   color: #fff;
-  border-color: #4f7cff;
+  border-color: #2b5cd9;
 }
 
 #pause-focus-curtain {
@@ -231,7 +231,7 @@
   margin-bottom: 14px;
 }
 #pause-focus-curtain .pp-focus-show {
-  background: #4f7cff;
+  background: #2b5cd9;
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -241,7 +241,7 @@
   font-size: 13px;
   font-weight: 600;
 }
-#pause-focus-curtain .pp-focus-show:hover { background: #5f8cff; }
+#pause-focus-curtain .pp-focus-show:hover { background: #3669e8; }
 
 #pp-insights-toggle {
   display: block;
@@ -404,7 +404,7 @@
 .pp-coach-controls { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .pp-coach-controls input { background: #0f1115; color: #e8e8ea; border: 1px solid #2a2d35; border-radius: 6px; padding: 5px 6px; font: inherit; font-size: 12px; box-sizing: border-box; width: 100%; }
 .pp-coach-controls button { background: #2a2d35; color: #e8e8ea; border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; font: inherit; font-size: 12px; }
-.pp-coach-controls button.primary { background: #4f7cff; color: #fff; }
+.pp-coach-controls button.primary { background: #2b5cd9; color: #fff; }
 .pp-coach-answer { margin-top: 10px; padding: 8px 10px; background: #0f1115; border: 1px solid #2a2d35; border-radius: 8px; font-size: 12px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
 .pp-coach-answer:empty { display: none; }
 

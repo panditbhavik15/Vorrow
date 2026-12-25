@@ -40,7 +40,7 @@ you prompt an AI chat. This document states exactly what data Pause handles.
 
 ## Deleting your data
 - Clear in the popup removes all log entries.
-- Removing the extension from chrome://extensions removes all stored data.
+- Removing the extension from your browser's extensions page (`chrome://extensions`, `edge://extensions`, `brave://extensions`, or `about:addons` on Firefox) removes all stored data.
 
 ## Contact
 - Open an issue at https://github.com/panditbhavik15/Vorrow/issues

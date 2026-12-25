@@ -26,4 +26,4 @@ What you expected to happen instead.
 ## Environment
 - **Chrome Version:** (e.g., Chrome 131)
 - **OS:** (e.g., Windows 11, macOS, Ubuntu)
-- **Screenshots / Console Errors:** (Paste any errors from `chrome://extensions` or DevTools here)
+- **Screenshots / Console Errors:** (Paste any errors from your browser's extensions page — `chrome://extensions`, `edge://extensions`, `brave://extensions`, or `about:debugging` — or DevTools here)

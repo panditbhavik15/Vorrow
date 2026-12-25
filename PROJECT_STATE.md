@@ -33,6 +33,8 @@ Establish a repeatable, evidenced automation baseline for Vorrow (zero-dependenc
 - Root `package.json` added with `test`, `check:syntax`, and `check:manifest` scripts (zero dependencies).
 - Stage A baseline pushed to GitHub (`a2148db`): 40/40 unit tests passing, `.github/workflows/ci.yml`, `study/AUTOMATION_AUDIT.md`, synced `README.md`.
 - Stage L launch-readiness review completed: `study/LAUNCH_READINESS.md` with all 7 workstreams and all 10 audit findings dispositioned.
+- Cross-browser extension-page routing slice completed: `study/CROSS_BROWSER_DISCOVERY.md`, `pause-ext/browser-api.js` (`VorrowBrowser`), `tests/browser-api.test.js`, and browser-aware docs (`README.md`, `CONTRIBUTING.md`, `PRIVACY.md`, `.github/`).
+- Firefox Thinking Coach slice completed: `study/FIREFOX_COACH_DISCOVERY.md`, `study/FIREFOX_COACH_GAP.md`, `localUnavailableMessage()`, inline 4-step setup wizard (reusing `pause_coach_v1` & `coachEndpointAllowed()`), read-only OpenAI-compatible payload & sample endpoints, expanded privacy disclosure, and `README.md` update.
 - Extension version bumped `2.2.0` → `2.2.1` in `pause-ext/manifest.json` and `pause-ext/package.json`; `.github/workflows/release-zip.yml` updated to read version dynamically from `manifest.json`; `CHANGELOG.md` updated.
 - Policy docs (`PRIVACY.md`, `SECURITY.md`) and Vorrow `README.md` aligned with live host list (11 patterns), 7 storage keys, supported browsers, and launch-relevant limitations.
 - Computed WCAG 2.1 contrast ratios, static ARIA checks, and Node.js performance benchmarks (5,000 log + 52 weekly entries pure compute: `16.74 ms`; 100-entry + 12-week encrypt/decrypt round-trip: `85.36 ms` / `78.27 ms`).
@@ -48,8 +50,8 @@ Establish a repeatable, evidenced automation baseline for Vorrow (zero-dependenc
 - `pause-ext/manifest.firefox.json` missing (needs permanent `gecko.id` + Firefox testing).
 - Live interactive browser checks (keyboard nav, screen reader pass, popup DOM paint @ 5,000 entries, gate open time on 2+ live AI sites) cannot execute in this environment.
 - `study/VERDICT.md` unfilled and `[STORE_ID]` placeholder remains.
-- Content panel primary button contrast `#fff` on `#4f7cff` is `3.71:1` (fails WCAG AA normal text `4.5:1`).
 - Live GitHub Actions CI run status not yet observed in this session.
+*(Resolved code-level blockers in Stage L fix pass per `DEC-007`: `VOR-SEC-001`, `#fff/#2b5cd9` button contrast `5.78:1`, and `popup.html` `<html lang="en">` / `<title>` / footer copy. Stage E paused; optional About section deferred as `VOR-E-OPT-01`.)*
 
 ## Decisions
 

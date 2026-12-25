@@ -55,3 +55,19 @@ Record one decision per section. Do not overwrite previous decisions; supersede 
 - Alternatives: Bump to `2.3.0`; keep hardcoded `1.0.0` in packaging scripts.
 - Rationale: Patch bump matches repo convention and eliminates version drift across manifest, package metadata, and release zip artifacts.
 - Consequences: Release workflow produces `vorrow-pause-2.2.1.zip`. `manifest.firefox.json` is not fabricated because it does not exist and requires a real permanent `gecko.id`.
+
+## DEC-007 — Pause Stage E entry to fix code-level Stage L blockers first
+- Date: 2026-12-25
+- Status: Accepted
+- Decision: Keep Vorrow in SCALE Stage L — Launch (do NOT enter Stage E yet) to fix the three code-level launch blockers (`VOR-SEC-001`, `#fff/#4f7cff` WCAG button contrast, and `popup.html` `<html lang="en">`/`<title>`/footer copy), and defer the optional "About / Support" popup section (`VOR-E-OPT-01`) to `TASK_BOARD.md`.
+- Context: `study/LAUNCH_READINESS.md` verdict is `BLOCKED`; HERO gate policy forbids skipping a blocked gate without explicit approval. User chose to pause Stage E and fix code-level Stage L blockers first while deferring the optional About section.
+- Consequences: All code-level security/a11y/copy blockers are now resolved in `pause-ext/`. Remaining Stage L blockers are external/manual (stale screenshots, missing `manifest.firefox.json`, unfilled `study/VERDICT.md`, `[STORE_ID]`, and live Chrome/SR/perf checks).
+
+## DEC-009 — Guided Thinking Coach setup wizard on existing `pause_coach_v1` schema
+- Date: 2026-12-25
+- Status: Accepted
+- Decision: Keep the LLM Thinking Coach inside the popup (`pause-ext/popup.html`, `pause-ext/popup.js`), add `localUnavailableMessage()` using `VorrowBrowser.detectBrowser()`, and add an inline 4-step setup wizard reusing `pause_coach_v1: { endpoint, key, model, preset }` and `coachEndpointAllowed()`. Do NOT add new storage keys, settings fields, permissions, background scripts, or Anthropic request parsing.
+- Context: Discovery (`study/FIREFOX_COACH_DISCOVERY.md`) confirmed that unlike the prompt's assumptions, the Coach runs in the popup (not `content.js`), uses OpenAI-compatible `/v1/chat/completions` (`buildCoachRequest()`), and already permits exact `http://localhost`, `http://127.0.0.1`, and `http://[::1]` for local Ollama/LM Studio servers.
+- Alternatives: Refactor Coach into `content.js` with new schema fields; fake a local AI fallback on Firefox; add native Anthropic `/v1/messages` parsing.
+- Rationale: Closes the Firefox unavailable-state dead end cleanly with zero new permissions, zero schema churn, zero unrequested behavior changes, and honest privacy/endpoint disclosures.
+- Consequences: Native Anthropic `/v1/messages` requires an OpenAI-compatible proxy unless added in a future slice. Live Firefox wizard & CORS tests remain unverified.

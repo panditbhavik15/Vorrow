@@ -27,11 +27,13 @@ function loadPopupPure(overrides = {}) {
       'normalizeOnboardingState',
       'isFirstRun',
       'matchesFilters',
-      'coachEndpointAllowed'
+      'coachEndpointAllowed',
+      'localUnavailableMessage'
     ],
     Object.assign(
       {
         Date: FixedDate,
+        URL: URL,
         filters: { search: '', host: '', flag: '', mode: '' }
       },
       overrides
@@ -157,13 +159,27 @@ test('isFirstRun shows onboarding only when unseen and log is empty', () => {
   assert.equal(isFirstRun([{ ts: 1 }], null), false);
 });
 
-test('coachEndpointAllowed accepts only https and localhost/127.0.0.1 http URLs', () => {
+test('coachEndpointAllowed parses URLs strictly and rejects bypasses/credentials', () => {
   const { coachEndpointAllowed } = loadPopupPure();
   assert.equal(coachEndpointAllowed('https://api.openai.com/v1/chat/completions'), true);
   assert.equal(coachEndpointAllowed('http://localhost:11434/v1/chat/completions'), true);
   assert.equal(coachEndpointAllowed('http://127.0.0.1:1234/v1/chat/completions'), true);
+  assert.equal(coachEndpointAllowed('http://[::1]:11434/v1/chat/completions'), true);
+  assert.equal(coachEndpointAllowed('http://localhost.example.com/v1/chat/completions'), false);
+  assert.equal(coachEndpointAllowed('http://127.0.0.1.example.com/v1/chat/completions'), false);
+  assert.equal(coachEndpointAllowed('http://localhost@example.com/v1/chat/completions'), false);
+  assert.equal(coachEndpointAllowed('https://user:pass@api.openai.com/v1/chat/completions'), false);
   assert.equal(coachEndpointAllowed('http://example.com/v1/chat/completions'), false);
   assert.equal(coachEndpointAllowed('ftp://example.com'), false);
   assert.equal(coachEndpointAllowed('javascript:alert(1)'), false);
+  assert.equal(coachEndpointAllowed('not a url'), false);
   assert.equal(coachEndpointAllowed(''), false);
+});
+
+test('localUnavailableMessage gives Firefox-specific guidance', () => {
+  const { localUnavailableMessage } = loadPopupPure();
+  assert.match(localUnavailableMessage('firefox'), /Firefox/);
+  assert.match(localUnavailableMessage('firefox'), /Set up coach/);
+  assert.match(localUnavailableMessage('chrome'), /not available on this device/);
+  assert.match(localUnavailableMessage('chrome'), /Set up coach/);
 });

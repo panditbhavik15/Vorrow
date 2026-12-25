@@ -82,20 +82,30 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 ## Install locally
 
 1. Download or clone this repository.
-2. Open a new tab and go to `chrome://extensions`.
-3. Turn on **Developer mode** at the top right.
-4. Click **Load unpacked**.
-5. Select the `pause-ext` folder inside this repository.
-6. Optional: click the puzzle-piece icon in the toolbar, then pin **Pause — think first**.
 
-To update after a code change, open `chrome://extensions` and click the reload icon on the Pause card. Then hard-refresh the site tab with **Ctrl+Shift+R**.
+### Install — Chrome
+1. Open `chrome://extensions`.
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select `pause-ext/`.
+4. Optional: pin **Pause — think first** from the toolbar puzzle-piece menu.
 
-### Supported browsers and install
+### Install — Edge
+1. Open `edge://extensions`.
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select `pause-ext/`.
 
-- **Google Chrome** — Load unpacked via `chrome://extensions` (see steps above); Chrome Web Store listing pending (`[STORE_ID]`).
-- **Microsoft Edge** — Load unpacked via `edge://extensions` (turn on **Developer mode** → **Load unpacked** → select `pause-ext/`); Edge Add-ons store listing pending (see `study/LAUNCH_READINESS.md`).
-- **Brave** — Load unpacked via `brave://extensions` (same MV3 package as Chrome); Brave users can install from Chrome Web Store once published.
-- **Firefox** — **Not yet packaged for release.** `pause-ext/manifest.firefox.json` (with permanent `browser_specific_settings.gecko.id`) is missing and AMO compatibility has not been tested (see `study/LAUNCH_READINESS.md`).
+### Install — Brave
+1. Open `brave://extensions`.
+2. Enable **Developer mode**.
+3. Click **Load unpacked** and select `pause-ext/`.
+
+### Install — Firefox
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on**.
+3. Select `pause-ext/manifest.firefox.json` *(not yet created in this repository; see `study/LAUNCH_READINESS.md`)*.
+- For permanent installation, submit a signed AMO zip once `pause-ext/manifest.firefox.json` and `scripts/package-firefox.sh` are added *(neither exists yet)*.
+
+To update after a code change on Chromium browsers, open your browser's extensions page and click the reload icon on the Pause card, then hard-refresh the site tab with **Ctrl+Shift+R**. On Firefox, click **Reload** in `about:debugging#/runtime/this-firefox`.
 
 ### Launch-relevant known limitations
 
@@ -140,7 +150,9 @@ The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STO
 - **Adaptive panel** — tick it to show a momentum line from your own log, such as a gap or streak reminder.
 - **Search and filters** — search your prompt, thought, note, tried, or hypothesis text, and filter by host, review flag, or mode.
 - **Insights, Follow-through & Trends** — click **Insights** to open or close the summary: streak, total entries, active days, review rate, view-changed rate, confidence shift, mode comparison table, **Follow-through** stats (when committed weeks exist), and a collapsible **Trends** section (weekly volume delta, 14d view-changed rate, starting confidence).
-- **Thinking coach (optional)** — inside Insights, configure a preset (Custom, OpenAI, OpenRouter, Ollama, LM Studio, or Chrome built-in AI offline), endpoint, model, and optional API key, with **Save**, **Test connection**, **Ask coach**, and **Forget key**.
+- **Thinking coach (optional)** — inside Insights, configure a preset (Custom, OpenAI, OpenRouter, Ollama, LM Studio, or Chrome built-in AI offline), endpoint, model, and optional API key, with **Save**, **Test connection**, **Ask coach**, **Forget key**, or the guided **Set up coach** wizard.
+  - **On Firefox:** the Thinking Coach only works with an OpenAI-compatible `/v1/chat/completions` endpoint. Chrome's built-in AI (`LanguageModel`) is not available in Firefox. Open Vorrow's popup, expand **Insights**, and click **Set up coach** to run the guided wizard.
+  - **Endpoint rules:** remote endpoints must use `https://`. Local HTTP is allowed only for exact hostnames `localhost`, `127.0.0.1`, and `[::1]` (no credentials), supporting local Ollama / LM Studio servers. Native Anthropic `/v1/messages` is not parsed directly yet — use an OpenAI-compatible proxy.
 - **Export (encrypted)** — save both your reflections log (`pause_log_v1`) and your weekly commitments and follow-ups (`pause_weekly_v1`) in a single AES-GCM-256 encrypted JSON file (`vorrow-export-YYYY-MM-DD.json`) derived with PBKDF2-SHA256 (600,000 iterations, 16-byte salt, 12-byte IV). Exports are encrypted locally with a passphrase you choose. Vorrow has no server and cannot recover your passphrase.
 - **Import** — decrypt and import a Vorrow encrypted export in **Merge into current** mode (skips duplicate reflections and keeps existing weeks on `weekStart` conflicts) or **Replace current** mode (requires confirmation). Older v1 export files (reflections only) still import and leave `pause_weekly_v1` untouched. Plaintext JSON/CSV exports are no longer exposed in the popup.
 - **Clear** — delete all saved reflection entries (`pause_log_v1`). Click **OK** to confirm. Your settings, weekly commitments, and Coach config stay.
@@ -181,6 +193,9 @@ Vorrow/
 │   └── content-helpers.test.js
 ├── study/
 │   ├── AUTOMATION_AUDIT.md
+│   ├── CROSS_BROWSER_DISCOVERY.md
+│   ├── FIREFOX_COACH_DISCOVERY.md
+│   ├── FIREFOX_COACH_GAP.md
 │   └── LAUNCH_READINESS.md
 ├── PROJECT_STATE.md
 ├── TASK_BOARD.md
@@ -195,6 +210,7 @@ Vorrow/
 └── pause-ext/
     ├── package.json
     ├── manifest.json
+    ├── browser-api.js
     ├── settings.js
     ├── weekly.js
     ├── export.js

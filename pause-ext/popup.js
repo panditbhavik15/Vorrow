@@ -1843,12 +1843,24 @@
       .catch(function () { return 'unavailable'; });
   }
 
+  function localUnavailableMessage(browserOverride) {
+    var b = typeof browserOverride === 'string' && browserOverride
+      ? browserOverride
+      : ((globalThis.VorrowBrowser && typeof globalThis.VorrowBrowser.detectBrowser === 'function')
+        ? globalThis.VorrowBrowser.detectBrowser()
+        : 'chrome');
+    if (b === 'firefox') {
+      return 'Coach unavailable in local mode on Firefox. On-device mode requires Chrome\u2019s built-in AI. Click "Set up coach" above to configure an OpenAI-compatible endpoint.';
+    }
+    return 'Chrome built-in AI is not available on this device. Click "Set up coach" above or choose another preset.';
+  }
+
   async function runLocalCoach(log) {
     var api = localModelApi();
     var avail = await localModelAvailability();
     if (!api || avail === 'unavailable') {
       setCoachStatus('local model not available');
-      setCoachAnswer('<div>' + coachEsc('Chrome built-in AI is not available on this device. Use another preset, or update Chrome and check the hardware requirements.') + '</div>');
+      setCoachAnswer('<div>' + coachEsc(localUnavailableMessage()) + '</div>');
       return;
     }
     setCoachStatus(avail === 'available' ? 'asking local model…' : 'preparing local model… first run can take a while');
@@ -1893,10 +1905,21 @@
   }
 
   function coachEndpointAllowed(endpoint) {
-    var s = String(endpoint || '').trim().toLowerCase();
-    return s.startsWith('https://') ||
-      s.startsWith('http://localhost') ||
-      s.startsWith('http://127.0.0.1');
+    var raw = String(endpoint || '').trim();
+    if (!raw) return false;
+    var parsed;
+    try {
+      parsed = new URL(raw);
+    } catch (_err) {
+      return false;
+    }
+    if (parsed.username || parsed.password) return false;
+    if (parsed.protocol === 'https:') return true;
+    if (parsed.protocol === 'http:') {
+      var host = parsed.hostname.toLowerCase();
+      return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+    }
+    return false;
   }
 
   function buildCoachRequest(cfg, log) {
@@ -1944,7 +1967,8 @@
       var opts = {
         method: 'POST',
         headers: headers,
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
+        redirect: 'error'
       };
       if (controller) opts.signal = controller.signal;
       var res = await fetch(cfg.endpoint, opts);
@@ -2008,7 +2032,7 @@
         setCoachAnswer('<div>' + coachEsc('The model is not fully downloaded. Click Ask coach to start the download. It needs a user click.') + '</div>');
       } else {
         setCoachStatus('local model: not available');
-        setCoachAnswer('<div>' + coachEsc('Chrome built-in AI is not available on this device.') + '</div>');
+        setCoachAnswer('<div>' + coachEsc(localUnavailableMessage()) + '</div>');
       }
       return;
     }
@@ -2104,6 +2128,132 @@
     document.getElementById('pp-coach-run').addEventListener('click', function () {
       runCoach();
     });
+
+    // Inline 4-step guided setup wizard (reuses pause_coach_v1 and coachEndpointAllowed).
+    var wizardEl = document.getElementById('pp-coach-wizard');
+    var controlsEl = document.getElementById('pp-coach-controls');
+    var openBtn = document.getElementById('pp-coach-wizard-open');
+    var cwEp = document.getElementById('pp-cw-endpoint');
+    var cwModel = document.getElementById('pp-cw-model');
+    var cwKey = document.getElementById('pp-cw-key');
+    var cwErr = document.getElementById('pp-cw-error');
+    var cwNext2 = document.getElementById('pp-cw-next-2');
+    var cwSave = document.getElementById('pp-cw-save');
+    var cwDoneMsg = document.getElementById('pp-cw-done-msg');
+    var cwStepEls = [1, 2, 3, 4].map(function (n) { return document.getElementById('pp-cw-step-' + n); });
+    var cwRadios = wizardEl ? wizardEl.querySelectorAll('input[name="pp-cw-provider"]') : [];
+    var cwProvider = '';
+
+    function showCwStep(stepNum) {
+      for (var i = 0; i < cwStepEls.length; i++) {
+        if (cwStepEls[i]) cwStepEls[i].classList.toggle('pp-hidden', i !== stepNum - 1);
+      }
+      if (cwErr) cwErr.textContent = '';
+    }
+
+    function syncCwSaveState() {
+      var val = cwEp ? cwEp.value.trim() : '';
+      if (!val) {
+        if (cwSave) cwSave.disabled = true;
+        if (cwErr) cwErr.textContent = '';
+        return;
+      }
+      if (!coachEndpointAllowed(val)) {
+        if (cwSave) cwSave.disabled = true;
+        if (cwErr) cwErr.textContent = 'Enter an https:// URL, or http://localhost / 127.0.0.1 / [::1] without credentials.';
+        return;
+      }
+      if (cwSave) cwSave.disabled = false;
+      if (cwErr) cwErr.textContent = '';
+    }
+
+    function closeWizard() {
+      if (!wizardEl) return;
+      wizardEl.classList.add('pp-hidden');
+      if (controlsEl) controlsEl.classList.remove('pp-hidden');
+      if (cwKey) cwKey.value = '';
+      if (cwErr) cwErr.textContent = '';
+      cwProvider = '';
+      for (var i = 0; i < cwRadios.length; i++) cwRadios[i].checked = false;
+      if (cwNext2) cwNext2.disabled = true;
+      if (cwSave) cwSave.disabled = true;
+    }
+
+    function openWizard() {
+      if (!wizardEl) return;
+      cwProvider = '';
+      for (var i = 0; i < cwRadios.length; i++) cwRadios[i].checked = false;
+      if (cwEp) cwEp.value = '';
+      if (cwModel) cwModel.value = '';
+      if (cwKey) cwKey.value = '';
+      if (cwNext2) cwNext2.disabled = true;
+      if (cwSave) cwSave.disabled = true;
+      if (controlsEl) controlsEl.classList.add('pp-hidden');
+      wizardEl.classList.remove('pp-hidden');
+      showCwStep(1);
+    }
+
+    if (openBtn && wizardEl) {
+      openBtn.addEventListener('click', openWizard);
+      document.getElementById('pp-cw-next-1').addEventListener('click', function () { showCwStep(2); });
+      document.getElementById('pp-cw-back-2').addEventListener('click', function () { showCwStep(1); });
+      document.getElementById('pp-cw-back-3').addEventListener('click', function () { showCwStep(2); });
+      document.getElementById('pp-cw-next-2').addEventListener('click', function () {
+        if (!cwProvider) return;
+        if (cwModel) {
+          cwModel.placeholder = cwProvider === 'ollama' ? 'llama3.1' : (cwProvider === 'openai' ? 'gpt-4o-mini' : 'model name');
+        }
+        showCwStep(3);
+        syncCwSaveState();
+      });
+      ['pp-cw-cancel-1', 'pp-cw-cancel-2', 'pp-cw-cancel-3', 'pp-cw-done'].forEach(function (id) {
+        var btn = document.getElementById(id);
+        if (btn) btn.addEventListener('click', closeWizard);
+      });
+      for (var r = 0; r < cwRadios.length; r++) {
+        cwRadios[r].addEventListener('change', function (ev) {
+          cwProvider = ev.target.value;
+          if (cwNext2) cwNext2.disabled = !cwProvider;
+        });
+      }
+      if (cwEp) cwEp.addEventListener('input', syncCwSaveState);
+      if (cwSave) {
+        cwSave.addEventListener('click', function () {
+          var endpointVal = cwEp ? cwEp.value.trim() : '';
+          if (!endpointVal || !coachEndpointAllowed(endpointVal)) {
+            syncCwSaveState();
+            return;
+          }
+          var modelVal = cwModel ? cwModel.value.trim() : '';
+          var keyVal = cwKey ? cwKey.value.trim() : '';
+          var presetVal = (cwProvider === 'openai' || cwProvider === 'ollama' || cwProvider === 'custom') ? cwProvider : 'custom';
+          writeCoach({
+            endpoint: endpointVal,
+            model: modelVal || (presetVal === 'ollama' ? 'llama3.1' : 'gpt-4o-mini'),
+            key: keyVal,
+            preset: presetVal
+          }).then(function () {
+            applyCoachConfig({
+              endpoint: endpointVal,
+              model: modelVal || (presetVal === 'ollama' ? 'llama3.1' : 'gpt-4o-mini'),
+              key: keyVal,
+              preset: presetVal
+            });
+            setCoachStatus('saved');
+            if (cwDoneMsg) {
+              cwDoneMsg.textContent = 'Thinking Coach configured for ' + endpointVal + '. Requests are sent only when you click Ask coach.';
+            }
+            showCwStep(4);
+          });
+        });
+      }
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && wizardEl && !wizardEl.classList.contains('pp-hidden')) {
+          ev.stopPropagation();
+          closeWizard();
+        }
+      });
+    }
   }
 
   // Invoked by the batched popup init read so Coach avoids a separate storage.get.

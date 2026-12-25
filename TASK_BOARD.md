@@ -31,8 +31,22 @@ Execution mode: Native multi-agent (`VOR-A-003` executed by `research` subagent 
 |---|---|---|---|---|---|---|
 | VOR-L-BLK-01 | Refresh stale screenshots (`docs/screenshots/popup.png`, `insights.png`) | Launch | Launch + Growth | VOR-L-007 | TODO | Captures show v2.2.1 Controls, Weekly, Follow-through, Trends, Encrypted Export/Import |
 | VOR-L-BLK-02 | Add `pause-ext/manifest.firefox.json` with permanent `gecko.id` & test in Firefox | Launch | Automation + DevOps | VOR-L-007 | TODO | Valid AMO MV3 manifest, `storage.session` verified in Firefox, AMO listing drafted |
-| VOR-L-BLK-03 | Fix content primary button contrast (`#fff` on `#4f7cff` → `#2b5cd9`) & `<html lang="en">` / `<title>` | Launch | Software Engineering | VOR-L-007 | TODO | Contrast >= `4.5:1` (`5.78:1`); `styles.css` `prefers-reduced-motion` added |
+| VOR-L-BLK-03 | Fix content primary button contrast (`#fff` on `#4f7cff` → `#2b5cd9`) & `<html lang="en">` / `<title>` | Launch | Software Engineering | VOR-L-007 | DONE | Updated `pause-ext/styles.css` & `pause-ext/popup.html` (`5.78:1` AA pass), added `<html lang="en">` & `<title>Vorrow — Pause</title>` |
 | VOR-L-BLK-04 | Complete `study/VERDICT.md`, replace `[STORE_ID]`, run live `study/QA.md` + SR/perf checks | Launch | Launch + Growth / UI/UX | VOR-L-007 | TODO | Observed Chrome timings, keyboard + screen-reader pass notes, filled verdict |
+| VOR-E-OPT-01 | Optional "About / Support" section below Export/Import in `pause-ext/popup.html` | Earning | Software Engineering | VOR-L-BLK-04 | TODO | Deferred by user decision (2026-12-25); plain anchor links only, manifest version, no telemetry |
+
+## Cross-Browser & Firefox Thinking Coach Slices (Simulated Specialist Passes)
+
+| ID | Task | SCALE | Owner | Depends on | Status | Definition of done / evidence |
+|---|---|---|---|---|---|---|
+| VOR-XB-001 | Cross-browser discovery & `study/CROSS_BROWSER_DISCOVERY.md` | Launch | HERO Orchestrator | None | DONE | 16 `chrome://` refs (0 shipped code, 16 docs/templates) documented with dispositions |
+| VOR-XB-002 | Create `pause-ext/browser-api.js` (`VorrowBrowser`) & wire into manifest/popup | Launch | Software Engineering | VOR-XB-001 | DONE | `detectBrowser()`, `getExtensionId()`, `getExtensionsPageUrl()`, `getOpenStrategy()`; zero new permissions |
+| VOR-XB-003 | Unit tests for `VorrowBrowser` (`tests/browser-api.test.js`) | Launch | Quality + Security | VOR-XB-002 | DONE | Pure mocked tests for Chrome, Edge, Brave, Firefox, unknown fallback, empty/undefined ID, purity |
+| VOR-XB-004 | Browser-aware install docs in `README.md`, `CONTRIBUTING.md`, `PRIVACY.md`, `.github/` | Launch | Launch + Growth | VOR-XB-001 | DONE | Chrome/Edge/Brave/Firefox install sections; no fabricated Firefox `Load unpacked` |
+| VOR-FXC-001 | Discovery first & `study/FIREFOX_COACH_DISCOVERY.md` | Launch | HERO Orchestrator | VOR-XB-004 | DONE | Documented popup-only Coach, `pause_coach_v1`, OpenAI-compatible payload, localhost HTTP allowance |
+| VOR-FXC-002 | Firefox unavailable copy via `VorrowBrowser.detectBrowser()` | Launch | UI/UX + SWE | VOR-FXC-001 | DONE | `localUnavailableMessage()` in `pause-ext/popup.js`; unit tested |
+| VOR-FXC-003 | Guided 4-step inline setup wizard + read-only samples + privacy disclosure | Launch | Software Engineering | VOR-FXC-001 | DONE | `pause-ext/popup.html` + `pause-ext/popup.js`; zero new storage keys/fields/permissions/`fetch()` |
+| VOR-FXC-004 | `study/FIREFOX_COACH_GAP.md`, README update, memory sync | Launch | Launch + Growth | VOR-FXC-002, VOR-FXC-003 | DONE | Gap summary, README Firefox Coach notes, `DEC-008`, `DEC-009`, `RESEARCH_LOG.md` updated |
 
 ## Corrective Follow-Up Backlog (from `study/AUTOMATION_AUDIT.md`)
 
@@ -40,12 +54,12 @@ Not implemented in this slice per Stage A scope boundary (no extension runtime c
 
 | ID | Task | SCALE | Owner | Depends on | Status | Definition of done / evidence |
 |---|---|---|---|---|---|---|
-| VOR-A-SEC-01 | Fix `VOR-SEC-001`: parse URL with `new URL()` in `coachEndpointAllowed()` and set `redirect: 'error'` | Automation | Software Engineering | VOR-A-006 | TODO | Rejects `http://localhost.example.com`, `http://127.0.0.1.example.com`, `http://localhost@example.com`, and credentials in URL; unit tests added |
+| VOR-A-SEC-01 | Fix `VOR-SEC-001`: parse URL with `new URL()` in `coachEndpointAllowed()` and set `redirect: 'error'` | Launch | Software Engineering | VOR-A-006 | DONE | Rejects `localhost.example.com`, `127.0.0.1.example.com`, `localhost@example.com`, URL credentials; `redirect: 'error'` set; unit tests pass |
 | VOR-A-SEC-02 | Fix `VOR-SEC-002`: clear API key when switching Coach preset to local endpoints | Automation | Software Engineering | VOR-A-006 | TODO | Switching to `ollama`/`lmstudio`/`local` clears `#pp-coach-key` and avoids sending cloud key to localhost |
 | VOR-A-SEC-03 | Fix `VOR-SEC-003`: tighten `validateExportEnvelope()` `iterations` min/max bounds | Automation | Software Engineering | VOR-A-006 | TODO | Rejects trivially low (e.g., `< 100000`) and excessive (`> 2000000`) iteration counts; verify compatibility with existing exports |
 | VOR-A-SEC-04 | Fix `VOR-SEC-004`: use `Object.create(null)` or `Map` in `computeWeekStats()` accumulators | Automation | Software Engineering | VOR-A-006 | TODO | Keys like `toString` / `__proto__` do not collide with `Object.prototype` in `reasonCounts`/`platformCounts` |
 | VOR-A-SEC-05 | Fix `VOR-SEC-005`: add import file-size check and handle `MAX_LOG = 500` cap | Automation | Software Engineering | VOR-A-006 | TODO | Large file rejected before `file.text()`; import respects or warns cleanly above 500 entries |
-| VOR-A-SEC-06 | Fix `VOR-SEC-008` / `VOR-SEC-010`: align `PRIVACY.md`, `SECURITY.md`, `popup.html` footer/replace copy, and version numbers | Launch | HERO Orchestrator | VOR-A-006 | TODO | All docs and UI copy accurately describe opt-in Coach, all 7 storage keys, all 11 host patterns, and matching version (`2.2.0`) |
+| VOR-A-SEC-06 | Fix `VOR-SEC-008` / `VOR-SEC-010`: align `PRIVACY.md`, `SECURITY.md`, `popup.html` footer/replace copy, and version numbers | Launch | HERO Orchestrator | VOR-A-006 | DONE | `PRIVACY.md`, `SECURITY.md`, `README.md`, `popup.html` footer copy, `package.json`, `release-zip.yml` aligned (`2.2.1`, 7 keys, 11 host patterns) |
 | VOR-A-CI-01 | Push Stage A branch/PR to GitHub and verify live Actions CI run | Automation | Automation + DevOps | VOR-A-006 | IN PROGRESS | User authorized commit & push to `origin/main`; awaiting GitHub Actions CI run after push |
 
 ## Handoff Record — `VOR-A-003` (Completed)

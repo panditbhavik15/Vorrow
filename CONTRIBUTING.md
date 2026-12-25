@@ -19,14 +19,14 @@ Thanks for your interest in Pause. This guide explains how to report issues, tes
 Pause uses plain JavaScript and CSS. There are no build tools and no npm packages.
 
 1. Fork the repository and clone your fork.
-2. Open `chrome://extensions` in Chrome.
+2. Open your browser's extensions page (`chrome://extensions`, `edge://extensions`, or `brave://extensions`). For Firefox dev testing, see `README.md` (`about:debugging#/runtime/this-firefox` once `manifest.firefox.json` is added).
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select `pause-ext`.
 5. Open ChatGPT, Claude or Gemini and hard-refresh the tab with **Ctrl+Shift+R**.
 6. Open DevTools (F12) and check the **Console**. You should see:
    `[Pause] ready (interception + logging + after-check)`
 7. Test the panel, the Enter interception, the after-check and the popup.
-8. After each edit, click the reload icon on the Pause card in `chrome://extensions`, then hard-refresh the site tab.
+8. After each edit, click the reload icon on the Pause card on your browser's extensions page (or **Reload** in `about:debugging#/runtime/this-firefox` on Firefox), then hard-refresh the site tab.
 
 To check stored entries: DevTools → **Application** → **Storage** → **Extension storage** → click the `chrome-extension://` item → click `pause_log_v1`.
 

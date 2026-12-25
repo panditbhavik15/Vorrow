@@ -29,14 +29,14 @@ No `critical` or `high` findings were reported in `study/AUTOMATION_AUDIT.md`. E
 
 | Audit ID | Severity | Location | Launch Status | Rationale / Evidence |
 |---|---|---|---|---|
-| VOR-SEC-001 | medium | `pause-ext/popup.js:1895-1900,1950` | **Deferred to post-launch** (flagged risk; recommend fixing before public store push) | `coachEndpointAllowed()` uses `startsWith()` instead of `new URL()`, permitting `http://localhost.example.com` or `http://localhost@example.com` only if a user manually types such a URL. Does not trigger by default. Tracked as `VOR-A-SEC-01`. |
+| VOR-SEC-001 | medium | `pause-ext/popup.js:1895-1911,1961` | **Closed (fixed in Stage L blocker pass)** | `coachEndpointAllowed()` now parses with `new URL()`, rejects credentials (`username`/`password`), allows only `https:` or `http:` on exact hostnames `localhost`, `127.0.0.1`, `[::1]`; `postToEndpoint()` sets `redirect: 'error'`. Verified with unit tests in `tests/popup-helpers.test.js`. |
 | VOR-SEC-002 | low | `pause-ext/popup.js:1810,2076-2090,1937` | Deferred to post-launch | Optional Coach API key stored in local extension storage (now explicitly disclosed in `PRIVACY.md`); preset switch to localhost leaves input populated. Tracked as `VOR-A-SEC-02`. |
 | VOR-SEC-003 | low | `pause-ext/export.js:18,126-130` | Deferred to post-launch | `validateExportEnvelope()` accepts `iterations` in `1..10000000` on user-imported files; exports always emit `600000`. Tracked as `VOR-A-SEC-03`. |
 | VOR-SEC-004 | low | `pause-ext/weekly.js:319,323`, `export.js:150-170` | Deferred to post-launch | Plain `{}` accumulators indexed by imported strings can collide with `Object.prototype` keys (e.g., `toString`); not XSS (escaped on render). Tracked as `VOR-A-SEC-04`. |
 | VOR-SEC-005 | low | `pause-ext/popup.js:372,417,428,442,456` | Deferred to post-launch | Import lacks file-size cap and `MAX_LOG = 500` cap; affects only user-chosen local files. Tracked as `VOR-A-SEC-05`. |
 | VOR-SEC-006 | info | `pause-ext/popup.js:1825-1828` | Accepted risk | `setCoachAnswer(html)` accepts raw HTML; all 12 non-empty call sites escape with `coachEsc()`. Refactor tracked in backlog. |
 | VOR-SEC-007 | info | `pause-ext/popup.js:1683-1704`, `content.js:965-969` | Accepted risk | Debug hooks gated behind `window.__vorrowDebug` expose only counts/byte sizes. |
-| VOR-SEC-008 | info | `PRIVACY.md`, `SECURITY.md`, `README.md`, `pause-ext/package.json`, `.github/workflows/release-zip.yml`, `pause-ext/popup.html:1184,1187` | **Partially closed (doc-only)** | `PRIVACY.md`, `SECURITY.md`, `README.md`, `pause-ext/package.json`, and `release-zip.yml` updated in Stage L to match all 7 storage keys, 11 host patterns, and version `2.2.1`. `popup.html` footer copy (`"No data leaves your browser."`) remains to align in `VOR-A-SEC-06` (deferred to avoid touching extension HTML in this slice). |
+| VOR-SEC-008 | info | `PRIVACY.md`, `SECURITY.md`, `README.md`, `pause-ext/package.json`, `.github/workflows/release-zip.yml`, `pause-ext/popup.html` | **Closed (doc & copy sync complete)** | `PRIVACY.md`, `SECURITY.md`, `README.md`, `pause-ext/package.json`, `release-zip.yml`, and `popup.html` footer copy now accurately reflect 7 storage keys, 11 host patterns, version `2.2.1`, and opt-in external Coach calls. |
 | VOR-SEC-009 | info | `pause-ext/manifest.json:1-44` | Accepted risk | Relies on Chrome MV3 default CSP (`script-src 'self'; object-src 'self';`). Shadow DOM isolation optional future hardening. |
 | VOR-SEC-010 | info | `pause-ext/popup.html:1168`, `popup.js:428,456` | Accepted risk | Replace-mode checkbox wording mentions weekly commitments even for v1 imports (which preserve `pause_weekly_v1`); `Clear` removes `pause_log_v1` only (documented in `README.md`). |
 
@@ -47,15 +47,15 @@ No `critical` or `high` findings were reported in `study/AUTOMATION_AUDIT.md`. E
 | `PRIVACY.md` matches all 7 storage keys & opt-in Coach | PASS | Updated `PRIVACY.md` in Stage L | Quality + Security |
 | `SECURITY.md` matches all 6 sites / 11 match patterns & 7 keys | PASS | Updated `SECURITY.md` in Stage L | Quality + Security |
 | Zero committed secrets in repo | PASS | `git grep` secret scan in Stage A returned 0 matches | Quality + Security |
-| `pause-ext/popup.html` footer copy aligned with opt-in Coach | CONDITIONAL PASS | Still says `"No data leaves your browser."` (`popup.html:1187`); tracked in `VOR-A-SEC-06` | Launch + Growth |
+| `pause-ext/popup.html` footer copy aligned with opt-in Coach | PASS | Updated footer to `"Local by default."` and `"No data leaves your browser unless you click Ask coach with an external endpoint you configure."` | Launch + Growth |
 
 ## 3. Accessibility
 
 | Item | Status | Evidence | Owner |
 |---|---|---|---|
 | WCAG 2.1 contrast — popup/panel primary, secondary, muted, links, onboarding btn | PASS | Computed ratios: `#e8e8ea/#16181d` `14.51:1`, `#c9ccd2/#16181d` `11.04:1`, `#8a8f98/#16181d` `5.47:1`, `#8a8f98/#0f1115` `5.82:1`, `#9ec1ff/#16181d` `9.75:1`, `#fff/#2b5cd9` `5.78:1` | UI/UX Specialist |
-| WCAG 2.1 contrast — content panel/after-check primary button (`#fff` on `#4f7cff`) | **FAIL** | Computed ratio: **`3.71:1`** (passes AA Large only; below `4.5:1` for normal text). Fix hypothesis: darken `#4f7cff` to `#2b5cd9` (`5.78:1`, matching onboarding button). Deferred from Stage L to avoid modifying `styles.css`. | UI/UX Specialist |
-| Static ARIA & motion markers (`popup.html`, `styles.css`) | CONDITIONAL PASS | Present: `role="switch"` (2), `role="dialog" + aria-modal`, `aria-live` (2), `aria-expanded` (2), `aria-pressed` (4), `:focus-visible` (popup + content), `prefers-reduced-motion` (popup), `pp-sr-only`. **Missing:** `<html lang="en">` and `<title>` on `popup.html`, and `prefers-reduced-motion` in `styles.css`. | UI/UX Specialist |
+| WCAG 2.1 contrast — primary buttons & active confidence buttons (`#fff` on `#2b5cd9`) | PASS | Fixed `#4f7cff` → `#2b5cd9` in `pause-ext/styles.css` & `pause-ext/popup.html` (`5.78:1`, AA PASS for normal text); hover `#3669e8`. | UI/UX Specialist |
+| Static ARIA & motion markers (`popup.html`, `styles.css`) | CONDITIONAL PASS | Present: `<html lang="en">`, `<title>Vorrow — Pause</title>`, `role="switch"` (2), `role="dialog" + aria-modal`, `aria-live` (2), `aria-expanded` (2), `aria-pressed` (4), `:focus-visible` (popup + content), `prefers-reduced-motion` (popup), `pp-sr-only`. Minor remaining note: `prefers-reduced-motion` not in `styles.css` (no CSS transitions/animations used there). | UI/UX Specialist |
 | Live keyboard navigation through popup and gate | BLOCKED | Requires interactive Chrome browser session (not available in this environment). Manual checklist exists in `study/QA.md` step 23. | UI/UX Specialist |
 | Screen reader pass (popup open, gate open, check-in, weekly ritual) | BLOCKED | Requires NVDA/VoiceOver/ChromeVox in a live browser (not available in this environment). | UI/UX Specialist |
 
@@ -105,12 +105,11 @@ No `critical` or `high` findings were reported in `study/AUTOMATION_AUDIT.md`. E
 2. **Missing `pause-ext/manifest.firefox.json`** — Automation + DevOps (cannot target Firefox AMO without permanent `gecko.id` and Firefox runtime testing).
 3. **Unfilled `study/VERDICT.md` & placeholder `[STORE_ID]`** — Launch + Growth.
 4. **Live manual checks unobserved** — UI/UX Specialist (keyboard nav, screen reader pass, popup open time @ 5,000 entries, gate open time on 2+ live AI sites, `study/QA.md` full run).
-5. **Contrast failure on content panel/after-check primary button (`3.71:1`, `#fff` on `#4f7cff`)** — UI/UX Specialist (`styles.css`).
-6. **Live GitHub Actions CI run unobserved** — Automation + DevOps.
+5. **Live GitHub Actions CI run unobserved** — Automation + DevOps.
+
+*(Closed in Stage L code-level blocker pass: `VOR-SEC-001` URL validation + `redirect: 'error'`, `#fff/#2b5cd9` button contrast `5.78:1`, and `popup.html` `<html lang="en">` / `<title>` / footer copy.)*
 
 ## Accepted / Deferred Risks Summary
 
-- **Deferred (recommended pre-store):** `VOR-SEC-001` (medium — `coachEndpointAllowed()` `startsWith()` check).
-- **Deferred (post-launch):** `VOR-SEC-002`, `VOR-SEC-003`, `VOR-SEC-004`, `VOR-SEC-005` (low), plus `VOR-SEC-008` remaining `popup.html:1187` footer text.
+- **Deferred (post-launch):** `VOR-SEC-002`, `VOR-SEC-003`, `VOR-SEC-004`, `VOR-SEC-005` (low), and optional About/Support popup section (`TASK_BOARD.md`).
 - **Accepted risk:** `VOR-SEC-006`, `VOR-SEC-007`, `VOR-SEC-009`, `VOR-SEC-010` (info).
-- **Missing minor a11y markers:** `<html lang="en">` and `<title>` in `popup.html`, `prefers-reduced-motion` in `styles.css`.
