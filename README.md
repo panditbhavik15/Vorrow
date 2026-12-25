@@ -1,13 +1,15 @@
 # Vorrow — Pause
 
 ## Status
-- **Version:** 1.0.5
+- **Version:** 2.2.0 (manifest `pause-ext/manifest.json`; note `pause-ext/package.json` release zip script still references `1.0.0`)
 - **Chrome Web Store:** [STORE_ID]
 - **Privacy:** PRIVACY.md
+- **Security:** SECURITY.md
+- **Security & privacy audit (Stage A):** study/AUTOMATION_AUDIT.md
 - **Study verdict:** study/VERDICT.md
 - **QA:** study/QA.md
 - **Runbook:** study/FINAL_RUN.md
-- **Program state:** ACTIVE — v2.0 Development.
+- **SCALE stage:** A — Automation baseline (see `PROJECT_STATE.md`, `TASK_BOARD.md`, `DECISIONS.md`).
 
 Vorrow contains **Pause**, a small Chrome extension (Manifest V3) that asks for your own first thought before you send a prompt to an AI chat.
 
@@ -16,9 +18,9 @@ Pause works on:
 - ChatGPT (`https://chatgpt.com`, `https://chat.openai.com`)
 - Claude (`https://claude.ai`)
 - Gemini (`https://gemini.google.com`)
-- Perplexity (`https://www.perplexity.ai`)
-- DeepSeek (`https://chat.deepseek.com`)
-- Grok (`https://grok.com`)
+- Perplexity (`https://www.perplexity.ai`, `https://perplexity.ai`)
+- DeepSeek (`https://chat.deepseek.com`, `https://deepseek.com`, `https://www.deepseek.com`)
+- Grok (`https://grok.com`, `https://www.grok.com`)
 
 ## What it does
 
@@ -28,16 +30,19 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 - If the panel is empty, Enter sends your prompt as usual.
 - Pause saves each intercepted prompt to local extension storage.
 - 15 seconds after the send, a small box asks **Did your view change?** You can save a short note or dismiss it.
-- Click the Pause icon in the Chrome toolbar to see your saved log, newest first. The log is read-only.
+- Click the Pause icon in the Chrome toolbar to see your saved log, newest first. Individual entries are not edited inline; you can search/filter them, wipe all log entries with **Clear**, or merge/replace via encrypted **Import**.
 
 ## Features
 
-- Works on ChatGPT, Claude, Gemini, Perplexity, DeepSeek and Grok.
-- No account and no server. Pause makes no network calls by default. The optional Thinking Coach sends data only when you click its button, to an endpoint you configure, or runs fully offline with Chrome's built-in AI. Otherwise all data stays in your browser.
-- Plain JavaScript and CSS. No build tools and no dependencies.
-- Log entries can show the host, time, prompt, first thought, whether your view changed, and your note.
-- Log is kept under the storage key `pause_log_v1` and holds up to 500 entries.
-- All text from storage is escaped before it is shown in the popup.
+- Works on ChatGPT, Claude, Gemini, Perplexity, DeepSeek and Grok, with a master switch, per-site toggles, and a default fallback for other sites.
+- No account and no server. Pause makes no network calls by default. The optional Thinking Coach sends data only when you click its button, to an endpoint you configure (OpenAI, OpenRouter, Ollama, LM Studio, or custom), or runs offline with Chrome's built-in AI (`LanguageModel`). Otherwise all data stays in your browser.
+- Plain JavaScript and CSS in `pause-ext/`. No build tools and no runtime dependencies.
+- Log entries can show the host, time, prompt, first thought, mode extras (tried / hypothesis / reflect confirm), confidence before/after, whether your view changed, and your note.
+- Local storage keys: `pause_log_v1` (capped at 500 entries on capture), `pause_settings_v1`, `pause_weekly_v1` (capped at 52 weeks), `pause_day_gate_v1`, `pause_session_gate_v1` (session-scoped), `pause_onboarding_v1`, and `pause_coach_v1` (optional Coach config/API key).
+- Weekly reflection ritual with a Monday-start local week summary, highlighted reflection, one-sentence commitment, skip/re-open flow, and past commitments list.
+- Commitment follow-through check-in (`Yes`, `Partially`, `No`, or `Skip this check-in` with an optional note) plus follow-through metrics inside Insights.
+- First-run onboarding overlay in the popup and gate tooltip on supported sites.
+- All dynamic text from storage is escaped before it is rendered in the popup and focus curtain.
 
 ## Screenshots
 
@@ -107,6 +112,8 @@ The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STO
 
 ### Popup controls
 
+- **Controls (master + per-site switches)** — turn **Pause before sending** on/off globally, toggle each supported site individually, or set **Default for other sites**.
+- **Weekly reflection & follow-through** — once you have entries in the current week, the popup shows a weekly summary, highlighted reflection, and a one-sentence commitment prompt (up to 280 chars) with **Save commitment** / **Skip this week** (and **Re-open this week's reflection** in Insights). The following week, a follow-through card asks **Did you follow through?** (`Yes`, `Partially`, `No`, or `Skip this check-in`, plus an optional note). Past commitments are listed below the log.
 - **Ask me** — pick **every prompt**, **once per day**, or **once per session**. Click **reset gate** to ask again in the same day or session.
 - **Mode** — pick **quick**, **deep**, or **reflect**:
   - **quick** asks for one sentence.
@@ -116,11 +123,12 @@ The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STO
 - **Skip panel for trivial prompts** — tick it to hide the panel for short, simple prompts.
 - **Thinking coach tips** — tick it to show short tips in the panel while you type.
 - **Adaptive panel** — tick it to show a momentum line from your own log, such as a gap or streak reminder.
-- **Search and filters** — search your prompt or thought, and filter by host, review flag, or mode.
-- **Insights** — click the **Insights** button to open or close the weekly summary. It shows your streak, total entries, active days, review rate, view-changed rate, confidence shift, and a table that compares quick, deep, reflect, and legacy entries. Click it again to close it.
-- **Export (encrypted)** — save both your reflections log (`pause_log_v1`) and your weekly commitments and follow-ups (`pause_weekly_v1`) in a single AES-GCM-256 encrypted JSON file (`vorrow-export-YYYY-MM-DD.json`) derived with PBKDF2-SHA256. Exports are encrypted locally with a passphrase you choose. Vorrow has no server and cannot recover your passphrase.
-- **Import** — decrypt and import a Vorrow encrypted export in **Merge into current** mode (skips duplicate reflections and keeps existing weeks on `weekStart` conflicts) or **Replace current** mode (requires confirmation). Older export files (from before weekly commitments were added) still import; they carry reflections only. Plaintext JSON/CSV exports are no longer exposed in the popup.
-- **Clear** — delete all saved entries. Click **OK** to confirm. Your settings stay.
+- **Search and filters** — search your prompt, thought, note, tried, or hypothesis text, and filter by host, review flag, or mode.
+- **Insights, Follow-through & Trends** — click **Insights** to open or close the summary: streak, total entries, active days, review rate, view-changed rate, confidence shift, mode comparison table, **Follow-through** stats (when committed weeks exist), and a collapsible **Trends** section (weekly volume delta, 14d view-changed rate, starting confidence).
+- **Thinking coach (optional)** — inside Insights, configure a preset (Custom, OpenAI, OpenRouter, Ollama, LM Studio, or Chrome built-in AI offline), endpoint, model, and optional API key, with **Save**, **Test connection**, **Ask coach**, and **Forget key**.
+- **Export (encrypted)** — save both your reflections log (`pause_log_v1`) and your weekly commitments and follow-ups (`pause_weekly_v1`) in a single AES-GCM-256 encrypted JSON file (`vorrow-export-YYYY-MM-DD.json`) derived with PBKDF2-SHA256 (600,000 iterations, 16-byte salt, 12-byte IV). Exports are encrypted locally with a passphrase you choose. Vorrow has no server and cannot recover your passphrase.
+- **Import** — decrypt and import a Vorrow encrypted export in **Merge into current** mode (skips duplicate reflections and keeps existing weeks on `weekStart` conflicts) or **Replace current** mode (requires confirmation). Older v1 export files (reflections only) still import and leave `pause_weekly_v1` untouched. Plaintext JSON/CSV exports are no longer exposed in the popup.
+- **Clear** — delete all saved reflection entries (`pause_log_v1`). Click **OK** to confirm. Your settings, weekly commitments, and Coach config stay.
 
 ## Log flags in the popup
 
@@ -128,16 +136,48 @@ The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STO
 - **view changed** — you saved a note.
 - **reviewed — same** — you clicked Save with an empty note.
 
+## Automated tests and CI
+
+Tests and tooling live outside `pause-ext/` and add no runtime dependencies to the extension. Requires Node.js 20+.
+
+```bash
+npm test              # run node --test tests/*.test.js
+npm run check:syntax  # syntax-check pause-ext/*.js
+npm run check:manifest # validate pause-ext/manifest.json
+```
+
+GitHub Actions workflow `.github/workflows/ci.yml` runs on push and pull request to `main` (syntax check, manifest JSON check, no-tests-in-`pause-ext/` check, `npm test`, and regex secret scan). See `study/AUTOMATION_AUDIT.md` for the scoped security and privacy audit.
+
 ## Project layout
 
 ```
 Vorrow/
+├── .github/workflows/
+│   ├── ci.yml
+│   └── release-zip.yml
+├── package.json
+├── tests/
+│   ├── helpers/load-inline.js
+│   ├── settings.test.js
+│   ├── weekly.test.js
+│   ├── export.test.js
+│   ├── crypto.test.js
+│   ├── popup-helpers.test.js
+│   └── content-helpers.test.js
+├── study/
+│   └── AUTOMATION_AUDIT.md
+├── PROJECT_STATE.md
+├── TASK_BOARD.md
+├── DECISIONS.md
+├── RESEARCH_LOG.md
 ├── LICENSE
 ├── README.md
 ├── CONTRIBUTING.md
 ├── CODE_OF_CONDUCT.md
 ├── SECURITY.md
+├── PRIVACY.md
 └── pause-ext/
+    ├── package.json
     ├── manifest.json
     ├── settings.js
     ├── weekly.js

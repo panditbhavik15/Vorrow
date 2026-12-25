@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test, syntax, manifest, and secret checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check JS syntax (pause-ext/*.js)
+        run: |
+          for f in pause-ext/*.js; do
+            node --check "$f"
+          done
+
+      - name: Validate pause-ext/manifest.json
+        run: |
+          node -e "
+            const fs = require('fs');
+            const m = JSON.parse(fs.readFileSync('pause-ext/manifest.json', 'utf8'));
+            if (m.manifest_version !== 3) throw new Error('Expected manifest_version 3');
+            if (!m.name || !m.version) throw new Error('Missing name or version');
+            console.log('Valid MV3 manifest:', m.name, 'v' + m.version);
+          "
+
+      - name: Check no test files inside pause-ext/
+        run: |
+          if find pause-ext -iname '*test*' | grep -q .; then
+            echo "ERROR: Test files found inside pause-ext/"
+            exit 1
+          fi
+          echo "OK: no test files inside pause-ext/"
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Check for committed secrets or private keys
+        run: |
+          # Scans tracked files for common credential/private-key patterns.
+          # Excludes this workflow file itself to avoid matching its own regexes.
+          if git grep -nE '(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN (RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----)' -- ':!.github/workflows/ci.yml'; then
+            echo "ERROR: Potential secret or private key pattern detected!"
+            exit 1
+          fi
+          echo "OK: no secret patterns detected"

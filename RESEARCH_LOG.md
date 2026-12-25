@@ -1,0 +1,13 @@
+# Research Log — Vorrow (SCALE Stage A)
+
+| Date | Topic / Question | Source | Publisher | Decision Supported |
+|---|---|---|---|---|
+| 2026-12-25 | Zero-dependency JavaScript unit test runner for Node.js | [Node.js Test Runner (`node:test`)](https://nodejs.org/api/test.html) | OpenJS Foundation / Node.js | `DEC-002`: use built-in `node:test` + `node:assert/strict` with `node --test` instead of adding Jest/Vitest/Mocha. |
+| 2026-12-25 | PBKDF2-SHA256 iteration baseline for encrypted local export | [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) | OWASP Foundation | Verified `pause-ext/export.js:13` (`PBKDF2_ITERATIONS = 600000` with `PBKDF2-HMAC-SHA256` and random 16-byte salt) matches the OWASP 600,000+ baseline. |
+| 2026-12-25 | Chrome MV3 `storage` permission and storage areas | [Chrome Extensions `chrome.storage` API](https://developer.chrome.com/docs/extensions/reference/api/storage) | Google Chrome Developers | Verified `pause-ext/manifest.json:6` minimal `"storage"` permission covers `chrome.storage.local` and `chrome.storage.session` without install-time permission warnings. |
+| 2026-12-25 | Existing repo CI conventions | `.github/workflows/release-zip.yml` (local repo, commit `bd8b873`) | Vorrow repository | Matched `actions/checkout@v4` and `node --check pause-ext/*.js` conventions in `.github/workflows/ci.yml`. |
+| 2026-12-25 | Local runtime versions verified | `node -v` (`v24.14.1`), `npm -v` (`11.11.0`) | Local environment | Confirmed built-in `node:test`, `node:vm`, `Object.hasOwn`, and Web Crypto (`globalThis.crypto.subtle`) are available without external packages. |
+
+## Notes
+
+- Web search results for Node.js, OWASP, and Chrome documentation were accessed on `2026-12-25`. No page-level publication/last-modified dates were returned in the search snippets, so only access date is recorded.

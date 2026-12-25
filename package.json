@@ -1,0 +1,14 @@
+{
+  "name": "vorrow-automation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Repo-level test and verification scripts for Vorrow. Ships no runtime dependencies to pause-ext/.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "check:syntax": "node -e \"const fs=require('fs'),cp=require('child_process'); for(const f of fs.readdirSync('pause-ext').filter(x=>x.endsWith('.js'))){cp.execFileSync(process.execPath,['--check','pause-ext/'+f],{stdio:'inherit'});}\"",
+    "check:manifest": "node -e \"const fs=require('fs'); const m=JSON.parse(fs.readFileSync('pause-ext/manifest.json','utf8')); if(m.manifest_version!==3) process.exit(1); console.log('manifest.json valid JSON, MV' + m.manifest_version + ', v' + m.version);\""
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
