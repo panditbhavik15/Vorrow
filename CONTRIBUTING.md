@@ -7,7 +7,7 @@ Thanks for your interest in Pause. This guide explains how to report issues, tes
 1. Check the existing issues first to avoid duplicates.
 2. Open a new issue and describe the problem.
 3. Include:
-   - The site you used (ChatGPT, Claude or Gemini).
+   - The site you used (ChatGPT, Claude, Perplexity , DeepSeek ,Grok or Gemini).
    - The Chrome version.
    - What you did.
    - What you expected to see.
