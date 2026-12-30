@@ -112,7 +112,7 @@ To update after a code change on Chromium browsers, open your browser's extensio
 - **On-device Thinking Coach (`LanguageModel`)** is a Chrome built-in AI feature; it is unavailable on Firefox and requires hardware/model download on supported Chrome versions.
 - **Settings and Coach configuration** (`pause_settings_v1`, `pause_coach_v1`) are not included in encrypted exports — exports contain reflections (`pause_log_v1`) and weekly data (`pause_weekly_v1`) only.
 - **Screenshots in `docs/screenshots/`** (`popup.png`, `insights.png`) reflect an older v1.0.x popup layout and must be refreshed before store submission.
-- **Open audit finding:** `VOR-SEC-001` (medium — `startsWith()` endpoint validation in `coachEndpointAllowed()`) is deferred in `study/LAUNCH_READINESS.md` / `TASK_BOARD.md` (`VOR-A-SEC-01`).
+- **Resolved security finding:** `VOR-SEC-001` (endpoint validation in `coachEndpointAllowed()`) was fixed in `2.2.1` using strict `new URL()` parsing, credential rejection, exact loopback HTTP hostnames (`localhost`, `127.0.0.1`, `[::1]`), and `redirect: 'error'` in `postToEndpoint()`. See `SECURITY_AUDIT.md`.
 
 ### Chrome Web Store
 
