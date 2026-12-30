@@ -1,11 +1,11 @@
-# Pause — manual QA and accessibility checklist (v2.2)
+# Pause — manual QA and accessibility checklist (v2.2.1)
 
 Run every step on ChatGPT, Claude and Gemini unless a step names one site.
 Mark each box when it passes. Write the site and date next to any failure.
 
 ## Load
 
-1. [ ] Open `chrome://extensions`. Turn on **Developer mode**. Click **Load unpacked** and select `pause-ext`. The Pause card shows version **2.2.0**. Zero errors and zero warnings. Pin the icon in the toolbar.
+1. [ ] Open `chrome://extensions`. Turn on **Developer mode**. Click **Load unpacked** and select `pause-ext`. The Pause card shows version **2.2.1**. Zero errors and zero warnings. Pin the icon in the toolbar.
 
 ## Popup controls
 
@@ -14,8 +14,8 @@ Mark each box when it passes. Write the site and date next to any failure.
 4. [ ] Tick and untick **Focus mode**, **Skip panel for trivial prompts**, **Thinking coach tips**, **Adaptive panel**. Reopen the popup: each choice is kept.
 5. [ ] Type text in **Search**. The log list filters to matching prompt or thought text. Clear the search: all entries return.
 6. [ ] Use the host, flag and mode filters alone and together. The list matches each filter.
-7. [ ] Click **Export JSON**. The file opens and has `exportedAt`, `version: 1`, `count` and `entries`.
-8. [ ] Click **Export CSV**. The file has a 12-column header, entries in time order, and no BOM.
+7. [ ] Click **Export** (encrypted). Enter a valid passphrase and confirm. The downloaded `vorrow-export-YYYY-MM-DD.json` file is encrypted JSON (contains envelope metadata and ciphertext, no plaintext prompts/thoughts).
+8. [ ] Click **Import** and select the exported file. Wrong passphrase fails with a generic error; correct passphrase merges or replaces cleanly without duplicating existing reflections.
 9. [ ] Click **Insights**. The streak, stats and mode table show. Click again: it closes.
 10. [ ] Open the Coach section. Presets, endpoint, model, key, Save, Test connection, Ask coach, Forget key and the static privacy note all show. Click **Clear** and then **Cancel** in the confirm box: entries stay.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.2.1] — Stabilization Pass (2026-12-30)
+### Fixed
+- `VOR-DOC-002`: updated `study/QA.md` from `2.2.0` / plaintext JSON+CSV steps to `2.2.1` / encrypted export & import steps.
+- `VOR-PKG-001`: added `pause-ext/manifest.firefox.json` (MV3, `permissions: ["storage"]` only, `gecko.id: pause@vorrow.local`) and `scripts/package-firefox.sh`.
+- `VOR-DOC-001`: aligned `README.md` to reflect that `VOR-SEC-001` was resolved in `2.2.1`.
+
 ## [2.2.1] — 2026-12-25
 ### Changed
 - Launch readiness prep (SCALE Stage L): bumped extension version to `2.2.1`

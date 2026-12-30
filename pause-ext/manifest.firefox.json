@@ -1,0 +1,50 @@
+{
+  "manifest_version": 3,
+  "name": "Vorrow — Pause: think first",
+  "short_name": "Pause",
+  "version": "2.2.1",
+  "description": "Asks for your own first thought before you prompt ChatGPT, Claude, or Gemini, and keeps a private local log of your thinking.",
+  "permissions": ["storage"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "pause@vorrow.local",
+      "strict_min_version": "109.0"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Vorrow — Pause",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*",
+        "https://www.perplexity.ai/*",
+        "https://perplexity.ai/*",
+        "https://chat.deepseek.com/*",
+        "https://deepseek.com/*",
+        "https://www.deepseek.com/*",
+        "https://grok.com/*",
+        "https://www.grok.com/*"
+      ],
+      "js": ["browser-api.js", "settings.js", "content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_idle"
+    }
+  ]
+}
