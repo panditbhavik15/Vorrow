@@ -102,8 +102,8 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 ### Install — Firefox
 1. Open `about:debugging#/runtime/this-firefox`.
 2. Click **Load Temporary Add-on**.
-3. Select `pause-ext/manifest.firefox.json` *(not yet created in this repository; see `study/LAUNCH_READINESS.md`)*.
-- For permanent installation, submit a signed AMO zip once `pause-ext/manifest.firefox.json` and `scripts/package-firefox.sh` are added *(neither exists yet)*.
+3. Select `pause-ext/manifest.firefox.json`.
+- For permanent installation, submit a signed AMO zip built with `bash scripts/package-firefox.sh`.
 
 To update after a code change on Chromium browsers, open your browser's extensions page and click the reload icon on the Pause card, then hard-refresh the site tab with **Ctrl+Shift+R**. On Firefox, click **Reload** in `about:debugging#/runtime/this-firefox`.
 
@@ -112,7 +112,7 @@ To update after a code change on Chromium browsers, open your browser's extensio
 - **On-device Thinking Coach (`LanguageModel`)** is a Chrome built-in AI feature; it is unavailable on Firefox and requires hardware/model download on supported Chrome versions.
 - **Settings and Coach configuration** (`pause_settings_v1`, `pause_coach_v1`) are not included in encrypted exports — exports contain reflections (`pause_log_v1`) and weekly data (`pause_weekly_v1`) only.
 - **Screenshots in `docs/screenshots/`** (`popup.png`, `insights.png`) reflect an older v1.0.x popup layout and must be refreshed before store submission.
-- **Resolved security finding:** `VOR-SEC-001` (endpoint validation in `coachEndpointAllowed()`) was fixed in `2.2.1` using strict `new URL()` parsing, credential rejection, exact loopback HTTP hostnames (`localhost`, `127.0.0.1`, `[::1]`), and `redirect: 'error'` in `postToEndpoint()`. See `SECURITY_AUDIT.md`.
+- **Open audit finding:** `VOR-SEC-001` (medium — `startsWith()` endpoint validation in `coachEndpointAllowed()`) is deferred in `study/LAUNCH_READINESS.md` / `TASK_BOARD.md` (`VOR-A-SEC-01`).
 
 ### Chrome Web Store
 
