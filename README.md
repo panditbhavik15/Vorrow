@@ -5,6 +5,7 @@
 - **Chrome Web Store:** [STORE_ID]
 - **Privacy:** PRIVACY.md
 - **Security:** SECURITY.md
+- **Languages:** English (default) and Hindi (`हिन्दी`)
 - **Security & privacy audit (Stage A):** study/AUTOMATION_AUDIT.md
 - **Launch readiness checklist (Stage L):** study/LAUNCH_READINESS.md
 - **Study verdict:** study/VERDICT.md
@@ -38,6 +39,7 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 - Works on ChatGPT, Claude, Gemini, Perplexity, DeepSeek and Grok, with a master switch, per-site toggles, and a default fallback for other sites.
 - No account and no server. Pause makes no network calls by default. The optional Thinking Coach sends data only when you click its button, to an endpoint you configure (OpenAI, OpenRouter, Ollama, LM Studio, or custom), or runs offline with Chrome's built-in AI (`LanguageModel`). Otherwise all data stays in your browser.
 - Plain JavaScript and CSS in `pause-ext/`. No build tools and no runtime dependencies.
+- Language selector in the popup: **English** (default) or **Hindi**. The choice is stored in `pause_settings_v1.language`, survives reopening the popup, and applies to the popup, reflection panel, focus curtain, after-check, weekly cards, Insights, Trends, coach status, export/import messages, and onboarding. Old settings without `language` load as English. The extension never sends text to a translation service.
 - Log entries can show the host, time, prompt, first thought, mode extras (tried / hypothesis / reflect confirm), confidence before/after, whether your view changed, and your note.
 - Local storage keys: `pause_log_v1` (capped at 500 entries on capture), `pause_settings_v1`, `pause_weekly_v1` (capped at 52 weeks), `pause_day_gate_v1`, `pause_session_gate_v1` (session-scoped), `pause_onboarding_v1`, and `pause_coach_v1` (optional Coach config/API key).
 - Weekly reflection ritual with a Monday-start local week summary, highlighted reflection, one-sentence commitment, skip/re-open flow, and past commitments list.
@@ -107,6 +109,16 @@ When you click the prompt box, Pause opens a small panel and asks: **Before you 
 
 To update after a code change on Chromium browsers, open your browser's extensions page and click the reload icon on the Pause card, then hard-refresh the site tab with **Ctrl+Shift+R**. On Firefox, click **Reload** in `about:debugging#/runtime/this-firefox`.
 
+### Language notes and limitations
+
+- Supported languages: **English** and **Hindi**. Any other stored language value falls back to English.
+- The language is stored locally in the existing `pause_settings_v1` key. No new storage key, permission, or network call is added.
+- Product names such as Vorrow, Pause, ChatGPT, Claude, Gemini, and Thinking Coach stay in English inside Hindi copy.
+- The optional Thinking Coach system prompt stays in English, so a remote model may reply in English even when the interface is in Hindi. Local coach status and error text are localized.
+- Dates in Hindi use short Devanagari weekday/month names; numbers are not converted to Devanagari digits.
+- Export files do not include settings, so the selected language is not exported or imported. Existing v1 and v2 exports stay compatible.
+- Live browser visual, screen-reader, and keyboard checks for the Hindi layout have not been run in this environment. Automated tests check key parity, missing-key fallback, settings persistence, dynamic DOM updates, long-text CSS rules, Unicode export/import round-trip, and manifest/privacy boundaries.
+
 ### Launch-relevant known limitations
 
 - **On-device Thinking Coach (`LanguageModel`)** is a Chrome built-in AI feature; it is unavailable on Firefox and requires hardware/model download on supported Chrome versions.
@@ -137,6 +149,7 @@ The Chrome Web Store listing is at https://chromewebstore.google.com/detail/[STO
 
 ### Popup controls
 
+- **Language** — choose **English** or **हिन्दी**. The popup and supported-site prompts update after the change; reload open AI chat tabs if the extension itself was reloaded.
 - **Controls (master + per-site switches)** — turn **Pause before sending** on/off globally, toggle each supported site individually, or set **Default for other sites**.
 - **Weekly reflection & follow-through** — once you have entries in the current week, the popup shows a weekly summary, highlighted reflection, and a one-sentence commitment prompt (up to 280 chars) with **Save commitment** / **Skip this week** (and **Re-open this week's reflection** in Insights). The following week, a follow-through card asks **Did you follow through?** (`Yes`, `Partially`, `No`, or `Skip this check-in`, plus an optional note). Past commitments are listed below the log.
 - **Ask me** — pick **every prompt**, **once per day**, or **once per session**. Click **reset gate** to ask again in the same day or session.
@@ -190,7 +203,9 @@ Vorrow/
 │   ├── export.test.js
 │   ├── crypto.test.js
 │   ├── popup-helpers.test.js
-│   └── content-helpers.test.js
+│   ├── content-helpers.test.js
+│   ├── browser-api.test.js
+│   └── i18n.test.js
 ├── study/
 │   ├── AUTOMATION_AUDIT.md
 │   ├── CROSS_BROWSER_DISCOVERY.md
@@ -211,6 +226,7 @@ Vorrow/
     ├── package.json
     ├── manifest.json
     ├── browser-api.js
+    ├── i18n.js
     ├── settings.js
     ├── weekly.js
     ├── export.js

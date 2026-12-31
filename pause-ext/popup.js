@@ -1,5 +1,6 @@
 (function () {
   const STORE_KEY = 'pause_log_v1';
+  const I18N = globalThis.VorrowI18n;
   const SETTINGS_API = globalThis.VorrowSettings;
   const EXPORT_API = globalThis.VorrowExport;
   const CRYPTO_API = globalThis.VorrowCrypto;
@@ -15,8 +16,18 @@
   const DAY_GATE_KEY = 'pause_day_gate_v1';
   const SESSION_GATE_KEY = 'pause_session_gate_v1';
   const PROMPT_MAX = 140;
-  const EMPTY_HTML = 'No entries yet. Your reflections will appear here after your first check-in.';
-  const NO_MATCH_HTML = 'No entries match these filters.';
+
+  function translate(key, vars, language) {
+    const code = I18N
+      ? I18N.normalizeLanguage(language || (latestSettings && latestSettings.language))
+      : 'en';
+    if (I18N) return I18N.t(key, vars, code);
+    return key;
+  }
+
+  function t(key, vars) {
+    return translate(key, vars);
+  }
 
   let allLog = [];
   let weeklyState = WEEKLY_API.normalizeWeeklyState(null);
@@ -47,25 +58,26 @@
   function relativeTime(ts) {
     var diff = Date.now() - ts;
     var s = Math.floor(diff / 1000);
-    if (s < 60) return s + 's ago';
+    if (s < 60) return t('time.secondsAgo', { n: s });
     var m = Math.floor(s / 60);
-    if (m < 60) return m + 'm ago';
+    if (m < 60) return t('time.minutesAgo', { n: m });
     var h = Math.floor(m / 60);
-    if (h < 24) return h + 'h ago';
+    if (h < 24) return t('time.hoursAgo', { n: h });
     var d = Math.floor(h / 24);
-    if (d < 14) return d + 'd ago';
-    return new Date(ts).toLocaleDateString();
+    if (d < 14) return t('time.daysAgo', { n: d });
+    return new Date(ts).toLocaleDateString(I18N && I18N.normalizeLanguage(latestSettings.language) === 'hi' ? 'hi-IN' : undefined);
   }
 
   function changedFlag(changed) {
-    if (changed === true) return '<span class="pp-flag changed">view changed</span>';
-    if (changed === false) return '<span class="pp-flag same">reviewed \u2014 same</span>';
-    return '<span class="pp-flag unreviewed">not reviewed</span>';
+    if (changed === true) return '<span class="pp-flag changed">' + esc(t('flags.changed')) + '</span>';
+    if (changed === false) return '<span class="pp-flag same">' + esc(t('flags.same')) + '</span>';
+    return '<span class="pp-flag unreviewed">' + esc(t('flags.unreviewed')) + '</span>';
   }
 
   function modeBadge(mode) {
     if (!mode) return '';
-    return '<span class="pp-flag mode">' + esc(mode) + '</span>';
+    var key = mode === 'quick' || mode === 'deep' || mode === 'reflect' ? 'mode.' + mode : 'mode.legacy';
+    return '<span class="pp-flag mode">' + esc(t(key)) + '</span>';
   }
 
   function renderConfidence(e) {
@@ -73,35 +85,35 @@
     var a = (typeof e.confAfter === 'number') ? e.confAfter : null;
     if (b === null && a === null) return '';
     if (b !== null && a !== null) {
-      return '<div class="pp-conf-inline"><b>Confidence:</b> ' + b + '/5 \u2192 ' + a + '/5</div>';
+      return '<div class="pp-conf-inline"><b>' + esc(t('entry.confidence')) + '</b> ' + b + '/5 \u2192 ' + a + '/5</div>';
     }
     if (b !== null) {
-      return '<div class="pp-conf-inline"><b>Confidence:</b> ' + b + '/5</div>';
+      return '<div class="pp-conf-inline"><b>' + esc(t('entry.confidence')) + '</b> ' + b + '/5</div>';
     }
-    return '<div class="pp-conf-inline"><b>Confidence after:</b> ' + a + '/5</div>';
+    return '<div class="pp-conf-inline"><b>' + esc(t('entry.confidenceAfter')) + '</b> ' + a + '/5</div>';
   }
 
   function renderModeExtra(e) {
     var out = [];
     if (e.mode === 'deep') {
-      if (e.tried) out.push('<div class="pp-thought"><b>Tried:</b> ' + esc(e.tried) + '</div>');
-      if (e.hypothesis) out.push('<div class="pp-thought"><b>Hypothesis:</b> ' + esc(e.hypothesis) + '</div>');
+      if (e.tried) out.push('<div class="pp-thought"><b>' + esc(t('entry.tried')) + '</b> ' + esc(e.tried) + '</div>');
+      if (e.hypothesis) out.push('<div class="pp-thought"><b>' + esc(t('entry.hypothesis')) + '</b> ' + esc(e.hypothesis) + '</div>');
     }
     if (e.mode === 'reflect' && e.reflectConfirmed === true) {
-      out.push('<div class="pp-thought"><b>Confirmed:</b> tried thinking first</div>');
+      out.push('<div class="pp-thought"><b>' + esc(t('entry.confirmed')) + '</b> ' + esc(t('entry.confirmedValue')) + '</div>');
     }
     return out.join('');
   }
 
   function renderEntry(e) {
-    var thoughtHtml = '<div class="pp-thought"><b>First thought:</b> ' + esc(e.thought) + '</div>';
+    var thoughtHtml = '<div class="pp-thought"><b>' + esc(t('entry.firstThought')) + '</b> ' + esc(e.thought) + '</div>';
     var modeExtraHtml = renderModeExtra(e);
     var confHtml = renderConfidence(e);
     var afterHtml = '';
     if (e.changed === false) {
-      afterHtml = '<div class="pp-after"><b>After:</b> reviewed, view unchanged</div>';
+      afterHtml = '<div class="pp-after"><b>' + esc(t('entry.after')) + '</b> ' + esc(t('entry.afterSame')) + '</div>';
     } else if (e.changed === true) {
-      afterHtml = '<div class="pp-after"><b>After:</b> ' + (e.note ? esc(e.note) : '(view changed, no note)') + '</div>';
+      afterHtml = '<div class="pp-after"><b>' + esc(t('entry.after')) + '</b> ' + (e.note ? esc(e.note) : esc(t('entry.afterChangedNoNote'))) + '</div>';
     }
     return [
       '<div class="pp-entry">',
@@ -141,7 +153,7 @@
     if (!sel) return;
     var current = sel.value;
     var hosts = Array.from(new Set(allLog.map(function (e) { return e.host || ''; }).filter(Boolean))).sort();
-    var html = '<option value="">All hosts</option>';
+    var html = '<option value="">' + esc(t('filters.allHosts')) + '</option>';
     for (var j = 0; j < hosts.length; j++) {
       html += '<option value="' + esc(hosts[j]) + '">' + esc(hosts[j]) + '</option>';
     }
@@ -163,23 +175,26 @@
     var count = document.getElementById('pp-count');
     var total = allLog.length;
     updateExportEmptyNote();
+    function entryUnit(n) {
+      return t(n === 1 ? 'list.entryOne' : 'list.entryMany', { count: n });
+    }
     if (!total) {
       count.textContent = '';
-      list.innerHTML = '<div class="pp-empty">' + EMPTY_HTML + '</div>';
+      list.innerHTML = '<div class="pp-empty">' + esc(t('list.empty')) + '</div>';
       setButtonsEnabled(false);
       return;
     }
     var filtered = allLog.filter(matchesFilters);
     var reversed = filtered.slice().reverse();
     if (!filtered.length) {
-      count.textContent = '0 of ' + total + (total === 1 ? ' entry' : ' entries');
-      list.innerHTML = '<div class="pp-empty">' + NO_MATCH_HTML + '</div>';
+      count.textContent = t('list.ofTotal', { shown: 0, total: total, unit: entryUnit(total) });
+      list.innerHTML = '<div class="pp-empty">' + esc(t('list.noMatch')) + '</div>';
       setButtonsEnabled(true);
       return;
     }
     count.textContent = (filtered.length === total)
-      ? total + (total === 1 ? ' entry' : ' entries')
-      : filtered.length + ' of ' + total + (total === 1 ? ' entry' : ' entries');
+      ? entryUnit(total)
+      : t('list.ofTotal', { shown: filtered.length, total: total, unit: entryUnit(total) });
     list.innerHTML = reversed.map(renderEntry).join('');
     setButtonsEnabled(true);
   }
@@ -214,7 +229,7 @@
     var confirmBox = document.getElementById('pp-import-confirm');
     if (pw) pw.value = '';
     if (fileInput) fileInput.value = '';
-    if (fileName) fileName.textContent = 'No file selected';
+    if (fileName) fileName.textContent = t('common.noFileSelected');
     if (modeSel) modeSel.value = 'merge';
     if (confirmBox) confirmBox.checked = false;
     syncImportReplaceUI();
@@ -292,9 +307,9 @@
     var pw = pwEl ? pwEl.value : '';
     var pw2 = pw2El ? pw2El.value : '';
 
-    var check = EXPORT_API.validatePassphrase(pw, pw2);
+    var check = EXPORT_API.validatePassphrase(pw, pw2, latestSettings.language);
     if (!check.valid) {
-      setEncStatus(check.reason, true);
+      setEncStatus(check.reasonKey ? t(check.reasonKey, { min: EXPORT_API.MIN_PASSPHRASE_LENGTH }) : check.reason, true);
       return;
     }
 
@@ -306,10 +321,10 @@
       var weeklyCount = (storedWeekly && Array.isArray(storedWeekly.weeks)) ? storedWeekly.weeks.length : 0;
       if (!log.length && !weeklyCount) {
         clearExportInputs();
-        setEncStatus('Nothing to export yet.', false);
+        setEncStatus(t('export.emptyNote'), false);
         return;
       }
-      setEncStatus('Encrypting\u2026', false);
+      setEncStatus(t('export.encrypting'), false);
       var payload = EXPORT_API.buildExportPayload(log, storedWeekly, new Date());
       var envelope = await CRYPTO_API.encryptJson(payload, pw);
       var filename = EXPORT_API.formatExportFilename(new Date(payload.exportedAt));
@@ -318,13 +333,13 @@
       var exportForm = document.getElementById('pp-export-form');
       if (exportForm) exportForm.classList.add('pp-enc-hidden');
       if (weeklyCount > 0) {
-        setEncStatus('Exported ' + log.length + ' reflections and ' + weeklyCount + ' weekly entries.', false);
+        setEncStatus(t('export.doneBoth', { log: log.length, weekly: weeklyCount }), false);
       } else {
-        setEncStatus('Exported ' + log.length + ' reflections.', false);
+        setEncStatus(t('export.doneLog', { log: log.length }), false);
       }
     } catch (_err) {
       clearExportInputs();
-      setEncStatus('Export failed.', true);
+      setEncStatus(t('export.failed'), true);
     } finally {
       clearExportInputs();
       if (submitBtn) submitBtn.disabled = false;
@@ -351,18 +366,18 @@
 
     var file = fileInput && fileInput.files && fileInput.files[0];
     if (!file) {
-      setEncStatus('Choose an export file first.', true);
+      setEncStatus(t('import.chooseFirst'), true);
       return;
     }
     var mode = modeSel && modeSel.value === 'replace' ? 'replace' : 'merge';
     if (mode === 'replace' && !(confirmBox && confirmBox.checked)) {
       syncImportReplaceUI();
-      setEncStatus('Confirm that you understand current reflections and weekly commitments will be replaced.', true);
+      setEncStatus(t('import.confirmBeforeReplace'), true);
       return;
     }
     var pw = pwEl ? pwEl.value : '';
     if (!pw) {
-      setEncStatus('Enter the passphrase for this export.', true);
+      setEncStatus(t('import.enterPassphrase'), true);
       return;
     }
 
@@ -373,25 +388,25 @@
       try {
         envelope = JSON.parse(text);
       } catch (_parseErr) {
-        setEncStatus('This file is not a valid Vorrow export.', true);
+        setEncStatus(t('import.invalidExport'), true);
         return;
       }
 
-      var envCheck = EXPORT_API.validateExportEnvelope(envelope);
+      var envCheck = EXPORT_API.validateExportEnvelope(envelope, latestSettings.language);
       if (!envCheck.valid) {
-        setEncStatus(envCheck.reason || 'This file is missing required fields.', true);
+        setEncStatus(envCheck.reasonKey ? t(envCheck.reasonKey) : (envCheck.reason || t('export.missingFields')), true);
         return;
       }
 
-      setEncStatus('Decrypting\u2026', false);
+      setEncStatus(t('import.decrypting'), false);
       var decrypted = await CRYPTO_API.decryptEnvelope(envelope, pw);
       if (!decrypted || !decrypted.ok) {
-        setEncStatus('Wrong passphrase or damaged file.', true);
+        setEncStatus(t('import.wrongPassphrase'), true);
         return;
       }
 
       if (!decrypted.data || typeof decrypted.data !== 'object' || Array.isArray(decrypted.data) || !Array.isArray(decrypted.data.entries)) {
-        setEncStatus('This file is not a valid Vorrow export.', true);
+        setEncStatus(t('import.invalidExport'), true);
         return;
       }
 
@@ -406,7 +421,7 @@
       // v1 files carry reflections only: leave pause_weekly_v1 untouched.
       // v2 files carry both reflections and weekly data: commit both keys together.
       var isV2 = envCheck.version === 2;
-      var invalidSuffix = invalidCount > 0 ? (' ' + invalidCount + ' entries were invalid and skipped.') : '';
+      var invalidSuffix = invalidCount > 0 ? t('import.invalidSuffix', { n: invalidCount }) : '';
 
       if (mode === 'replace') {
         if (isV2) {
@@ -420,15 +435,14 @@
           refreshLogViews();
           renderWeeklySection(new Date());
           setEncStatus(
-            'Replaced with ' + validIncoming.length + ' reflections and ' + nextWeekly.weeks.length +
-            ' weekly entries.' + invalidSuffix,
+            t('import.replacedBoth', { log: validIncoming.length, weekly: nextWeekly.weeks.length, suffix: invalidSuffix }),
             false
           );
         } else {
           await chrome.storage.local.set({ [STORE_KEY]: validIncoming });
           allLog = validIncoming;
           refreshLogViews();
-          setEncStatus('Replaced with ' + validIncoming.length + ' entries.' + invalidSuffix, false);
+          setEncStatus(t('import.replacedEntries', { log: validIncoming.length, suffix: invalidSuffix }), false);
         }
       } else {
         if (isV2) {
@@ -445,9 +459,13 @@
           refreshLogViews();
           renderWeeklySection(new Date());
           setEncStatus(
-            'Added ' + mergedEntries.added + ' reflections and ' + mergedWeekly.added +
-            ' weekly entries. Skipped ' + mergedEntries.skipped + ' reflections and ' +
-            mergedWeekly.skipped + ' weekly entries that already exist.' + invalidSuffix,
+            t('import.addedBoth', {
+              log: mergedEntries.added,
+              weekly: mergedWeekly.added,
+              logSkipped: mergedEntries.skipped,
+              weeklySkipped: mergedWeekly.skipped,
+              suffix: invalidSuffix
+            }),
             false
           );
         } else {
@@ -457,8 +475,7 @@
           allLog = mergedResult.merged;
           refreshLogViews();
           setEncStatus(
-            'Added ' + mergedResult.added + ' entries. Skipped ' + mergedResult.skipped +
-            ' that already exist.' + invalidSuffix,
+            t('import.addedEntries', { log: mergedResult.added, skipped: mergedResult.skipped, suffix: invalidSuffix }),
             false
           );
         }
@@ -467,7 +484,7 @@
       var importForm = document.getElementById('pp-import-form');
       if (importForm) importForm.classList.add('pp-enc-hidden');
     } catch (_err) {
-      setEncStatus('Import failed.', true);
+      setEncStatus(t('import.failed'), true);
     } finally {
       clearImportInputs();
       if (submitBtn) syncImportReplaceUI();
@@ -623,22 +640,25 @@
         var pct = Math.round(ft.rate * 100);
         var suffix = ' (' + ft.yes + ' of ' + ft.answered + ')';
         valueEl.innerHTML = esc(pct + '%') + '<span class="pp-followthrough-suffix pp-empty-note">' + esc(suffix) + '</span>';
-        if (tileEl) tileEl.setAttribute('aria-label', 'Followed through: ' + pct + '%' + suffix);
+        if (tileEl) tileEl.setAttribute('aria-label', t('insights.followedThroughAria', { value: pct + '%' + suffix }));
       } else {
         valueEl.textContent = '\u2014';
-        if (tileEl) tileEl.setAttribute('aria-label', 'Followed through: \u2014');
+        if (tileEl) tileEl.setAttribute('aria-label', t('insights.followedThroughAriaEmpty'));
       }
     }
 
     if (breakdownEl) {
-      breakdownEl.textContent =
-        'Yes: ' + ft.yes + ' \u00b7 Partially: ' + ft.partially +
-        ' \u00b7 No: ' + ft.no + ' \u00b7 Skipped: ' + ft.skipped;
+      breakdownEl.textContent = t('insights.breakdown', {
+        yes: ft.yes,
+        partially: ft.partially,
+        no: ft.no,
+        skipped: ft.skipped
+      });
     }
 
     if (pendingEl) {
       if (ft.answered + ft.skipped === 0 && ft.pending > 0) {
-        pendingEl.textContent = ft.pending + (ft.pending === 1 ? ' commitment' : ' commitments') + ' awaiting a follow-up check-in.';
+        pendingEl.textContent = t(ft.pending === 1 ? 'insights.pendingOne' : 'insights.pendingMany', { n: ft.pending });
         pendingEl.classList.remove('pp-hidden');
       } else {
         pendingEl.textContent = '';
@@ -651,8 +671,8 @@
         var items = [];
         for (var i = 0; i < ft.recentAnswers.length; i++) {
           var item = ft.recentAnswers[i];
-          var label = WEEKLY_API.formatWeekOf(item.weekStart);
-          var ans = WEEKLY_API.formatFollowUpAnswer({ answer: item.answer });
+          var label = WEEKLY_API.formatWeekOf(item.weekStart, latestSettings.language);
+          var ans = WEEKLY_API.formatFollowUpAnswer({ answer: item.answer }, latestSettings.language);
           var line = label + ' \u2014 ' + ans + (item.note ? (' \u2014 ' + item.note) : '');
           items.push('<li title="' + esc(line) + '">' + esc(line) + '</li>');
         }
@@ -678,12 +698,12 @@
     if (emptyEl) emptyEl.classList.add('pp-hidden');
     if (dataEl) dataEl.classList.remove('pp-hidden');
     var ins = computeInsights(allLog);
-    setInsightText('pp-streak', ins.streak > 0 ? ins.streak + '-day streak' : 'No streak yet');
+    setInsightText('pp-streak', ins.streak > 0 ? t('insights.streak', { n: ins.streak }) : t('insights.noStreak'));
     setInsightText('pp-stat-total', String(ins.total));
     setInsightText('pp-stat-days', String(ins.activeDays));
     setInsightText('pp-stat-reviewrate', ins.reviewRate + '%');
     setInsightText('pp-stat-changedrate', ins.changedRate === null ? '\u2014' : ins.changedRate + '%');
-    setInsightText('pp-stat-confshift', ins.confShift === null ? '\u2014' : formatShift(ins.confShift) + ' (' + ins.confPairs + (ins.confPairs === 1 ? ' pair' : ' pairs') + ')');
+    setInsightText('pp-stat-confshift', ins.confShift === null ? '\u2014' : formatShift(ins.confShift) + ' (' + t(ins.confPairs === 1 ? 'insights.pairOne' : 'insights.pairMany', { n: ins.confPairs }) + ')');
     var tbody = document.getElementById('pp-mode-tbody');
     if (tbody) {
       var order = ['quick', 'deep', 'reflect', 'legacy'];
@@ -692,7 +712,7 @@
         var name = order[i];
         var r = ins.byMode[name];
         rows.push(
-          '<tr><td>' + name + '</td><td>' + r.entries + '</td><td>' +
+          '<tr><td>' + esc(t(name === 'legacy' ? 'mode.legacy' : 'mode.' + name)) + '</td><td>' + r.entries + '</td><td>' +
           (r.changedRate === null ? '\u2014' : r.changedRate + '%') + '</td><td>' +
           (r.confShift === null ? '\u2014' : formatShift(r.confShift)) + '</td></tr>'
         );
@@ -765,25 +785,25 @@
 
   function renderTrends() {
     var tr = computeTrends(allLog, new Date());
-    var volumeText = 'Prompts: ' + tr.volThis + ' this week vs ' + tr.volPrev + ' last week';
+    var volumeText = t('trends.volume', { thisWeek: tr.volThis, prevWeek: tr.volPrev });
     if (tr.volPrev >= 1) {
-      if (tr.delta > 0) volumeText += '\nChange: +' + tr.delta + ' vs last week';
-      else if (tr.delta < 0) volumeText += '\nChange: ' + tr.delta + ' vs last week';
-      else volumeText += '\nSame as last week';
+      if (tr.delta > 0) volumeText += '\n' + t('trends.changePlus', { delta: tr.delta });
+      else if (tr.delta < 0) volumeText += '\n' + t('trends.changeMinus', { delta: tr.delta });
+      else volumeText += '\n' + t('trends.sameAsLast');
     }
     setInsightText('pp-trend-volume', volumeText);
     setInsightText('pp-trend-viewchanged', tr.hasReviews
-      ? 'AI changed your view in ' + tr.viewChangedPct + '% of reviewed prompts (14d)'
-      : 'AI changed your view in \u2014 (no reviews yet)');
+      ? t('trends.changedViewPct', { pct: tr.viewChangedPct })
+      : t('trends.changedViewNone'));
     var confText;
     if (!tr.hasConfRecent && !tr.hasConfAll) {
-      confText = 'Starting confidence: \u2014';
+      confText = t('trends.startingNone');
     } else if (tr.hasConfRecent && tr.hasConfAll) {
-      confText = 'Starting confidence: ' + formatConfAvg(tr.confRecent) + ' (14d avg) vs ' + formatConfAvg(tr.confAll) + ' (all-time avg)';
+      confText = t('trends.startingBoth', { recent: formatConfAvg(tr.confRecent), all: formatConfAvg(tr.confAll) });
     } else if (tr.hasConfRecent) {
-      confText = 'Starting confidence: ' + formatConfAvg(tr.confRecent) + ' (14d avg)';
+      confText = t('trends.startingRecent', { recent: formatConfAvg(tr.confRecent) });
     } else {
-      confText = 'Starting confidence: ' + formatConfAvg(tr.confAll) + ' (all-time avg)';
+      confText = t('trends.startingAll', { all: formatConfAvg(tr.confAll) });
     }
     setInsightText('pp-trend-conf', confText);
   }
@@ -792,7 +812,7 @@
     readLog().then(function (log) {
       if (!log.length) return;
       var n = log.length;
-      var msg = 'Clear all ' + n + (n === 1 ? ' entry' : ' entries') + '?\n\nThis cannot be undone.';
+      var msg = t(n === 1 ? 'clear.confirmOne' : 'clear.confirmMany', { n: n });
       if (!window.confirm(msg)) return;
       return chrome.storage.local.remove(STORE_KEY).then(function () {
         console.log('[Pause] cleared ' + n + ' entries');
@@ -894,7 +914,7 @@
   }
 
   function setSwitchStateLabel(el, enabled) {
-    if (el) el.textContent = enabled ? 'On' : 'Off';
+    if (el) el.textContent = enabled ? t('common.on') : t('common.off');
   }
 
   function setSecondaryControlsDisabled(disabled) {
@@ -919,8 +939,8 @@
       (function (item) {
         var inputId = 'pp-site-' + item.host.replace(/[^a-z0-9]+/gi, '-');
         var labelText = item.multiHost
-          ? 'Pause on ' + item.displayName + ' (' + item.host + ')'
-          : 'Pause on ' + item.displayName;
+          ? t('settings.pauseOnHost', { site: item.displayName, host: item.host })
+          : t('settings.pauseOn', { site: item.displayName });
 
         var row = document.createElement('label');
         row.className = 'pp-control-row';
@@ -942,7 +962,7 @@
         var stateSpan = document.createElement('span');
         stateSpan.className = 'pp-switch-state';
         stateSpan.setAttribute('aria-hidden', 'true');
-        stateSpan.textContent = 'On';
+        stateSpan.textContent = t('common.on');
 
         var input = document.createElement('input');
         input.type = 'checkbox';
@@ -1003,7 +1023,32 @@
     document.getElementById('pp-triage').checked = s.triage;
     document.getElementById('pp-coach').checked = s.coach;
     document.getElementById('pp-adaptive').checked = s.adaptive;
+    var langSelect = document.getElementById('pp-language');
+    if (langSelect) langSelect.value = SETTINGS_API.normalizeLanguage(s.language);
     renderControls(s);
+  }
+
+  function applyLanguage(language) {
+    var code = SETTINGS_API.normalizeLanguage(language);
+    globalThis.__vorrowLanguage = code;
+    if (I18N && typeof I18N.applyToDocument === 'function') {
+      I18N.applyToDocument(document, code);
+    } else if (document.documentElement) {
+      document.documentElement.lang = code;
+    }
+    document.title = t('app.title');
+    var langSelect = document.getElementById('pp-language');
+    if (langSelect) langSelect.value = code;
+    buildSiteControls();
+    renderControls(latestSettings);
+    rebuildHostOptions();
+    renderList();
+    renderWeeklySection(new Date());
+    var insSec = document.getElementById('pp-insights');
+    if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
+    var trSec = document.getElementById('pp-trends');
+    if (trSec && !trSec.classList.contains('pp-trends-hidden')) renderTrends();
+    if (typeof window.__vorrowApplyCoachLanguage === 'function') window.__vorrowApplyCoachLanguage();
   }
 
   function resetGate() {
@@ -1083,7 +1128,7 @@
     importFileInput.addEventListener('change', function (e) {
       var file = e.target.files && e.target.files[0];
       var nameEl = document.getElementById('pp-import-file-name');
-      if (nameEl) nameEl.textContent = file ? file.name : 'No file selected';
+      if (nameEl) nameEl.textContent = file ? file.name : t('common.noFileSelected');
     });
   }
   var importModeSel = document.getElementById('pp-import-mode');
@@ -1122,6 +1167,16 @@
     filters.mode = e.target.value;
     renderList();
   });
+
+  var languageSelect = document.getElementById('pp-language');
+  if (languageSelect) {
+    languageSelect.addEventListener('change', function (e) {
+      var code = SETTINGS_API.normalizeLanguage(e.target.value);
+      scheduleSettingsWrite({ language: code });
+      applyLanguage(code);
+      console.log('[Pause] language set to ' + code);
+    });
+  }
 
   document.getElementById('pp-frequency').addEventListener('change', function (e) {
     var freq = e.target.value;
@@ -1225,9 +1280,9 @@
   }
 
   function weeklyStatusPill(vc) {
-    if (vc === 'changed') return '<span class="pp-flag changed">\u25cf View changed</span>';
-    if (vc === 'not_changed') return '<span class="pp-flag same">\u25cb Reviewed \u2014 same</span>';
-    return '<span class="pp-flag unreviewed">\u2013 Not reviewed</span>';
+    if (vc === 'changed') return '<span class="pp-flag changed">' + esc(t('flags.weeklyChanged')) + '</span>';
+    if (vc === 'not_changed') return '<span class="pp-flag same">' + esc(t('flags.weeklySame')) + '</span>';
+    return '<span class="pp-flag unreviewed">' + esc(t('flags.weeklyUnreviewed')) + '</span>';
   }
 
   function updateWeeklySaveState() {
@@ -1253,10 +1308,10 @@
     var html = [];
     for (var i = 0; i < items.length; i++) {
       var w = items[i];
-      var weekLabel = WEEKLY_API.formatWeekOf(w.weekStart);
+      var weekLabel = WEEKLY_API.formatWeekOf(w.weekStart, latestSettings.language);
       var text = String(w.commitment || '').replace(/\s+/g, ' ').trim();
-      var answerLabel = WEEKLY_API.formatFollowUpAnswer(w.followUp);
-      var line = 'Week of ' + weekLabel + ' \u2014 ' + text + ' \u2014 ' + answerLabel;
+      var answerLabel = WEEKLY_API.formatFollowUpAnswer(w.followUp, latestSettings.language);
+      var line = t('weekly.weekOf', { week: weekLabel }) + ' \u2014 ' + text + ' \u2014 ' + answerLabel;
       var noteHtml = '';
       if (w.followUp && w.followUp.note) {
         var noteText = String(w.followUp.note).replace(/\s+/g, ' ').trim();
@@ -1265,8 +1320,8 @@
         }
       }
       html.push(
-        '<li><div class="pp-past-line" title="' + esc(line) + '"><span class="pp-past-week">Week of ' +
-        esc(weekLabel) + '</span> \u2014 ' + esc(text) + ' \u2014 <span class="pp-past-answer">' +
+        '<li><div class="pp-past-line" title="' + esc(line) + '"><span class="pp-past-week">' +
+        esc(t('weekly.weekOf', { week: weekLabel })) + '</span> \u2014 ' + esc(text) + ' \u2014 <span class="pp-past-answer">' +
         esc(answerLabel) + '</span></div>' + noteHtml + '</li>'
       );
     }
@@ -1349,8 +1404,8 @@
       var dateEl = document.getElementById('pp-followup-date');
       if (textEl) textEl.textContent = target.commitment;
       if (dateEl) {
-        var dateLabel = WEEKLY_API.formatShortDate(target.committedAt || target.weekStart);
-        dateEl.textContent = dateLabel ? 'Set on ' + dateLabel : '';
+        var dateLabel = WEEKLY_API.formatShortDate(target.committedAt || target.weekStart, latestSettings.language);
+        dateEl.textContent = dateLabel ? t('weekly.setOn', { date: dateLabel }) : '';
       }
       if (summary) {
         summary.textContent = '';
@@ -1367,7 +1422,7 @@
     if (summary) {
       var answered = findAnsweredFollowUpThisWeek(weeklyState, currentWeekStart);
       if (answered && answered.followUp) {
-        summary.textContent = 'You answered: ' + WEEKLY_API.formatFollowUpAnswer(answered.followUp);
+        summary.textContent = t('weekly.youAnswered', { answer: WEEKLY_API.formatFollowUpAnswer(answered.followUp, latestSettings.language) });
         summary.classList.remove('pp-hidden');
       } else {
         summary.textContent = '';
@@ -1392,10 +1447,10 @@
       renderWeeklySection(now);
       var insSec = document.getElementById('pp-insights');
       if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
-      announceWeeklyStatus('Follow-up saved: ' + WEEKLY_API.formatFollowUpAnswer({ answer: answer }) + '.');
+      announceWeeklyStatus(t('weekly.followupSaved', { answer: WEEKLY_API.formatFollowUpAnswer({ answer: answer }, latestSettings.language) }));
     }).catch(function (err) {
       console.warn('[Pause] follow-up save failed', err);
-      announceWeeklyStatus('Could not save follow-up answer.');
+      announceWeeklyStatus(t('weekly.couldNotFollowup'));
     });
   }
 
@@ -1427,7 +1482,7 @@
       var textEl = document.getElementById('pp-weekly-committed-text');
       var dateEl = document.getElementById('pp-weekly-committed-date');
       if (textEl) textEl.textContent = existing.commitment;
-      if (dateEl) dateEl.textContent = 'Set on ' + WEEKLY_API.formatShortDate(existing.committedAt);
+      if (dateEl) dateEl.textContent = t('weekly.setOn', { date: WEEKLY_API.formatShortDate(existing.committedAt, latestSettings.language) });
       commSec.classList.remove('pp-hidden');
       return;
     }
@@ -1444,22 +1499,22 @@
     var highlight = WEEKLY_API.pickHighlight(allLog, weekStart);
 
     var rangeEl = document.getElementById('pp-weekly-range');
-    if (rangeEl) rangeEl.textContent = WEEKLY_API.formatWeekRange(weekStart);
+    if (rangeEl) rangeEl.textContent = WEEKLY_API.formatWeekRange(weekStart, latestSettings.language);
 
     var statsEl = document.getElementById('pp-weekly-stats');
     if (statsEl) {
-      var reasonLabel = topReason ? esc(topReason.tag) : 'No reasons tagged yet';
+      var reasonLabel = topReason ? esc(topReason.tag) : esc(t('weekly.noReasons'));
       statsEl.innerHTML = [
-        '<span><strong>Reflections:</strong> ' + stats.total + '</span>',
-        '<span><strong>Change rate:</strong> ' + stats.changeRate + '%</span>',
-        '<span><strong>Most common reason:</strong> ' + reasonLabel + '</span>'
+        '<span><strong>' + esc(t('weekly.statsReflections')) + '</strong> ' + stats.total + '</span>',
+        '<span><strong>' + esc(t('weekly.statsChangeRate')) + '</strong> ' + stats.changeRate + '%</span>',
+        '<span><strong>' + esc(t('weekly.statsTopReason')) + '</strong> ' + reasonLabel + '</span>'
       ].join('');
     }
 
     var hlEl = document.getElementById('pp-weekly-highlight');
     if (hlEl) {
       if (highlight) {
-        var plat = WEEKLY_API.getEntryPlatform(highlight) || 'Unknown site';
+        var plat = WEEKLY_API.getEntryPlatform(highlight) || t('weekly.unknownSite');
         var thought = WEEKLY_API.getEntryThought(highlight);
         var vc = WEEKLY_API.getEntryViewChanged(highlight);
         hlEl.innerHTML = [
@@ -1480,10 +1535,10 @@
     if (skipBtn) {
       if (isSkipped) {
         skipBtn.disabled = true;
-        skipBtn.textContent = 'Skipped';
+        skipBtn.textContent = t('weekly.skipped');
       } else {
         skipBtn.disabled = false;
-        skipBtn.textContent = 'Skip this week';
+        skipBtn.textContent = t('weekly.skipWeek');
       }
     }
 
@@ -1516,10 +1571,10 @@
       renderWeeklySection(now);
       var insSec = document.getElementById('pp-insights');
       if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
-      announceWeeklyStatus('Weekly commitment saved.');
+      announceWeeklyStatus(t('weekly.saved'));
     }).catch(function (err) {
       console.warn('[Pause] weekly save failed', err);
-      announceWeeklyStatus('Could not save weekly commitment.');
+      announceWeeklyStatus(t('weekly.couldNotSave'));
     });
   }
 
@@ -1542,10 +1597,10 @@
       renderWeeklySection(now);
       var insSec = document.getElementById('pp-insights');
       if (insSec && !insSec.classList.contains('pp-insights-hidden')) renderInsights();
-      announceWeeklyStatus('Weekly reflection skipped for this week.');
+      announceWeeklyStatus(t('weekly.skippedAnnounce'));
     }).catch(function (err) {
       console.warn('[Pause] weekly skip failed', err);
-      announceWeeklyStatus('Could not skip weekly reflection.');
+      announceWeeklyStatus(t('weekly.couldNotSkip'));
     });
   }
 
@@ -1717,8 +1772,7 @@
     allLog = Array.isArray(d[STORE_KEY]) ? d[STORE_KEY] : [];
     weeklyState = WEEKLY_API.normalizeWeeklyState(d[WEEKLY_KEY]);
     rebuildHostOptions();
-    renderList();
-    renderWeeklySection(new Date());
+    applyLanguage(latestSettings.language);
     renderOnboarding(allLog, d[ONBOARDING_KEY]);
     if (typeof window.__vorrowInitCoach === 'function') {
       var initCoachFn = window.__vorrowInitCoach;
@@ -1733,6 +1787,13 @@
 (function () {
   const STORE_KEY = 'pause_log_v1';
   const COACH_KEY = 'pause_coach_v1';
+  const I18N = globalThis.VorrowI18n;
+
+  function ct(key, vars, language) {
+    if (!I18N) return key;
+    var code = I18N.normalizeLanguage(language || globalThis.__vorrowLanguage || 'en');
+    return I18N.t(key, vars, code);
+  }
   const COACH_MAX_ENTRIES = 30;
   const COACH_MAX_CHARS = 12000;
   const COACH_TIMEOUT_MS = 30000;
@@ -1746,32 +1807,32 @@
     custom: {
       endpoint: '',
       model: 'gpt-4o-mini',
-      hint: 'Any OpenAI-compatible /v1/chat/completions endpoint.'
+      hintKey: 'coach.hint.custom'
     },
     openai: {
       endpoint: 'https://api.openai.com/v1/chat/completions',
       model: 'gpt-4o-mini',
-      hint: 'OpenAI. Requires an API key. Data leaves your browser.'
+      hintKey: 'coach.hint.openai'
     },
     openrouter: {
       endpoint: 'https://openrouter.ai/api/v1/chat/completions',
       model: 'openai/gpt-4o-mini',
-      hint: 'OpenRouter. Requires an API key. Data leaves your browser.'
+      hintKey: 'coach.hint.openrouter'
     },
     ollama: {
       endpoint: 'http://localhost:11434/v1/chat/completions',
       model: 'llama3.1',
-      hint: 'Ollama running locally. No key needed. Data stays on this machine.'
+      hintKey: 'coach.hint.ollama'
     },
     lmstudio: {
       endpoint: 'http://localhost:1234/v1/chat/completions',
       model: 'local-model',
-      hint: 'LM Studio running locally. No key needed. Data stays on this machine.'
+      hintKey: 'coach.hint.lmstudio'
     },
     local: {
       endpoint: '',
       model: 'gemini-nano',
-      hint: 'Chrome built-in AI (Gemini Nano). Runs on this device. Nothing leaves your browser.'
+      hintKey: 'coach.hint.local'
     }
   };
   const LOCAL_TIMEOUT_MS = 60000;
@@ -1814,7 +1875,7 @@
   function applyPresetUI(name) {
     var p = COACH_PRESETS[name] || COACH_PRESETS.custom;
     var hint = document.getElementById('pp-coach-hint');
-    if (hint) hint.textContent = p.hint;
+    if (hint) hint.textContent = ct(p.hintKey);
   }
 
   function setCoachStatus(text) {
@@ -1843,12 +1904,15 @@
       .catch(function () { return 'unavailable'; });
   }
 
-  function localUnavailableMessage(browserOverride) {
+  function localUnavailableMessage(browserOverride, language) {
     var b = typeof browserOverride === 'string' && browserOverride
       ? browserOverride
       : ((globalThis.VorrowBrowser && typeof globalThis.VorrowBrowser.detectBrowser === 'function')
         ? globalThis.VorrowBrowser.detectBrowser()
         : 'chrome');
+    if (typeof ct === 'function') {
+      return ct(b === 'firefox' ? 'coach.localUnavailableFirefox' : 'coach.localUnavailableChrome', null, language);
+    }
     if (b === 'firefox') {
       return 'Coach unavailable in local mode on Firefox. On-device mode requires Chrome\u2019s built-in AI. Click "Set up coach" above to configure an OpenAI-compatible endpoint.';
     }
@@ -1859,11 +1923,11 @@
     var api = localModelApi();
     var avail = await localModelAvailability();
     if (!api || avail === 'unavailable') {
-      setCoachStatus('local model not available');
+      setCoachStatus(ct('coach.statusLocalUnavailable'));
       setCoachAnswer('<div>' + coachEsc(localUnavailableMessage()) + '</div>');
       return;
     }
-    setCoachStatus(avail === 'available' ? 'asking local model…' : 'preparing local model… first run can take a while');
+    setCoachStatus(avail === 'available' ? ct('coach.statusLocalAsking') : ct('coach.statusLocalPreparing'));
     setCoachAnswer('');
     var content = buildCoachRequest({ model: 'local' }, log).messages[1].content;
     if (content.length > LOCAL_MAX_CHARS) content = content.slice(content.length - LOCAL_MAX_CHARS);
@@ -1879,22 +1943,22 @@
       stage = 'prompt';
       var text = await session.prompt(content, controller ? { signal: controller.signal } : undefined);
       text = String(text == null ? '' : text).trim();
-      setCoachAnswer('<div>' + coachEsc(text || '(empty response)').replace(/\n/g, '<br>') + '</div>');
-      setCoachStatus('done (local, nothing sent)');
+      setCoachAnswer('<div>' + coachEsc(text || ct('coach.emptyResponse')).replace(/\n/g, '<br>') + '</div>');
+      setCoachStatus(ct('coach.statusLocalDone'));
     } catch (err) {
       var name = err && err.name ? String(err.name) : '';
       if (isAbortError(err)) {
-        setCoachStatus('timed out');
-        setCoachAnswer('<div>' + coachEsc('The local model did not answer in time.') + '</div>');
+        setCoachStatus(ct('coach.statusTimedOut'));
+        setCoachAnswer('<div>' + coachEsc(ct('coach.localTimeout')) + '</div>');
       } else if (name === 'NotAllowedError') {
-        setCoachStatus('local model needs a click');
-        setCoachAnswer('<div>' + coachEsc('Chrome blocked the model download. It needs a direct user click. Click "Ask coach" again, and keep this popup open.') + '</div>');
+        setCoachStatus(ct('coach.statusLocalNeedsClick'));
+        setCoachAnswer('<div>' + coachEsc(ct('coach.localNeedsClick')) + '</div>');
       } else if (stage === 'create') {
-        setCoachStatus('local model download failed');
-        setCoachAnswer('<div>' + coachEsc('Chrome could not prepare the local model (' + (err && err.message ? err.message : 'unknown error') + '). Check free disk space (about 22 GB) and your connection for the first download. Then click "Ask coach" again.') + '</div>');
+        setCoachStatus(ct('coach.statusLocalDownloadFailed'));
+        setCoachAnswer('<div>' + coachEsc(ct('coach.localPrepareFailed', { error: err && err.message ? err.message : ct('coach.unknownError') })) + '</div>');
       } else {
-        setCoachStatus('local model error');
-        setCoachAnswer('<div>' + coachEsc('Local model failed: ' + (err && err.message ? err.message : 'unknown error')) + '</div>');
+        setCoachStatus(ct('coach.statusLocalError'));
+        setCoachAnswer('<div>' + coachEsc(ct('coach.localFailed', { error: err && err.message ? err.message : ct('coach.unknownError') })) + '</div>');
       }
     } finally {
       if (timer) clearTimeout(timer);
@@ -1984,7 +2048,7 @@
     var data = await chrome.storage.local.get(STORE_KEY);
     var log = data[STORE_KEY] || [];
     if (log.length < 3) {
-      setCoachStatus('need at least 3 entries');
+      setCoachStatus(ct('coach.needThree'));
       return;
     }
     if (cfg.preset === 'local') {
@@ -1992,29 +2056,29 @@
       return;
     }
     if (!cfg.endpoint) {
-      setCoachStatus('set an endpoint first');
+      setCoachStatus(ct('coach.setEndpoint'));
       return;
     }
     if (!coachEndpointAllowed(cfg.endpoint)) {
-      setCoachStatus('endpoint must be https or localhost');
+      setCoachStatus(ct('coach.endpointInvalid'));
       setCoachAnswer('');
       return;
     }
-    setCoachStatus('asking…');
+    setCoachStatus(ct('coach.asking'));
     setCoachAnswer('');
     try {
       var json = await postToEndpoint(cfg, buildCoachRequest(cfg, log));
       var text = (json.choices && json.choices[0] && json.choices[0].message &&
-                  json.choices[0].message.content) || '(empty response)';
+                  json.choices[0].message.content) || ct('coach.emptyResponse');
       setCoachAnswer('<div>' + coachEsc(text).replace(/\n/g, '<br>') + '</div>');
-      setCoachStatus('done');
+      setCoachStatus(ct('coach.done'));
     } catch (err) {
       if (isAbortError(err)) {
-        setCoachStatus('timed out');
-        setCoachAnswer('<div>' + coachEsc('The request timed out after 30 seconds.') + '</div>');
+        setCoachStatus(ct('coach.statusTimedOut'));
+        setCoachAnswer('<div>' + coachEsc(ct('coach.requestTimedOut')) + '</div>');
       } else {
-        setCoachStatus('error');
-        setCoachAnswer('<div>' + coachEsc('Could not reach endpoint: ' + err.message) + '</div>');
+        setCoachStatus(ct('coach.error'));
+        setCoachAnswer('<div>' + coachEsc(ct('coach.couldNotReach', { message: err.message })) + '</div>');
       }
     }
   }
@@ -2022,30 +2086,30 @@
   async function testCoachConnection() {
     var cfg = await readCoach();
     if (cfg.preset === 'local') {
-      setCoachStatus('checking local model…');
+      setCoachStatus(ct('coach.checkingLocal'));
       var avail = await localModelAvailability();
       if (avail === 'available') {
-        setCoachStatus('local model: available');
-        setCoachAnswer('<div>' + coachEsc('Chrome built-in AI is ready. Nothing leaves your browser.') + '</div>');
+        setCoachStatus(ct('coach.localAvailable'));
+        setCoachAnswer('<div>' + coachEsc(ct('coach.localReady')) + '</div>');
       } else if (avail === 'downloadable' || avail === 'downloading') {
-        setCoachStatus('local model: download needed');
-        setCoachAnswer('<div>' + coachEsc('The model is not fully downloaded. Click Ask coach to start the download. It needs a user click.') + '</div>');
+        setCoachStatus(ct('coach.localDownloadNeeded'));
+        setCoachAnswer('<div>' + coachEsc(ct('coach.localDownloadNeededBody')) + '</div>');
       } else {
-        setCoachStatus('local model: not available');
+        setCoachStatus(ct('coach.localUnavailable'));
         setCoachAnswer('<div>' + coachEsc(localUnavailableMessage()) + '</div>');
       }
       return;
     }
     if (!cfg.endpoint) {
-      setCoachStatus('set an endpoint first');
+      setCoachStatus(ct('coach.setEndpoint'));
       return;
     }
     if (!coachEndpointAllowed(cfg.endpoint)) {
-      setCoachStatus('endpoint must be https or localhost');
+      setCoachStatus(ct('coach.endpointInvalid'));
       setCoachAnswer('');
       return;
     }
-    setCoachStatus('testing…');
+    setCoachStatus(ct('coach.testing'));
     setCoachAnswer('');
     try {
       var json = await postToEndpoint(cfg, {
@@ -2057,14 +2121,14 @@
       });
       var text = (json.choices && json.choices[0] && json.choices[0].message &&
                   json.choices[0].message.content) || '';
-      setCoachStatus(text ? 'connection ok' : 'connection ok (empty)');
+      setCoachStatus(text ? ct('coach.connectionOk') : ct('coach.connectionOkEmpty'));
     } catch (err) {
       if (isAbortError(err)) {
-        setCoachStatus('timed out');
-        setCoachAnswer('<div>' + coachEsc('The test timed out after 30 seconds.') + '</div>');
+        setCoachStatus(ct('coach.statusTimedOut'));
+        setCoachAnswer('<div>' + coachEsc(ct('coach.testTimedOut')) + '</div>');
       } else {
-        setCoachStatus('connection failed');
-        setCoachAnswer('<div>' + coachEsc('Test failed: ' + err.message) + '</div>');
+        setCoachStatus(ct('coach.connectionFailed'));
+        setCoachAnswer('<div>' + coachEsc(ct('coach.testFailed', { message: err.message })) + '</div>');
       }
     }
   }
@@ -2075,6 +2139,11 @@
     var modelEl = document.getElementById('pp-coach-model');
     var ky = document.getElementById('pp-coach-key');
     if (!ep || !ky) return;
+    function localAvailabilityLabel(avail) {
+      if (avail === 'available') return ct('coach.localAvailable');
+      if (avail === 'downloadable' || avail === 'downloading') return ct('coach.localDownloadNeeded');
+      return ct('coach.localUnavailable');
+    }
     function applyCoachConfig(c) {
       if (presetEl) presetEl.value = c.preset || 'custom';
       ep.value = c.endpoint || '';
@@ -2083,10 +2152,10 @@
       applyPresetUI(presetEl ? presetEl.value : 'custom');
       if ((c.preset || 'custom') === 'local') {
         localModelAvailability().then(function (avail) {
-          setCoachStatus('local model: ' + avail);
+          setCoachStatus(localAvailabilityLabel(avail));
         });
       } else if (c.endpoint) {
-        setCoachStatus('ready');
+        setCoachStatus(ct('coach.statusReady'));
       }
     }
     var raw = initialCoachSlice || {};
@@ -2113,7 +2182,7 @@
         model: modelEl ? modelEl.value.trim() : '',
         preset: presetName
       }).then(function () {
-        setCoachStatus('saved');
+        setCoachStatus(ct('coach.statusSaved'));
       });
     });
     document.getElementById('pp-coach-test').addEventListener('click', function () {
@@ -2122,7 +2191,7 @@
     document.getElementById('pp-coach-clear').addEventListener('click', function () {
       writeCoach({ key: '' }).then(function () {
         ky.value = '';
-        setCoachStatus('key forgotten');
+        setCoachStatus(ct('coach.statusKeyForgotten'));
       });
     });
     document.getElementById('pp-coach-run').addEventListener('click', function () {
@@ -2160,7 +2229,7 @@
       }
       if (!coachEndpointAllowed(val)) {
         if (cwSave) cwSave.disabled = true;
-        if (cwErr) cwErr.textContent = 'Enter an https:// URL, or http://localhost / 127.0.0.1 / [::1] without credentials.';
+        if (cwErr) cwErr.textContent = ct('coach.wizardUrlError');
         return;
       }
       if (cwSave) cwSave.disabled = false;
@@ -2201,7 +2270,7 @@
       document.getElementById('pp-cw-next-2').addEventListener('click', function () {
         if (!cwProvider) return;
         if (cwModel) {
-          cwModel.placeholder = cwProvider === 'ollama' ? 'llama3.1' : (cwProvider === 'openai' ? 'gpt-4o-mini' : 'model name');
+          cwModel.placeholder = cwProvider === 'ollama' ? 'llama3.1' : (cwProvider === 'openai' ? 'gpt-4o-mini' : ct('coach.modelPlaceholderWizard'));
         }
         showCwStep(3);
         syncCwSaveState();
@@ -2239,9 +2308,9 @@
               key: keyVal,
               preset: presetVal
             });
-            setCoachStatus('saved');
+            setCoachStatus(ct('coach.statusSaved'));
             if (cwDoneMsg) {
-              cwDoneMsg.textContent = 'Thinking Coach configured for ' + endpointVal + '. Requests are sent only when you click Ask coach.';
+              cwDoneMsg.textContent = ct('coach.wizardDone', { endpoint: endpointVal });
             }
             showCwStep(4);
           });
@@ -2254,6 +2323,10 @@
         }
       });
     }
+    window.__vorrowApplyCoachLanguage = function () {
+      var current = presetEl ? presetEl.value : 'custom';
+      applyPresetUI(current);
+    };
   }
 
   // Invoked by the batched popup init read so Coach avoids a separate storage.get.

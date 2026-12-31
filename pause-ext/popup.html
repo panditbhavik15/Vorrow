@@ -941,6 +941,40 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  html[lang="hi"] body {
+    font-family: "Nirmala UI", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.55;
+  }
+  html[lang="hi"] .pp-settings,
+  html[lang="hi"] .pp-weekly-actions,
+  html[lang="hi"] .pp-followup-buttons,
+  html[lang="hi"] .pp-followup-actions,
+  html[lang="hi"] .pp-enc-actions,
+  html[lang="hi"] .pp-cw-actions,
+  html[lang="hi"] .pp-coach-buttons,
+  html[lang="hi"] .pp-coach-head {
+    flex-wrap: wrap;
+  }
+  html[lang="hi"] .pp-followup-btn,
+  html[lang="hi"] .pp-enc-panel button,
+  html[lang="hi"] .pp-weekly-actions button,
+  html[lang="hi"] .pp-cw-actions button,
+  html[lang="hi"] .pp-coach-controls button,
+  html[lang="hi"] .pp-onboarding-dismiss {
+    white-space: normal;
+    height: auto;
+    text-align: center;
+  }
+  html[lang="hi"] .pp-followup-btn.skip { margin-left: 0; }
+  html[lang="hi"] .pp-control-row {
+    align-items: flex-start;
+  }
+  html[lang="hi"] .pp-controls-title { letter-spacing: 0; }
+  html[lang="hi"] .pp-control-label { flex-wrap: wrap; }
+  html[lang="hi"] .pp-weekly-stats { line-height: 1.5; }
+  button, label, summary, .pp-enc-field, .pp-cw-field, .pp-coach-hint {
+    overflow-wrap: anywhere;
+  }
   @media (prefers-reduced-motion: reduce) {
     .pp-switch-input,
     .pp-switch-input::after,
@@ -957,226 +991,230 @@
 </head>
 <body>
   <header>
-    <span class="pp-h">Pause — recent thoughts</span>
+    <span class="pp-h" data-i18n="header.recentThoughts">Pause — recent thoughts</span>
     <span class="pp-count" id="pp-count"></span>
   </header>
   <div id="pp-weekly-status" class="pp-sr-only" aria-live="polite"></div>
+  <div class="pp-settings">
+    <label for="pp-language" data-i18n="settings.language">Language</label>
+    <select id="pp-language" data-i18n-aria-label="settings.language" aria-label="Language">
+      <option value="en" data-i18n="lang.en">English</option>
+      <option value="hi" data-i18n="lang.hi">हिन्दी</option>
+    </select>
+  </div>
   <section id="pp-followup" class="pp-weekly pp-followup pp-hidden" aria-labelledby="pp-followup-heading">
-    <h2 class="pp-weekly-title" id="pp-followup-heading">Last week's commitment</h2>
+    <h2 class="pp-weekly-title" id="pp-followup-heading" data-i18n="weekly.followupHeading">Last week's commitment</h2>
     <p class="pp-followup-text" id="pp-followup-text"></p>
     <p class="pp-followup-date" id="pp-followup-date"></p>
-    <p class="pp-followup-prompt" id="pp-followup-prompt">Did you follow through?</p>
-    <div class="pp-followup-buttons" role="group" aria-label="Did you follow through?">
-      <button type="button" class="pp-followup-btn" data-answer="yes" aria-pressed="false">Yes</button>
-      <button type="button" class="pp-followup-btn" data-answer="partially" aria-pressed="false">Partially</button>
-      <button type="button" class="pp-followup-btn" data-answer="no" aria-pressed="false">No</button>
-      <button type="button" class="pp-followup-btn skip" data-answer="skipped">Skip this check-in</button>
+    <p class="pp-followup-prompt" id="pp-followup-prompt" data-i18n="weekly.followupPrompt">Did you follow through?</p>
+    <div class="pp-followup-buttons" role="group" data-i18n-aria-label="weekly.followupPrompt" aria-label="Did you follow through?">
+      <button type="button" class="pp-followup-btn" data-answer="yes" aria-pressed="false" data-i18n="weekly.yes">Yes</button>
+      <button type="button" class="pp-followup-btn" data-answer="partially" aria-pressed="false" data-i18n="weekly.partially">Partially</button>
+      <button type="button" class="pp-followup-btn" data-answer="no" aria-pressed="false" data-i18n="weekly.no">No</button>
+      <button type="button" class="pp-followup-btn skip" data-answer="skipped" data-i18n="weekly.skipCheckin">Skip this check-in</button>
     </div>
     <div id="pp-followup-note-wrap" class="pp-followup-note-wrap pp-hidden">
-      <label class="pp-sr-only" for="pp-followup-note">Add a note (optional)</label>
-      <input type="text" id="pp-followup-note" class="pp-followup-note" maxlength="140" placeholder="Add a note (optional)">
+      <label class="pp-sr-only" for="pp-followup-note" data-i18n="weekly.noteLabel">Add a note (optional)</label>
+      <input type="text" id="pp-followup-note" class="pp-followup-note" maxlength="140" placeholder="Add a note (optional)" data-i18n-placeholder="weekly.noteLabel">
     </div>
     <div id="pp-followup-actions" class="pp-followup-actions pp-hidden">
-      <button type="button" id="pp-followup-save" class="primary" disabled>Save</button>
-      <button type="button" id="pp-followup-change" class="pp-followup-change" aria-label="Change answer">Change answer</button>
+      <button type="button" id="pp-followup-save" class="primary" disabled data-i18n="common.save">Save</button>
+      <button type="button" id="pp-followup-change" class="pp-followup-change" aria-label="Change answer" data-i18n-aria-label="common.changeAnswer" data-i18n="common.changeAnswer">Change answer</button>
     </div>
   </section>
   <p id="pp-followup-summary" class="pp-followup-summary pp-hidden"></p>
   <section id="pp-weekly-committed" class="pp-weekly pp-weekly-committed pp-hidden" aria-labelledby="pp-weekly-committed-heading">
-    <h2 class="pp-weekly-title" id="pp-weekly-committed-heading">This week's commitment</h2>
+    <h2 class="pp-weekly-title" id="pp-weekly-committed-heading" data-i18n="weekly.committedHeading">This week's commitment</h2>
     <p class="pp-weekly-committed-text" id="pp-weekly-committed-text"></p>
     <p class="pp-weekly-committed-date" id="pp-weekly-committed-date"></p>
   </section>
   <section id="pp-weekly-reflection" class="pp-weekly pp-hidden" aria-labelledby="pp-weekly-heading">
-    <h2 class="pp-weekly-title" id="pp-weekly-heading">This week's reflection</h2>
+    <h2 class="pp-weekly-title" id="pp-weekly-heading" data-i18n="weekly.reflectionHeading">This week's reflection</h2>
     <p class="pp-weekly-range" id="pp-weekly-range"></p>
     <div class="pp-weekly-stats" id="pp-weekly-stats"></div>
     <div class="pp-weekly-highlight" id="pp-weekly-highlight"></div>
-    <label class="pp-weekly-prompt-label" for="pp-weekly-commitment">What will you do differently next week?</label>
-    <textarea id="pp-weekly-commitment" class="pp-weekly-textarea" maxlength="280" placeholder="One sentence, your own words."></textarea>
+    <label class="pp-weekly-prompt-label" for="pp-weekly-commitment" data-i18n="weekly.promptLabel">What will you do differently next week?</label>
+    <textarea id="pp-weekly-commitment" class="pp-weekly-textarea" maxlength="280" placeholder="One sentence, your own words." data-i18n-placeholder="weekly.placeholder"></textarea>
     <div class="pp-weekly-actions">
-      <button type="button" id="pp-weekly-save" class="primary" disabled>Save commitment</button>
-      <button type="button" id="pp-weekly-skip" class="secondary">Skip this week</button>
+      <button type="button" id="pp-weekly-save" class="primary" disabled data-i18n="weekly.saveCommitment">Save commitment</button>
+      <button type="button" id="pp-weekly-skip" class="secondary" data-i18n="weekly.skipWeek">Skip this week</button>
       <span class="pp-weekly-charcount" id="pp-weekly-charcount" aria-hidden="true">0/280</span>
     </div>
   </section>
   <section class="pp-controls" aria-labelledby="pp-controls-heading">
     <div class="pp-controls-head">
-      <span class="pp-controls-title" id="pp-controls-heading">Controls</span>
+      <span class="pp-controls-title" id="pp-controls-heading" data-i18n="settings.controls">Controls</span>
     </div>
     <label class="pp-control-row pp-control-master" for="pp-master-enabled">
       <span class="pp-control-label">
-        <span class="pp-control-name">Pause before sending</span>
+        <span class="pp-control-name" data-i18n="settings.pauseBeforeSending">Pause before sending</span>
       </span>
       <span class="pp-switch-wrap">
-        <span class="pp-switch-state" id="pp-master-state" aria-hidden="true">On</span>
-        <input type="checkbox" role="switch" id="pp-master-enabled" class="pp-switch-input" aria-label="Pause before sending" checked>
+        <span class="pp-switch-state" id="pp-master-state" aria-hidden="true" data-i18n="common.on">On</span>
+        <input type="checkbox" role="switch" id="pp-master-enabled" class="pp-switch-input" aria-label="Pause before sending" data-i18n-aria-label="settings.pauseBeforeSending" checked>
       </span>
     </label>
-    <div class="pp-site-list" id="pp-site-list" role="group" aria-label="Site controls"></div>
+    <div class="pp-site-list" id="pp-site-list" role="group" aria-label="Site controls" data-i18n-aria-label="settings.siteControlsAria"></div>
     <label class="pp-control-row pp-control-default" id="pp-default-others-row" for="pp-default-others">
       <span class="pp-control-label">
-        <span class="pp-control-name">Default for other sites</span>
+        <span class="pp-control-name" data-i18n="settings.defaultOthers">Default for other sites</span>
       </span>
       <span class="pp-switch-wrap">
-        <span class="pp-switch-state" id="pp-default-others-state" aria-hidden="true">On</span>
-        <input type="checkbox" role="switch" id="pp-default-others" class="pp-switch-input" aria-label="Default for other sites" checked>
+        <span class="pp-switch-state" id="pp-default-others-state" aria-hidden="true" data-i18n="common.on">On</span>
+        <input type="checkbox" role="switch" id="pp-default-others" class="pp-switch-input" aria-label="Default for other sites" data-i18n-aria-label="settings.defaultOthers" checked>
       </span>
     </label>
   </section>
   <div class="pp-settings">
-    <label for="pp-frequency">Ask me</label>
-    <select id="pp-frequency">
-      <option value="every">every prompt</option>
-      <option value="day">once per day</option>
-      <option value="session">once per session</option>
+    <label for="pp-frequency" data-i18n="settings.askMe">Ask me</label>
+    <select id="pp-frequency" data-i18n-aria-label="settings.askMe" aria-label="Ask me">
+      <option value="every" data-i18n="freq.every">every prompt</option>
+      <option value="day" data-i18n="freq.day">once per day</option>
+      <option value="session" data-i18n="freq.session">once per session</option>
     </select>
-    <button type="button" id="pp-reset-gate" class="pp-link">reset gate</button>
+    <button type="button" id="pp-reset-gate" class="pp-link" data-i18n="settings.resetGate">reset gate</button>
   </div>
   <div class="pp-settings">
-    <label for="pp-mode">Mode</label>
-    <select id="pp-mode">
-      <option value="quick">quick — one sentence</option>
-      <option value="deep">deep — thought + tried + hypothesis</option>
-      <option value="reflect">reflect — confirm you tried</option>
+    <label for="pp-mode" data-i18n="settings.mode">Mode</label>
+    <select id="pp-mode" data-i18n-aria-label="settings.mode" aria-label="Mode">
+      <option value="quick" data-i18n="mode.quickOption">quick — one sentence</option>
+      <option value="deep" data-i18n="mode.deepOption">deep — thought + tried + hypothesis</option>
+      <option value="reflect" data-i18n="mode.reflectOption">reflect — confirm you tried</option>
     </select>
   </div>
   <div class="pp-settings">
     <label class="pp-check">
       <input type="checkbox" id="pp-focus">
-      Focus mode — cover answer until I'm ready
+      <span data-i18n="settings.focusMode">Focus mode — cover answer until I'm ready</span>
     </label>
   </div>
   <div class="pp-settings">
     <label class="pp-check">
       <input type="checkbox" id="pp-triage">
-      Skip panel for trivial prompts
+      <span data-i18n="settings.triage">Skip panel for trivial prompts</span>
     </label>
   </div>
   <div class="pp-settings">
     <label class="pp-check">
       <input type="checkbox" id="pp-coach">
-      Thinking coach tips
+      <span data-i18n="settings.coachTips">Thinking coach tips</span>
     </label>
   </div>
   <div class="pp-settings">
     <label class="pp-check">
       <input type="checkbox" id="pp-adaptive">
-      Adaptive panel
+      <span data-i18n="settings.adaptive">Adaptive panel</span>
     </label>
   </div>
   <div class="pp-divider"></div>
   <div class="pp-filters">
-    <input type="search" id="pp-search" placeholder="Search prompt, thought, note…">
+    <input type="search" id="pp-search" placeholder="Search prompt, thought, note…" data-i18n-placeholder="filters.searchPlaceholder" data-i18n-aria-label="filters.searchPlaceholder" aria-label="Search prompt, thought, note…">
     <div class="pp-filters-row">
-      <select id="pp-host-filter">
-        <option value="">All hosts</option>
+      <select id="pp-host-filter" data-i18n-aria-label="filters.allHosts" aria-label="All hosts">
+        <option value="" data-i18n="filters.allHosts">All hosts</option>
       </select>
-      <select id="pp-flag-filter">
-        <option value="">All flags</option>
-        <option value="changed">View changed</option>
-        <option value="same">Reviewed — same</option>
-        <option value="unreviewed">Not reviewed</option>
+      <select id="pp-flag-filter" data-i18n-aria-label="filters.allFlags" aria-label="All flags">
+        <option value="" data-i18n="filters.allFlags">All flags</option>
+        <option value="changed" data-i18n="filters.viewChanged">View changed</option>
+        <option value="same" data-i18n="filters.reviewedSame">Reviewed — same</option>
+        <option value="unreviewed" data-i18n="filters.notReviewed">Not reviewed</option>
       </select>
-      <select id="pp-mode-filter">
-        <option value="">All modes</option>
-        <option value="quick">Quick</option>
-        <option value="deep">Deep</option>
-        <option value="reflect">Reflect</option>
+      <select id="pp-mode-filter" data-i18n-aria-label="filters.allModes" aria-label="All modes">
+        <option value="" data-i18n="filters.allModes">All modes</option>
+        <option value="quick" data-i18n="mode.quickLabel">Quick</option>
+        <option value="deep" data-i18n="mode.deepLabel">Deep</option>
+        <option value="reflect" data-i18n="mode.reflectLabel">Reflect</option>
       </select>
     </div>
   </div>
-  <button type="button" id="pp-insights-toggle" aria-expanded="false">Insights</button>
+  <button type="button" id="pp-insights-toggle" aria-expanded="false" data-i18n="insights.toggle">Insights</button>
   <section id="pp-insights" class="pp-insights-hidden">
-    <p id="pp-insights-empty" class="pp-empty-note pp-hidden">No reflections yet. Send a prompt on a supported AI site and Vorrow will log your first thought here.</p>
+    <p id="pp-insights-empty" class="pp-empty-note pp-hidden" data-i18n="insights.empty">No reflections yet. Send a prompt on a supported AI site and Vorrow will log your first thought here.</p>
     <div id="pp-insights-data">
     <div id="pp-streak"></div>
     <div class="pp-insights-stats">
-      <div class="pp-stat"><span class="pp-stat-label">Total entries</span><span class="pp-stat-value" id="pp-stat-total">0</span></div>
-      <div class="pp-stat"><span class="pp-stat-label">Active days</span><span class="pp-stat-value" id="pp-stat-days">0</span></div>
-      <div class="pp-stat"><span class="pp-stat-label">Review rate</span><span class="pp-stat-value" id="pp-stat-reviewrate">0%</span></div>
-      <div class="pp-stat"><span class="pp-stat-label">View changed rate</span><span class="pp-stat-value" id="pp-stat-changedrate">—</span></div>
-      <div class="pp-stat"><span class="pp-stat-label">Confidence shift</span><span class="pp-stat-value" id="pp-stat-confshift">—</span></div>
+      <div class="pp-stat"><span class="pp-stat-label" data-i18n="insights.totalEntries">Total entries</span><span class="pp-stat-value" id="pp-stat-total">0</span></div>
+      <div class="pp-stat"><span class="pp-stat-label" data-i18n="insights.activeDays">Active days</span><span class="pp-stat-value" id="pp-stat-days">0</span></div>
+      <div class="pp-stat"><span class="pp-stat-label" data-i18n="insights.reviewRate">Review rate</span><span class="pp-stat-value" id="pp-stat-reviewrate">0%</span></div>
+      <div class="pp-stat"><span class="pp-stat-label" data-i18n="insights.viewChangedRate">View changed rate</span><span class="pp-stat-value" id="pp-stat-changedrate">—</span></div>
+      <div class="pp-stat"><span class="pp-stat-label" data-i18n="insights.confidenceShift">Confidence shift</span><span class="pp-stat-value" id="pp-stat-confshift">—</span></div>
     </div>
     <table id="pp-mode-table">
       <thead>
-        <tr><th>mode</th><th>entries</th><th>changed %</th><th>avg conf shift</th></tr>
+        <tr><th data-i18n="insights.mode">mode</th><th data-i18n="insights.entries">entries</th><th data-i18n="insights.changedPct">changed %</th><th data-i18n="insights.avgConfShift">avg conf shift</th></tr>
       </thead>
       <tbody id="pp-mode-tbody"></tbody>
     </table>
     <div id="pp-follow-through" class="pp-followthrough pp-hidden">
-      <h3 class="pp-followthrough-title">Follow-through</h3>
-      <div class="pp-stat" id="pp-ft-tile" aria-label="Followed through">
-        <span class="pp-stat-label">Followed through</span>
+      <h3 class="pp-followthrough-title" data-i18n="insights.followThrough">Follow-through</h3>
+      <div class="pp-stat" id="pp-ft-tile" aria-label="Followed through" data-i18n-aria-label="insights.followedThrough">
+        <span class="pp-stat-label" data-i18n="insights.followedThrough">Followed through</span>
         <span class="pp-stat-value" id="pp-ft-value">—</span>
       </div>
       <p class="pp-followthrough-breakdown pp-empty-note" id="pp-ft-breakdown"></p>
       <p class="pp-followthrough-pending pp-empty-note pp-hidden" id="pp-ft-pending"></p>
       <div id="pp-ft-recent-wrap" class="pp-hidden">
-        <div class="pp-followthrough-recent-label pp-empty-note">Recent answers</div>
+        <div class="pp-followthrough-recent-label pp-empty-note" data-i18n="weekly.recentAnswers">Recent answers</div>
         <ul class="pp-followthrough-recent pp-empty-note" id="pp-ft-recent"></ul>
       </div>
     </div>
-    <button type="button" id="pp-trends-toggle" aria-expanded="false">Trends</button>
+    <button type="button" id="pp-trends-toggle" aria-expanded="false" data-i18n="trends.toggle">Trends</button>
     <div id="pp-trends" class="pp-trends-hidden">
-      <div class="pp-stat"><span class="pp-stat-label">Weekly volume</span><span class="pp-stat-value" id="pp-trend-volume"></span></div>
-      <div class="pp-stat"><span class="pp-stat-label">View changed (14d)</span><span class="pp-stat-value" id="pp-trend-viewchanged"></span></div>
-      <div class="pp-stat"><span class="pp-stat-label">Starting confidence</span><span class="pp-stat-value" id="pp-trend-conf"></span></div>
+      <div class="pp-stat"><span class="pp-stat-label" data-i18n="trends.weeklyVolume">Weekly volume</span><span class="pp-stat-value" id="pp-trend-volume"></span></div>
+      <div class="pp-stat"><span class="pp-stat-label" data-i18n="trends.viewChanged14d">View changed (14d)</span><span class="pp-stat-value" id="pp-trend-viewchanged"></span></div>
+      <div class="pp-stat"><span class="pp-stat-label" data-i18n="trends.startingConfidence">Starting confidence</span><span class="pp-stat-value" id="pp-trend-conf"></span></div>
     </div>
     </div>
     <div class="pp-coach" id="pp-coach">
       <div class="pp-coach-head">
-        <span class="pp-coach-title">Thinking coach</span>
+        <span class="pp-coach-title" data-i18n="coach.title">Thinking coach</span>
         <span class="pp-coach-status" id="pp-coach-status"></span>
-        <button type="button" id="pp-coach-wizard-open" class="pp-coach-setup-link">Set up coach</button>
+        <button type="button" id="pp-coach-wizard-open" class="pp-coach-setup-link" data-i18n="coach.setUp">Set up coach</button>
       </div>
       <div class="pp-coach-body" id="pp-coach-body">
-        <p class="pp-coach-help">Off by default. When you click Ask coach, the
-        last 30 entries of your local log are sent to the endpoint you
-        configure below, or to Chrome's built-in AI on this device. Nothing is
-        sent until you click the button.</p>
+        <p class="pp-coach-help" data-i18n="coach.help">Off by default. When you click Ask coach, the last 30 entries of your local log are sent to the endpoint you configure below, or to Chrome's built-in AI on this device. Nothing is sent until you click the button.</p>
       </div>
-      <div id="pp-coach-wizard" class="pp-coach-wizard pp-hidden" aria-label="Thinking Coach setup wizard">
+      <div id="pp-coach-wizard" class="pp-coach-wizard pp-hidden" aria-label="Thinking Coach setup wizard" data-i18n-aria-label="coach.wizardAria">
         <div class="pp-cw-step" id="pp-cw-step-1" role="group" aria-labelledby="pp-cw-s1-title">
-          <h3 class="pp-cw-title" id="pp-cw-s1-title">Enable the Thinking Coach</h3>
-          <p class="pp-cw-text">Chrome's built-in AI is not available in Firefox (or unsupported Chrome devices). Vorrow can still coach you with an OpenAI-compatible <code>/v1/chat/completions</code> endpoint (HTTPS for remote servers, or local <code>http://localhost</code>).</p>
-          <p class="pp-cw-text">Vorrow has no server. The endpoint you configure is the only destination this coach can send to.</p>
+          <h3 class="pp-cw-title" id="pp-cw-s1-title" data-i18n="coach.step1Title">Enable the Thinking Coach</h3>
+          <p class="pp-cw-text" data-i18n="coach.step1Text">Chrome's built-in AI is not available in Firefox (or unsupported Chrome devices). Vorrow can still coach you with an OpenAI-compatible /v1/chat/completions endpoint (HTTPS for remote servers, or local http://localhost).</p>
+          <p class="pp-cw-text" data-i18n="coach.step1Text2">Vorrow has no server. The endpoint you configure is the only destination this coach can send to.</p>
           <div class="pp-cw-actions">
-            <button type="button" id="pp-cw-cancel-1">Cancel</button>
-            <button type="button" id="pp-cw-next-1" class="primary">Next</button>
+            <button type="button" id="pp-cw-cancel-1" data-i18n="common.cancel">Cancel</button>
+            <button type="button" id="pp-cw-next-1" class="primary" data-i18n="common.next">Next</button>
           </div>
         </div>
         <div class="pp-cw-step pp-hidden" id="pp-cw-step-2" role="group" aria-labelledby="pp-cw-s2-title">
-          <h3 class="pp-cw-title" id="pp-cw-s2-title">Where should the coach send its request?</h3>
+          <h3 class="pp-cw-title" id="pp-cw-s2-title" data-i18n="coach.step2Title">Where should the coach send its request?</h3>
           <div class="pp-cw-radios">
-            <label class="pp-cw-radio"><input type="radio" name="pp-cw-provider" value="openai"><span>OpenAI-compatible remote endpoint (e.g. OpenAI, OpenRouter, or hosted proxy)</span></label>
-            <label class="pp-cw-radio"><input type="radio" name="pp-cw-provider" value="ollama"><span>Local OpenAI-compatible server (e.g. Ollama or LM Studio on localhost)</span></label>
-            <label class="pp-cw-radio"><input type="radio" name="pp-cw-provider" value="custom"><span>Other OpenAI-compatible endpoint (I'll enter URL and model myself)</span></label>
+            <label class="pp-cw-radio"><input type="radio" name="pp-cw-provider" value="openai"><span data-i18n="coach.step2Option1">OpenAI-compatible remote endpoint (e.g. OpenAI, OpenRouter, or hosted proxy)</span></label>
+            <label class="pp-cw-radio"><input type="radio" name="pp-cw-provider" value="ollama"><span data-i18n="coach.step2Option2">Local OpenAI-compatible server (e.g. Ollama or LM Studio on localhost)</span></label>
+            <label class="pp-cw-radio"><input type="radio" name="pp-cw-provider" value="custom"><span data-i18n="coach.step2Option3">Other OpenAI-compatible endpoint (I'll enter URL and model myself)</span></label>
           </div>
-          <p class="pp-cw-text">Note: native Anthropic <code>/v1/messages</code> format is not supported yet — use an OpenAI-compatible proxy endpoint if using Anthropic.</p>
+          <p class="pp-cw-text" data-i18n="coach.step2Note">Note: native Anthropic /v1/messages format is not supported yet — use an OpenAI-compatible proxy endpoint if using Anthropic.</p>
           <div class="pp-cw-actions">
-            <button type="button" id="pp-cw-back-2">Back</button>
-            <button type="button" id="pp-cw-cancel-2">Cancel</button>
-            <button type="button" id="pp-cw-next-2" class="primary" disabled>Next</button>
+            <button type="button" id="pp-cw-back-2" data-i18n="common.back">Back</button>
+            <button type="button" id="pp-cw-cancel-2" data-i18n="common.cancel">Cancel</button>
+            <button type="button" id="pp-cw-next-2" class="primary" disabled data-i18n="common.next">Next</button>
           </div>
         </div>
         <div class="pp-cw-step pp-hidden" id="pp-cw-step-3" role="group" aria-labelledby="pp-cw-s3-title">
-          <h3 class="pp-cw-title" id="pp-cw-s3-title">Enter your endpoint</h3>
+          <h3 class="pp-cw-title" id="pp-cw-s3-title" data-i18n="coach.step3Title">Enter your endpoint</h3>
           <label class="pp-cw-field" for="pp-cw-endpoint">
-            <span>Endpoint URL (required: https://, or http://localhost / 127.0.0.1 / [::1])</span>
-            <input type="text" id="pp-cw-endpoint" placeholder="https://your-endpoint/v1/chat/completions">
+            <span data-i18n="coach.endpointField">Endpoint URL (required: https://, or http://localhost / 127.0.0.1 / [::1])</span>
+            <input type="text" id="pp-cw-endpoint" placeholder="https://your-endpoint/v1/chat/completions" data-i18n-placeholder="coach.endpointPlaceholder">
           </label>
           <label class="pp-cw-field" for="pp-cw-model">
-            <span>Model name (optional)</span>
-            <input type="text" id="pp-cw-model" placeholder="gpt-4o-mini">
+            <span data-i18n="coach.modelField">Model name (optional)</span>
+            <input type="text" id="pp-cw-model" placeholder="gpt-4o-mini" data-i18n-placeholder="coach.modelPlaceholder">
           </label>
           <label class="pp-cw-field" for="pp-cw-key">
-            <span>API key (optional, stored locally, never synced)</span>
-            <input type="password" id="pp-cw-key" autocomplete="off" placeholder="Optional API key">
+            <span data-i18n="coach.keyField">API key (optional, stored locally, never synced)</span>
+            <input type="password" id="pp-cw-key" autocomplete="off" placeholder="Optional API key" data-i18n-placeholder="coach.keyPlaceholder">
           </label>
           <p class="pp-cw-error" id="pp-cw-error" aria-live="polite"></p>
-          <p class="pp-cw-text">Example request payload (read-only):</p>
-          <pre class="pp-cw-pre" readonly aria-label="Example request payload">{
+          <p class="pp-cw-text" data-i18n="coach.payloadLabel">Example request payload (read-only):</p>
+          <pre class="pp-cw-pre" readonly aria-label="Example request payload" data-i18n-aria-label="coach.payloadAria">{
   "model": "&lt;your model&gt;",
   "messages": [
     { "role": "system", "content": "&lt;coach system prompt&gt;" },
@@ -1185,140 +1223,141 @@
   "temperature": 0.4,
   "max_tokens": 300
 }</pre>
-          <p class="pp-cw-text"><strong>What Ask coach sends:</strong> up to the last 30 log entries (prompt truncated to 200 chars, thought, mode, confidence before/after, view-changed flag, and after-check note; capped at 12,000 characters combined). Your tried text, hypothesis, reflect confirmation, follow-up notes, weekly commitments, and settings are never sent.</p>
+          <p class="pp-cw-text" data-i18n="coach.payloadWhat">What Ask coach sends: up to the last 30 log entries (prompt truncated to 200 chars, thought, mode, confidence before/after, view-changed flag, and after-check note; capped at 12,000 characters combined). Your tried text, hypothesis, reflect confirmation, follow-up notes, weekly commitments, and settings are never sent.</p>
           <div class="pp-cw-actions">
-            <button type="button" id="pp-cw-back-3">Back</button>
-            <button type="button" id="pp-cw-cancel-3">Cancel</button>
-            <button type="button" id="pp-cw-save" class="primary" disabled>Save and enable</button>
+            <button type="button" id="pp-cw-back-3" data-i18n="common.back">Back</button>
+            <button type="button" id="pp-cw-cancel-3" data-i18n="common.cancel">Cancel</button>
+            <button type="button" id="pp-cw-save" class="primary" disabled data-i18n="coach.saveEnable">Save and enable</button>
           </div>
         </div>
         <div class="pp-cw-step pp-hidden" id="pp-cw-step-4" role="group" aria-labelledby="pp-cw-s4-title">
-          <h3 class="pp-cw-title" id="pp-cw-s4-title">Thinking Coach configured</h3>
+          <h3 class="pp-cw-title" id="pp-cw-s4-title" data-i18n="coach.configuredTitle">Thinking Coach configured</h3>
           <p class="pp-cw-text" id="pp-cw-done-msg"></p>
           <div class="pp-cw-actions">
-            <button type="button" id="pp-cw-done" class="primary">Done</button>
+            <button type="button" id="pp-cw-done" class="primary" data-i18n="common.done">Done</button>
           </div>
         </div>
       </div>
       <div class="pp-coach-controls" id="pp-coach-controls">
         <select id="pp-coach-preset">
-          <option value="custom">Custom endpoint</option>
-          <option value="openai">OpenAI</option>
-          <option value="openrouter">OpenRouter</option>
-          <option value="ollama">Ollama (local)</option>
-          <option value="lmstudio">LM Studio (local)</option>
-          <option value="local">Chrome built-in AI (offline)</option>
+          <option value="custom" data-i18n="coach.presetCustom">Custom endpoint</option>
+          <option value="openai" data-i18n="coach.presetOpenai">OpenAI</option>
+          <option value="openrouter" data-i18n="coach.presetOpenrouter">OpenRouter</option>
+          <option value="ollama" data-i18n="coach.presetOllama">Ollama (local)</option>
+          <option value="lmstudio" data-i18n="coach.presetLmstudio">LM Studio (local)</option>
+          <option value="local" data-i18n="coach.presetLocal">Chrome built-in AI (offline)</option>
         </select>
         <div class="pp-coach-hint" id="pp-coach-hint"></div>
         <input type="text" id="pp-coach-endpoint"
-               placeholder="https://your-endpoint/v1/chat/completions">
+               placeholder="https://your-endpoint/v1/chat/completions" data-i18n-placeholder="coach.endpointPlaceholder2">
         <input type="text" id="pp-coach-model"
-               placeholder="model name, e.g. gpt-4o-mini">
+               placeholder="model name, e.g. gpt-4o-mini" data-i18n-placeholder="coach.modelPlaceholder2">
         <input type="password" id="pp-coach-key"
-               placeholder="API key (stored locally, never synced)">
+               placeholder="API key (stored locally, never synced)" data-i18n-placeholder="coach.keyPlaceholder2">
         <div class="pp-coach-buttons">
-          <button type="button" id="pp-coach-save">Save</button>
-          <button type="button" id="pp-coach-test">Test connection</button>
-          <button type="button" id="pp-coach-run" class="primary">Ask coach</button>
-          <button type="button" id="pp-coach-clear">Forget key</button>
+          <button type="button" id="pp-coach-save" data-i18n="coach.save">Save</button>
+          <button type="button" id="pp-coach-test" data-i18n="coach.test">Test connection</button>
+          <button type="button" id="pp-coach-run" class="primary" data-i18n="coach.ask">Ask coach</button>
+          <button type="button" id="pp-coach-clear" data-i18n="coach.forgetKey">Forget key</button>
         </div>
       </div>
       <details class="pp-coach-samples">
-        <summary>Example endpoints (read-only reference)</summary>
+        <summary data-i18n="coach.samplesSummary">Example endpoints (read-only reference)</summary>
         <ul>
-          <li>OpenAI-compatible: <code>https://api.openai.com/v1/chat/completions</code> (model: <code>gpt-4o-mini</code>)</li>
-          <li>OpenRouter: <code>https://openrouter.ai/api/v1/chat/completions</code> (model: <code>openai/gpt-4o-mini</code>)</li>
-          <li>Local Ollama (OpenAI-compatible): <code>http://localhost:11434/v1/chat/completions</code> (model: <code>llama3.1</code>)</li>
-          <li>Local LM Studio: <code>http://localhost:1234/v1/chat/completions</code> (model: <code>local-model</code>)</li>
+          <li><span data-i18n="coach.sampleOpenai">OpenAI-compatible:</span> <code>https://api.openai.com/v1/chat/completions</code> <span data-i18n="coach.sampleModelLabel">(model:</span> <code>gpt-4o-mini</code>)</li>
+          <li><span data-i18n="coach.sampleOpenrouter">OpenRouter:</span> <code>https://openrouter.ai/api/v1/chat/completions</code> <span data-i18n="coach.sampleModelLabel">(model:</span> <code>openai/gpt-4o-mini</code>)</li>
+          <li><span data-i18n="coach.sampleOllama">Local Ollama (OpenAI-compatible):</span> <code>http://localhost:11434/v1/chat/completions</code> <span data-i18n="coach.sampleModelLabel">(model:</span> <code>llama3.1</code>)</li>
+          <li><span data-i18n="coach.sampleLmStudio">Local LM Studio:</span> <code>http://localhost:1234/v1/chat/completions</code> <span data-i18n="coach.sampleModelLabel">(model:</span> <code>local-model</code>)</li>
         </ul>
-        <p class="pp-cw-text">Nothing is pre-filled or fetched from these URLs. Remote endpoints require <code>https://</code>; local HTTP is allowed only for exact hostnames <code>localhost</code>, <code>127.0.0.1</code>, and <code>[::1]</code>. Native Anthropic <code>/v1/messages</code> requires an OpenAI-compatible proxy.</p>
+        <p class="pp-cw-text" data-i18n="coach.samplesNote">Nothing is pre-filled or fetched from these URLs. Remote endpoints require https://; local HTTP is allowed only for exact hostnames localhost, 127.0.0.1, and [::1]. Native Anthropic /v1/messages requires an OpenAI-compatible proxy.</p>
       </details>
       <div class="pp-coach-answer" id="pp-coach-answer"></div>
-      <div class="pp-coach-note">When you click Ask coach with an external https endpoint, Vorrow sends only up to the last 30 log entries (prompt truncated to 200 chars, thought, mode, confidence before/after, view-changed flag, and note; max 12,000 chars). Your tried text, hypothesis, reflect confirmation, follow-up notes, weekly commitments, and settings are never sent. Localhost endpoints and Chrome built-in AI stay on this machine.</div>
+      <div class="pp-coach-note" data-i18n="coach.note">When you click Ask coach with an external https endpoint, Vorrow sends only up to the last 30 log entries (prompt truncated to 200 chars, thought, mode, confidence before/after, view-changed flag, and note; max 12,000 chars). Your tried text, hypothesis, reflect confirmation, follow-up notes, weekly commitments, and settings are never sent. Localhost endpoints and Chrome built-in AI stay on this machine.</div>
     </div>
     <div class="pp-insights-footer pp-hidden" id="pp-insights-footer">
-      <button type="button" id="pp-weekly-reopen" class="pp-weekly-reopen">Re-open this week's reflection</button>
+      <button type="button" id="pp-weekly-reopen" class="pp-weekly-reopen" data-i18n="weekly.reopen">Re-open this week's reflection</button>
     </div>
   </section>
-  <div id="pp-list"><div class="pp-empty">No entries yet. Your reflections will appear here after your first check-in.</div></div>
+  <div id="pp-list"><div class="pp-empty" data-i18n="list.empty">No entries yet. Your reflections will appear here after your first check-in.</div></div>
   <section id="pp-past-commitments" class="pp-past-commitments pp-hidden" aria-labelledby="pp-past-commitments-heading">
-    <h2 class="pp-past-commitments-title" id="pp-past-commitments-heading">Past commitments</h2>
+    <h2 class="pp-past-commitments-title" id="pp-past-commitments-heading" data-i18n="weekly.pastCommitments">Past commitments</h2>
     <ul id="pp-past-commitments-list" class="pp-past-commitments-list"></ul>
   </section>
-  <section id="pp-enc-panel" class="pp-enc-panel pp-enc-hidden" aria-label="Encrypted export and import">
+  <section id="pp-enc-panel" class="pp-enc-panel pp-enc-hidden" aria-label="Encrypted export and import" data-i18n-aria-label="export.panelAria">
     <form id="pp-export-form" class="pp-enc-form pp-enc-hidden" novalidate>
-      <div class="pp-enc-title">Export (encrypted)</div>
-      <p class="pp-enc-note">If you lose this passphrase, the file cannot be decrypted.</p>
+      <div class="pp-enc-title" data-i18n="export.heading">Export (encrypted)</div>
+      <p class="pp-enc-note" data-i18n="export.warn">If you lose this passphrase, the file cannot be decrypted.</p>
       <label class="pp-enc-field">
-        <span>Passphrase (min 8 characters)</span>
+        <span data-i18n="export.passphrase">Passphrase (min 8 characters)</span>
         <input type="password" id="pp-export-pw" autocomplete="new-password" required>
       </label>
       <label class="pp-enc-field">
-        <span>Confirm passphrase</span>
+        <span data-i18n="export.confirmPassphrase">Confirm passphrase</span>
         <input type="password" id="pp-export-pw-confirm" autocomplete="new-password" required>
       </label>
       <div class="pp-enc-actions">
-        <button type="button" id="pp-export-cancel">Cancel</button>
-        <button type="submit" id="pp-export-submit" class="primary">Export</button>
+        <button type="button" id="pp-export-cancel" data-i18n="common.cancel">Cancel</button>
+        <button type="submit" id="pp-export-submit" class="primary" data-i18n="common.export">Export</button>
       </div>
     </form>
     <form id="pp-import-form" class="pp-enc-form pp-enc-hidden" novalidate>
-      <div class="pp-enc-title">Import encrypted export</div>
+      <div class="pp-enc-title" data-i18n="import.heading">Import encrypted export</div>
       <div class="pp-enc-file-row">
-        <button type="button" id="pp-import-pick">Choose file</button>
-        <span class="pp-enc-file-name" id="pp-import-file-name">No file selected</span>
+        <button type="button" id="pp-import-pick" data-i18n="common.chooseFile">Choose file</button>
+        <span class="pp-enc-file-name" id="pp-import-file-name" data-i18n="common.noFileSelected">No file selected</span>
         <input type="file" id="pp-import-file" accept=".json,application/json">
       </div>
       <label class="pp-enc-field">
-        <span>Passphrase</span>
+        <span data-i18n="import.passphrase">Passphrase</span>
         <input type="password" id="pp-import-pw" autocomplete="current-password" required>
       </label>
       <label class="pp-enc-field">
-        <span>Import mode</span>
+        <span data-i18n="import.mode">Import mode</span>
         <select id="pp-import-mode">
-          <option value="merge" selected>Merge into current</option>
-          <option value="replace">Replace current</option>
+          <option value="merge" selected data-i18n="import.merge">Merge into current</option>
+          <option value="replace" data-i18n="import.replace">Replace current</option>
         </select>
       </label>
       <label class="pp-enc-confirm pp-enc-hidden" id="pp-import-confirm-row">
         <input type="checkbox" id="pp-import-confirm">
-        <span>I understand this will replace my current reflections and weekly commitments.</span>
+        <span data-i18n="import.confirmReplace">I understand this will replace my current reflections and weekly commitments.</span>
       </label>
       <div class="pp-enc-actions">
-        <button type="button" id="pp-import-cancel">Cancel</button>
-        <button type="submit" id="pp-import-submit" class="primary">Import</button>
+        <button type="button" id="pp-import-cancel" data-i18n="common.cancel">Cancel</button>
+        <button type="submit" id="pp-import-submit" class="primary" data-i18n="common.import">Import</button>
       </div>
     </form>
     <div id="pp-enc-status" class="pp-enc-status" role="status" aria-live="polite"></div>
   </section>
-  <p id="pp-export-empty-note" class="pp-empty-note pp-export-empty pp-hidden">Nothing to export yet.</p>
+  <p id="pp-export-empty-note" class="pp-empty-note pp-export-empty pp-hidden" data-i18n="export.emptyNote">Nothing to export yet.</p>
   <footer>
-    <button type="button" id="pp-export-enc">Export (encrypted)</button>
-    <button type="button" id="pp-import-enc">Import</button>
-    <button type="button" id="pp-clear" class="danger">Clear</button>
+    <button type="button" id="pp-export-enc" data-i18n="export.button">Export (encrypted)</button>
+    <button type="button" id="pp-import-enc" data-i18n="common.import">Import</button>
+    <button type="button" id="pp-clear" class="danger" data-i18n="common.clear">Clear</button>
   </footer>
   <div class="pp-info-footer">
-    <p class="pp-info-line">Vorrow pauses before you prompt. Local by default.</p>
+    <p class="pp-info-line" data-i18n="footer.line">Vorrow pauses before you prompt. Local by default.</p>
     <details class="pp-how-it-works">
-      <summary>How it works</summary>
-      <p>Vorrow intercepts your prompt before it reaches the AI, asks you to write your first thought, and shows you the same thought after the AI replies. Weekly, it summarizes your reflections and asks for one commitment. No data leaves your browser unless you click Ask coach with an external endpoint you configure.</p>
+      <summary data-i18n="footer.howItWorks">How it works</summary>
+      <p data-i18n="footer.howBody">Vorrow intercepts your prompt before it reaches the AI, asks you to write your first thought, and shows you the same thought after the AI replies. Weekly, it summarizes your reflections and asks for one commitment. No data leaves your browser unless you click Ask coach with an external endpoint you configure.</p>
     </details>
   </div>
   <div id="pp-onboarding" class="pp-onboarding-backdrop pp-hidden">
     <div class="pp-onboarding-dialog" role="dialog" aria-modal="true" aria-labelledby="pp-onboarding-title">
-      <h2 id="pp-onboarding-title" class="pp-onboarding-title">Welcome to Vorrow</h2>
-      <p class="pp-onboarding-body">Vorrow pauses you for a moment before you send a prompt to an AI. It asks for your first thought, then shows you what the AI said. You reflect on whether your view changed. Everything stays on this device — Vorrow has no server.</p>
+      <h2 id="pp-onboarding-title" class="pp-onboarding-title" data-i18n="onboarding.title">Welcome to Vorrow</h2>
+      <p class="pp-onboarding-body" data-i18n="onboarding.body">Vorrow pauses you for a moment before you send a prompt to an AI. It asks for your first thought, then shows you what the AI said. You reflect on whether your view changed. Everything stays on this device — Vorrow has no server.</p>
       <ul class="pp-onboarding-list">
-        <li>Pause before sending — your first thought is captured.</li>
-        <li>Reflect after the AI replies — did your view change?</li>
-        <li>Commit weekly — one sentence you'll revisit next week.</li>
+        <li data-i18n="onboarding.item1">Pause before sending — your first thought is captured.</li>
+        <li data-i18n="onboarding.item2">Reflect after the AI replies — did your view change?</li>
+        <li data-i18n="onboarding.item3">Commit weekly — one sentence you'll revisit next week.</li>
       </ul>
       <div class="pp-onboarding-actions">
-        <button type="button" id="pp-onboarding-dismiss" class="pp-onboarding-dismiss">Got it</button>
+        <button type="button" id="pp-onboarding-dismiss" class="pp-onboarding-dismiss" data-i18n="common.gotIt">Got it</button>
       </div>
     </div>
   </div>
   <script src="browser-api.js"></script>
+  <script src="i18n.js"></script>
   <script src="settings.js"></script>
   <script src="weekly.js"></script>
   <script src="export.js"></script>

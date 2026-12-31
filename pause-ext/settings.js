@@ -2,6 +2,9 @@
   'use strict';
 
   var SETTINGS_KEY = 'pause_settings_v1';
+  var I18N = (typeof module !== 'undefined' && module.exports && typeof require === 'function')
+    ? require('./i18n.js')
+    : (root && root.VorrowI18n);
 
   // Single source of truth for supported sites and their hosts (adapter order).
   // Both content.js and popup.js derive host lists and UI rows from this list.
@@ -33,7 +36,13 @@
     }
   }
 
+  function normalizeLanguage(lang) {
+    if (I18N && typeof I18N.normalizeLanguage === 'function') return I18N.normalizeLanguage(lang);
+    return String(lang == null ? '' : lang).trim().toLowerCase() === 'hi' ? 'hi' : 'en';
+  }
+
   var DEFAULT_SETTINGS = {
+    language: 'en',
     frequency: 'every',
     triage: false,
     mode: 'quick',
@@ -79,6 +88,7 @@
     var merged = Object.assign({}, src);
     delete merged.sites;
 
+    merged.language = normalizeLanguage(src.language);
     merged.frequency = src.frequency || DEFAULT_SETTINGS.frequency;
     merged.triage = Object.hasOwn(src, 'triage') ? !!src.triage : DEFAULT_SETTINGS.triage;
     merged.mode = src.mode || DEFAULT_SETTINGS.mode;
@@ -141,6 +151,7 @@
     SUPPORTED_HOST_ENTRIES: SUPPORTED_HOST_ENTRIES,
     DEFAULT_SITES: DEFAULT_SITES,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
+    normalizeLanguage: normalizeLanguage,
     mergeSettings: mergeSettings,
     resolveEnabled: resolveEnabled,
     resolveHostKey: resolveHostKey

@@ -3,6 +3,7 @@
   const AFTER_ID = 'pause-after';
   const FOCUS_ID = 'pause-focus-curtain';
   const STORE_KEY = 'pause_log_v1';
+  const I18N = globalThis.VorrowI18n;
   const SETTINGS_API = globalThis.VorrowSettings;
   const SETTINGS_KEY = SETTINGS_API.SETTINGS_KEY;
   const SITE_DEFINITIONS = SETTINGS_API.SITE_DEFINITIONS;
@@ -20,8 +21,16 @@
   const HAS_ON_CHANGED = !!(typeof chrome !== 'undefined' && chrome.storage &&
     chrome.storage.onChanged && typeof chrome.storage.onChanged.addListener === 'function');
 
+  function t(key, vars, language) {
+    if (!I18N) return key;
+    var code = I18N.normalizeLanguage(language || (settings && settings.language));
+    return I18N.t(key, vars, code);
+  }
+
   let panel = null;
   let panelMode = null;
+  let panelLang = null;
+  let lastCurtain = null;
   let thoughtEl = null;
   let triedEl = null;
   let hypothesisEl = null;
@@ -55,7 +64,8 @@
     if (existing) return;
     var tip = document.createElement('div');
     tip.className = 'pp-onboarding-tip';
-    tip.innerHTML = '<span>This is Vorrow. Write your first thought before the AI answers. </span><button type="button" class="pp-onboarding-tip-btn" aria-label="Help">Got it</button>';
+    tip.setAttribute('lang', I18N ? I18N.normalizeLanguage(settings.language) : 'en');
+    tip.innerHTML = '<span>' + esc(t('content.onboardingTip')) + ' </span><button type="button" class="pp-onboarding-tip-btn" aria-label="' + esc(t('content.helpAria')) + '">' + esc(t('common.gotIt')) + '</button>';
     var btn = tip.querySelector('.pp-onboarding-tip-btn');
     if (btn) {
       btn.addEventListener('click', function (e) {
@@ -114,12 +124,25 @@
 
   function applySettings(stored) {
     var prevMode = settings.mode;
+    var prevLang = settings.language;
     settings = mergeSettings(stored, SUPPORTED_HOSTS);
     if (!isEnabledForCurrentHost()) {
       disableActiveUI();
       return;
     }
-    if (prevMode !== settings.mode) {
+    if (prevLang !== settings.language) {
+      var afterEl = document.getElementById(AFTER_ID);
+      if (afterEl) {
+        afterEl.remove();
+        showAfterCheck();
+      }
+      var curtainEl = document.getElementById(FOCUS_ID);
+      if (curtainEl) {
+        curtainEl.remove();
+        if (lastCurtain) showFocusCurtain(lastCurtain.thought, lastCurtain.mode, lastCurtain.tried, lastCurtain.hypothesis);
+      }
+    }
+    if (prevMode !== settings.mode || prevLang !== settings.language) {
       buildPanel();
     }
     updatePanelVisibility();
@@ -457,16 +480,12 @@
   }
 
   function buildConfRow(labelText) {
-    return [
-      '<div class="pp-conf">',
-      '  <span class="pp-conf-label">' + labelText + '</span>',
-      '  <button type="button" data-v="1" aria-label="Confidence 1 of 5">1</button>',
-      '  <button type="button" data-v="2" aria-label="Confidence 2 of 5">2</button>',
-      '  <button type="button" data-v="3" aria-label="Confidence 3 of 5">3</button>',
-      '  <button type="button" data-v="4" aria-label="Confidence 4 of 5">4</button>',
-      '  <button type="button" data-v="5" aria-label="Confidence 5 of 5">5</button>',
-      '</div>'
-    ].join('');
+    var row = '<div class="pp-conf"><span class="pp-conf-label">' + esc(labelText) + '</span>';
+    for (var n = 1; n <= 5; n++) {
+      row += '<button type="button" data-v="' + n + '" aria-label="' +
+        esc(t('content.confidenceAria', { n: n })) + '">' + n + '</button>';
+    }
+    return row + '</div>';
   }
 
   function wireConfButtons(container, getSel, setSel) {
@@ -487,7 +506,8 @@
 
   const LOW_EFFORT_WORDS = [
     'idk', 'i dont know', 'i don\u2019t know', 'i do not know', 'dunno',
-    'test', 'testing', 'asdf', 'n a', 'none', 'no idea'
+    'test', 'testing', 'asdf', 'n a', 'none', 'no idea',
+    'पता नहीं', 'नहीं पता', 'टेस्ट', 'परीक्षण', 'कुछ नहीं'
   ];
 
   function isLowEffortThought(text) {
@@ -500,14 +520,17 @@
   }
 
   function coachTip(mode, thought, tried, reflectChecked) {
-    var t = String(thought == null ? '' : thought).trim();
-    if ((mode === 'deep' || mode === 'reflect') && isLowEffortThought(t)) {
-      return 'That looks like a placeholder \u2014 write your own guess in a full sentence.';
+    var text = String(thought == null ? '' : thought).trim();
+    var tr = (typeof t === 'function')
+      ? function (key, fallback) { return t(key); }
+      : function (key, fallback) { return fallback; };
+    if ((mode === 'deep' || mode === 'reflect') && isLowEffortThought(text)) {
+      return tr('content.tipPlaceholder', 'That looks like a placeholder \u2014 write your own guess in a full sentence.');
     }
-    if (t.length < 15) return 'One full sentence works best \u2014 what do you already suspect?';
-    if (t.includes('?')) return 'Before asking \u2014 write your own best guess as the thought.';
-    if (mode === 'deep' && !String(tried == null ? '' : tried).trim()) return 'Fill in what you\u2019ve already tried \u2014 even one line helps.';
-    if (mode === 'reflect' && !reflectChecked) return 'Tick the box only if you really gave it a moment first.';
+    if (text.length < 15) return tr('content.tipShort', 'One full sentence works best \u2014 what do you already suspect?');
+    if (text.includes('?')) return tr('content.tipQuestion', 'Before asking \u2014 write your own best guess as the thought.');
+    if (mode === 'deep' && !String(tried == null ? '' : tried).trim()) return tr('content.tipDeepTried', 'Fill in what you\u2019ve already tried \u2014 even one line helps.');
+    if (mode === 'reflect' && !reflectChecked) return tr('content.tipReflect', 'Tick the box only if you really gave it a moment first.');
     return '';
   }
 
@@ -581,7 +604,9 @@
       var newestDay = new Date(newest);
       var newestStart = new Date(newestDay.getFullYear(), newestDay.getMonth(), newestDay.getDate());
       var gapDays = Math.round((todayStart.getTime() - newestStart.getTime()) / 86400000);
-      if (gapDays >= 5) return { tier: 'nudge', message: 'It\'s been a while \u2014 one sentence is enough.' };
+      if (gapDays >= 5) {
+        return { tier: 'nudge', message: typeof t === 'function' ? t('content.gapNudge') : 'It\'s been a while \u2014 one sentence is enough.' };
+      }
     }
     var recent = list.slice(-10);
     var reviewed = 0;
@@ -590,10 +615,15 @@
       if (r && (r.changed === true || r.changed === false)) reviewed++;
     }
     var recentRate = recent.length ? reviewed / recent.length : 0;
-    if (recentRate < 0.3) return { tier: 'nudge', message: 'Reviews take 10 seconds and make your log useful.' };
+    if (recentRate < 0.3) {
+      return { tier: 'nudge', message: typeof t === 'function' ? t('content.reviewNudge') : 'Reviews take 10 seconds and make your log useful.' };
+    }
     var streak = localDayStreak(list);
     if (streak >= 5 && recentRate >= 0.5) {
-      return { tier: 'light', message: 'You\'re on a ' + streak + '-day streak \u2014 keep it up.' };
+      return {
+        tier: 'light',
+        message: typeof t === 'function' ? t('content.streakPraise', { n: streak }) : 'You\'re on a ' + streak + '-day streak \u2014 keep it up.'
+      };
     }
     return { tier: 'steady', message: '' };
   }
@@ -615,30 +645,32 @@
   }
 
   function buildPanel() {
-    if (panel && panelMode === settings.mode && document.body.contains(panel)) return;
+    if (panel && panelMode === settings.mode && panelLang === settings.language && document.body.contains(panel)) return;
     if (panel && document.body.contains(panel)) panel.remove();
     panel = document.createElement('div');
     panel.id = PANEL_ID;
+    panel.setAttribute('lang', I18N ? I18N.normalizeLanguage(settings.language) : 'en');
     panel.classList.add('hidden');
     panelMode = settings.mode;
+    panelLang = settings.language;
 
     var parts = [];
-    parts.push('<div class="pp-title">Before you ask \u2014 what\u2019s your first thought?</div>');
-    parts.push('<textarea class="pp-thought-input" placeholder="One sentence is enough. Your own guess, before the AI answers."></textarea>');
+    parts.push('<div class="pp-title">' + esc(t('content.panelTitle')) + '</div>');
+    parts.push('<textarea class="pp-thought-input" placeholder="' + esc(t('content.thoughtPlaceholder')) + '"></textarea>');
     if (settings.mode === 'deep') {
-      parts.push('<textarea class="pp-deep-tried" placeholder="What have I already tried? (optional)"></textarea>');
-      parts.push('<textarea class="pp-deep-hyp" placeholder="My hypothesis \u2014 what do I think is true? (optional)"></textarea>');
+      parts.push('<textarea class="pp-deep-tried" placeholder="' + esc(t('content.triedPlaceholder')) + '"></textarea>');
+      parts.push('<textarea class="pp-deep-hyp" placeholder="' + esc(t('content.hypPlaceholder')) + '"></textarea>');
     }
     if (settings.mode === 'reflect') {
-      parts.push('<label class="pp-reflect"><input type="checkbox" class="pp-reflect-check"> I\u2019ve already tried thinking about this myself</label>');
+      parts.push('<label class="pp-reflect"><input type="checkbox" class="pp-reflect-check"> ' + esc(t('content.reflectLabel')) + '</label>');
     }
     if (settings.coach) {
       parts.push('<div class="pp-coach-tip"></div>');
     }
-    parts.push(buildConfRow('How sure are you?'));
+    parts.push(buildConfRow(t('content.confidenceQuestion')));
     parts.push('<div class="pp-row">');
-    parts.push('  <span class="pp-hint">Your thought gets attached to the prompt</span>');
-    parts.push('  <button type="button" class="pp-skip">Skip</button>');
+    parts.push('  <span class="pp-hint">' + esc(t('content.attachHint')) + '</span>');
+    parts.push('  <button type="button" class="pp-skip">' + esc(t('content.skip')) + '</button>');
     parts.push('</div>');
 
     panel.innerHTML = parts.join('');
@@ -721,13 +753,14 @@
     confAfterSel = null;
     var d = document.createElement('div');
     d.id = AFTER_ID;
+    d.setAttribute('lang', I18N ? I18N.normalizeLanguage(settings.language) : 'en');
     d.innerHTML = [
-      '<div class="pp-title">Did your view change?</div>',
-      '<textarea placeholder="Briefly \u2014 what shifted, if anything?"></textarea>',
-      buildConfRow('How sure now?'),
+      '<div class="pp-title">' + esc(t('content.afterTitle')) + '</div>',
+      '<textarea placeholder="' + esc(t('content.afterPlaceholder')) + '"></textarea>',
+      buildConfRow(t('content.confidenceAfterQuestion')),
       '<div class="pp-row">',
-      '  <button type="button" class="pp-dismiss">Dismiss</button>',
-      '  <button type="button" class="pp-save primary">Save</button>',
+      '  <button type="button" class="pp-dismiss">' + esc(t('content.afterDismiss')) + '</button>',
+      '  <button type="button" class="pp-save primary">' + esc(t('content.afterSave')) + '</button>',
       '</div>'
     ].join('');
     document.body.appendChild(d);
@@ -742,21 +775,23 @@
 
   function showFocusCurtain(thought, mode, tried, hypothesis) {
     if (document.getElementById(FOCUS_ID)) return;
+    lastCurtain = { thought: thought, mode: mode, tried: tried, hypothesis: hypothesis };
     var extras = '';
     if (mode === 'deep') {
-      if (tried) extras += '<div class="pp-focus-line"><b>You tried:</b> ' + esc(tried) + '</div>';
-      if (hypothesis) extras += '<div class="pp-focus-line"><b>Your hypothesis:</b> ' + esc(hypothesis) + '</div>';
+      if (tried) extras += '<div class="pp-focus-line"><b>' + esc(t('content.focusTried')) + '</b> ' + esc(tried) + '</div>';
+      if (hypothesis) extras += '<div class="pp-focus-line"><b>' + esc(t('content.focusHypothesis')) + '</b> ' + esc(hypothesis) + '</div>';
     }
     var c = document.createElement('div');
     c.id = FOCUS_ID;
+    c.setAttribute('lang', I18N ? I18N.normalizeLanguage(settings.language) : 'en');
     c.innerHTML = [
       '<div class="pp-focus-card">',
-      '  <div class="pp-focus-title">Focus mode</div>',
-      '  <div class="pp-focus-label">Your first thought</div>',
+      '  <div class="pp-focus-title">' + esc(t('content.focusTitle')) + '</div>',
+      '  <div class="pp-focus-label">' + esc(t('content.firstThought')) + '</div>',
       '  <div class="pp-focus-thought">' + esc(thought) + '</div>',
       '  ' + extras,
-      '  <div class="pp-focus-hint">Read your own thought again. Then reveal the answer.</div>',
-      '  <button type="button" class="pp-focus-show">Show answer</button>',
+      '  <div class="pp-focus-hint">' + esc(t('content.focusHint')) + '</div>',
+      '  <button type="button" class="pp-focus-show">' + esc(t('content.showAnswer')) + '</button>',
       '</div>'
     ].join('');
     document.body.appendChild(c);
@@ -833,7 +868,7 @@
 
   function runInterception(editor, thought) {
     var originalPrompt = getEditorText(editor);
-    var prefix = 'My initial thought: ' + thought + '\n\n';
+    var prefix = t('content.prefix', { thought: thought });
     injectPrefix(editor, prefix);
     hidePanel();
 

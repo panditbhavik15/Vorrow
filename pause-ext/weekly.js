@@ -1,6 +1,20 @@
 (function (root) {
   'use strict';
 
+  var I18N = (typeof module !== 'undefined' && module.exports && typeof require === 'function')
+    ? require('./i18n.js')
+    : (root && root.VorrowI18n);
+
+  function tr(key, vars, language) {
+    if (I18N && typeof I18N.t === 'function') return I18N.t(key, vars, language);
+    return key;
+  }
+
+  function langCode(language) {
+    if (I18N && typeof I18N.normalizeLanguage === 'function') return I18N.normalizeLanguage(language);
+    return 'en';
+  }
+
   var WEEKLY_KEY = 'pause_weekly_v1';
   var SCHEMA_VERSION = 1;
   var MAX_WEEKS = 52;
@@ -27,7 +41,11 @@
     year: 'numeric'
   });
 
-  function formatWeekdayDayMonth(date) {
+  function formatWeekdayDayMonth(date, language) {
+    if (langCode(language) === 'hi') {
+      return tr('weekday.' + date.getDay(), null, 'hi') + ' ' +
+        date.getDate() + ' ' + tr('month.' + date.getMonth(), null, 'hi');
+    }
     var parts = WEEKDAY_DAY_MONTH_FMT.formatToParts(date);
     var map = {};
     for (var i = 0; i < parts.length; i++) map[parts[i].type] = parts[i].value;
@@ -94,22 +112,25 @@
     return { startMs: start.getTime(), endMs: end.getTime(), startDate: start };
   }
 
-  function formatWeekRange(weekStart) {
+  function formatWeekRange(weekStart, language) {
     var start = parseYmdLocal(weekStart);
     if (!start) return '';
     var end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
-    return formatWeekdayDayMonth(start) + ' \u2013 ' + formatWeekdayDayMonth(end);
+    return formatWeekdayDayMonth(start, language) + ' \u2013 ' + formatWeekdayDayMonth(end, language);
   }
 
-  function formatWeekOf(weekStart) {
+  function formatWeekOf(weekStart, language) {
     var start = parseYmdLocal(weekStart);
     if (!start) return '';
-    return formatWeekdayDayMonth(start);
+    return formatWeekdayDayMonth(start, language);
   }
 
-  function formatShortDate(dateOrIso) {
+  function formatShortDate(dateOrIso, language) {
     var d = toLocalDate(dateOrIso);
     if (!d) return '';
+    if (langCode(language) === 'hi') {
+      return d.getDate() + ' ' + tr('month.' + d.getMonth(), null, 'hi') + ' ' + d.getFullYear();
+    }
     return SHORT_DATE_FMT.format(d);
   }
 
@@ -380,8 +401,9 @@
     };
   }
 
-  function formatFollowUpAnswer(followUp) {
+  function formatFollowUpAnswer(followUp, language) {
     if (!isPlainObject(followUp) || !validateFollowUpAnswer(followUp.answer)) return '\u2014';
+    if (langCode(language) === 'hi' && I18N) return tr('weekly.' + followUp.answer, null, 'hi');
     return FOLLOW_UP_LABELS[followUp.answer];
   }
 

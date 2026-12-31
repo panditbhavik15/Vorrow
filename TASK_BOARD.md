@@ -58,6 +58,17 @@ Execution mode: Native multi-agent (`VOR-A-003` executed by `research` subagent 
 | VOR-ST-004 | `study/SCREENSHOT_PLAN.md` + dev-only `scripts/seed-demo-data.js` | Launch | UI/UX + SWE | VOR-ST-001 | DONE | All 5 target `1280x800` screenshots marked `BLOCKED` (no live browser); cleanup function included outside `pause-ext/` |
 | VOR-ST-005 | Memory sync (`DEC-011`, `RESEARCH_LOG.md`), verify zero `pause-ext/` runtime changes, commit & push | Launch | HERO Orchestrator | VOR-ST-002..004 | DONE | Verified `scripts/seed-demo-data.js` not referenced in `pause-ext/` or packaged zips |
 
+## Hindi Localization Slice
+
+| ID | Task | SCALE | Owner | Depends on | Status | Definition of done / evidence |
+|---|---|---|---|---|---|---|
+| VOR-I18N-001 | Audit `pause-ext/` user-facing strings and document localization plan | Launch | HERO Orchestrator | None | DONE | Audited `popup.html`, `popup.js`, `content.js`, `weekly.js`, `export.js`, `settings.js`, manifests, CSS, and existing tests; identified static, dynamic, placeholder, ARIA, status, and validation strings |
+| VOR-I18N-002 | Add central `VorrowI18n` module, English/Hindi dictionaries, and `pause_settings_v1.language` persistence | Launch | Software Engineering | VOR-I18N-001 | DONE | `pause-ext/i18n.js` created; `settings.js` default/merge preserves and normalizes `language` (`en` default, `hi` supported); key parity checked by tests |
+| VOR-I18N-003 | Localize popup, content scripts, weekly formatting, and export/import messages | Launch | Software Engineering | VOR-I18N-002 | DONE | `popup.html`/`popup.js` use `data-i18n*` and `t()`; `content.js` localizes panel, focus curtain, after-check, onboarding tip, tips, momentum, confidence ARIA; `weekly.js` localizes dates/answers; `export.js` localizes validation reasons with unchanged envelope shape; manifests load `i18n.js` |
+| VOR-I18N-004 | Add Hindi layout CSS and localization tests | Launch | Software Engineering / QA | VOR-I18N-003 | DONE | Devanagari font fallback, wrapping, flexible rows in `popup.html` and `styles.css`; `tests/i18n.test.js` covers EN/HI keys, fallback, persistence, dynamic DOM, long-text CSS, Unicode export/import, privacy/manifest boundaries; `npm test` 55/55 pass, syntax and manifest checks pass |
+| VOR-I18N-005 | Live browser visual, keyboard, and screen-reader QA for Hindi | Launch | QA / UI/UX | VOR-I18N-004 | TODO | Manual Chrome/Edge/Firefox popup and supported-site checks for long Hindi prompts, wrapping, focus order, screen-reader labels, and export/import dialogs; not run in this environment |
+| VOR-I18N-006 | Sync localization docs and decision log | Launch | HERO Orchestrator | VOR-I18N-004 | DONE | Updated `README.md`, `CHANGELOG.md`, `PROJECT_STATE.md`, `TASK_BOARD.md`, `DECISIONS.md` (`DEC-012`); limitations recorded honestly |
+
 ## Corrective Follow-Up Backlog (from `study/AUTOMATION_AUDIT.md`)
 
 Not implemented in this slice per Stage A scope boundary (no extension runtime changes).

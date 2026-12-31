@@ -4,6 +4,14 @@
   var WEEKLY_API = (typeof module !== 'undefined' && module.exports && typeof require === 'function')
     ? require('./weekly.js')
     : (root && root.VorrowWeekly);
+  var I18N = (typeof module !== 'undefined' && module.exports && typeof require === 'function')
+    ? require('./i18n.js')
+    : (root && root.VorrowI18n);
+
+  function localized(key, vars, language, fallback) {
+    if (I18N && typeof I18N.t === 'function') return I18N.t(key, vars, language);
+    return fallback;
+  }
 
   var EXPORT_VERSION = 2;
   var SUPPORTED_EXPORT_VERSIONS = [1, 2];
@@ -46,12 +54,21 @@
     return (str.length / 4) * 3 - padding;
   }
 
-  function validatePassphrase(pw, confirm) {
+  function validatePassphrase(pw, confirm, language) {
     if (typeof pw !== 'string' || pw.length < MIN_PASSPHRASE_LENGTH) {
-      return { valid: false, reason: 'Passphrase must be at least ' + MIN_PASSPHRASE_LENGTH + ' characters.' };
+      return {
+        valid: false,
+        reasonKey: 'export.tooShort',
+        reason: localized('export.tooShort', { min: MIN_PASSPHRASE_LENGTH }, language,
+          'Passphrase must be at least ' + MIN_PASSPHRASE_LENGTH + ' characters.')
+      };
     }
     if (typeof confirm !== 'string' || pw !== confirm) {
-      return { valid: false, reason: 'Passphrases do not match.' };
+      return {
+        valid: false,
+        reasonKey: 'export.mismatch',
+        reason: localized('export.mismatch', null, language, 'Passphrases do not match.')
+      };
     }
     return { valid: true };
   }
@@ -101,9 +118,16 @@
 
   // Accepts both v1 (reflections only) and v2 (reflections + weekly) envelopes.
   // Returns `{ valid, reason?, version? }` so callers can branch cleanly.
-  function validateExportEnvelope(obj) {
+  function validateExportEnvelope(obj, language) {
+    var missing = function () {
+      return {
+        valid: false,
+        reasonKey: 'export.missingFields',
+        reason: localized('export.missingFields', null, language, 'This file is missing required fields.')
+      };
+    };
     if (!isPlainObject(obj)) {
-      return { valid: false, reason: 'This file is missing required fields.' };
+      return missing();
     }
     if (
       !Object.hasOwn(obj, 'vorrowExport') ||
@@ -117,29 +141,29 @@
       return { valid: false, reason: 'This file is missing required fields.' };
     }
     if (!SUPPORTED_EXPORT_VERSIONS.includes(obj.vorrowExport)) {
-      return { valid: false, reason: 'This file is missing required fields.' };
+      return missing();
     }
     if (obj.kdf !== EXPORT_KDF || obj.cipher !== EXPORT_CIPHER) {
-      return { valid: false, reason: 'This file is missing required fields.' };
+      return missing();
     }
     if (
       !Number.isInteger(obj.iterations) ||
       obj.iterations < 1 ||
       obj.iterations > MAX_ITERATIONS
     ) {
-      return { valid: false, reason: 'This file is missing required fields.' };
+      return missing();
     }
     if (base64ByteLength(obj.salt) !== SALT_BYTES) {
-      return { valid: false, reason: 'This file is missing required fields.' };
+      return missing();
     }
     if (base64ByteLength(obj.iv) !== IV_BYTES) {
-      return { valid: false, reason: 'This file is missing required fields.' };
+      return missing();
     }
     if (base64ByteLength(obj.ct) < MIN_CT_BYTES) {
-      return { valid: false, reason: 'This file is missing required fields.' };
+      return missing();
     }
     if (Object.hasOwn(obj, 'exportedAt') && typeof obj.exportedAt !== 'string') {
-      return { valid: false, reason: 'This file is missing required fields.' };
+      return missing();
     }
     return { valid: true, version: obj.vorrowExport };
   }

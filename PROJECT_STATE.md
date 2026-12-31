@@ -7,7 +7,7 @@
 - Current SCALE stage: `L — Launch`
 - Execution mode: `Tools-assisted single agent (Stage L simulated specialist passes by HERO: Quality + Security, Automation + DevOps, Launch + Growth, UI/UX Specialist, Software Engineering — reusing Stage A native subagent audit 0fea9923-3968-4374-b676-509f65f98605)`
 - Overall status: `BLOCKED — Launch readiness checklist complete; store submission blockers remain`
-- Last updated: `2026-12-25`
+- Last updated: `2026-12-31`
 
 ## Outcome
 
@@ -40,10 +40,11 @@ Establish a repeatable, evidenced automation baseline for Vorrow (zero-dependenc
 - Policy docs (`PRIVACY.md`, `SECURITY.md`) and Vorrow `README.md` aligned with live host list (11 patterns), 7 storage keys, supported browsers, and launch-relevant limitations.
 - Computed WCAG 2.1 contrast ratios, static ARIA checks, and Node.js performance benchmarks (5,000 log + 52 weekly entries pure compute: `16.74 ms`; 100-entry + 12-week encrypt/decrypt round-trip: `85.36 ms` / `78.27 ms`).
 - SCALE + HERO kit `README.md` updated with `"Architecture and lifecycle"` section containing verbatim Mermaid flowcharts from `SCALE-PLAYBOOK.md` and `ARCHITECTURE.md`.
+- Hindi localization slice completed: added `pause-ext/i18n.js` (331 keys, English/Hindi parity), `pause_settings_v1.language` default/merge (`en`/`hi`), localized popup, content panel/focus curtain/after-check/onboarding/tips, weekly dates and answers, export/import validation reasons, Hindi layout CSS, and `tests/i18n.test.js`. Local `npm test`: 55/55 pass; `npm run check:syntax` pass; `npm run check:manifest` pass.
 
 ## Active tasks
 
-- None open inside the Stage L prep slice. Store submission blockers tracked on `TASK_BOARD.md`.
+- Hindi localization implementation and automated checks are complete. Remaining localization follow-up is manual live-browser visual, keyboard, and screen-reader QA for Hindi; see `TASK_BOARD.md` (`VOR-I18N-001`..`VOR-I18N-005`).
 
 ## Blockers
 
@@ -60,6 +61,7 @@ Establish a repeatable, evidenced automation baseline for Vorrow (zero-dependenc
 - `DEC-002` — Use Node's built-in `node:test` runner and keep all test/CI config outside `pause-ext/`.
 - `DEC-003` — Test non-exported pure functions in `popup.js` and `content.js` via `node:vm` extraction (`tests/helpers/load-inline.js`) to keep `pause-ext/` diff at zero bytes.
 - `DEC-004` — Do not mutate runtime code to fix audit findings during Stage A; log corrective tasks on `TASK_BOARD.md`.
+- `DEC-012` — Hindi localization through central `VorrowI18n` module and existing `pause_settings_v1.language` field.
 
 ## Risks
 
@@ -67,6 +69,7 @@ Establish a repeatable, evidenced automation baseline for Vorrow (zero-dependenc
 - `VOR-SEC-002`–`VOR-SEC-005` (low): API key retained across preset switch to local endpoints, permissive import `iterations` bounds, plain `{}` accumulators in `computeWeekStats()`, and missing import file-size / `MAX_LOG` caps.
 - `VOR-SEC-008` (info): `popup.html` footer, `PRIVACY.md`, `SECURITY.md`, and package/manifest/release-zip versions still have doc drift outside `README.md`.
 - `tests/helpers/load-inline.js` depends on function declaration names in `popup.js` / `content.js`; renaming a pure helper will loudly fail tests (by design) until updated.
+- Hindi localization limitations: no live browser visual, keyboard, or screen-reader QA was run in this environment; remote Thinking Coach replies may be English because the system prompt stays English; numbers use Latin digits; language is stored in settings and not included in encrypted exports; existing open AI chat tabs need reload after extension reload to pick up the localized content script.
 
 ## Next action
 

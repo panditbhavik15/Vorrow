@@ -17,6 +17,38 @@
   line-height: 1.4;
   text-align: left;
 }
+#pause-panel[lang="hi"], #pause-after[lang="hi"], #pause-focus-curtain[lang="hi"] {
+  font-family: "Nirmala UI", "Noto Sans Devanagari", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+#pause-panel[lang="hi"] .pp-row,
+#pause-panel[lang="hi"] .pp-conf,
+#pause-after[lang="hi"] .pp-conf {
+  flex-wrap: wrap;
+}
+#pause-panel[lang="hi"] .pp-hint {
+  margin-right: 0;
+  flex-basis: 100%;
+}
+#pause-panel[lang="hi"] .pp-reflect {
+  align-items: flex-start;
+}
+#pause-panel[lang="hi"] .pp-conf .pp-conf-label {
+  width: 100%;
+  margin-right: 0;
+}
+#pause-panel[lang="hi"] button,
+#pause-after[lang="hi"] button {
+  white-space: normal;
+  height: auto;
+}
+#pause-focus-curtain[lang="hi"] .pp-focus-title { letter-spacing: 0; }
+#pause-focus-curtain[lang="hi"] .pp-focus-show {
+  white-space: normal;
+  height: auto;
+  text-align: center;
+}
 #pause-panel.hidden { display: none; }
 #pause-panel .pp-onboarding-tip {
   background: #0f1115;

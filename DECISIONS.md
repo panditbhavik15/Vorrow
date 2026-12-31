@@ -80,3 +80,12 @@ Record one decision per section. Do not overwrite previous decisions; supersede 
 - Alternatives: Capture synthetic mockups; reuse one generic listing block across all 3 stores; embed demo seed code in `pause-ext/`.
 - Rationale: Honest, verified copy prevents store rejections (especially CWS privacy mismatches and Edge competitor-name policies). Keeping `seed-demo-data.js` outside `pause-ext/` guarantees it never ships.
 - Consequences: All 5 store screenshots (`1280x800`), hosted `PRIVACY.md` URL, `300x300` Edge logo, and `manifest.firefox.json` remain explicit maintainer actions before submitting.
+
+## DEC-012 — Hindi localization through a central `VorrowI18n` module
+- Date: 2026-12-31
+- Status: Accepted
+- Decision: Add English/Hindi selection in the existing `pause_settings_v1.language` field and keep all strings in `pause-ext/i18n.js` (`MESSAGES.en`, `MESSAGES.hi`). Use `data-i18n*` attributes for static popup text and `t()`/`ct()` helpers for dynamic content. Keep export envelope and crypto formats unchanged.
+- Context: The audit found user-facing English text in `popup.html`, `popup.js`, `content.js`, `weekly.js`, and `export.js`, including placeholders, ARIA labels, status messages, and confirmation dialogs. Old settings have no `language` field and must keep working.
+- Alternatives: Add a new `pause_language_v1` key; add a translation library or runtime service; duplicate localized strings inline with conditionals.
+- Rationale: Reusing `pause_settings_v1.language` avoids a migration and a new key. One dictionary keeps key parity testable, English is the fallback for missing Hindi keys, and no network or dependency is added. Localizing `export.js` reasons while keeping the envelope format preserves import/export compatibility.
+- Consequences: `i18n.js` loads before `settings.js` and `content.js` in both manifests, and before `popup.js` in `popup.html`. Existing open tabs need a reload after an extension reload to pick up the new content script. Remote Coach answers are not forced into Hindi because the system prompt stays English. Live browser visual, keyboard, and screen-reader checks for Hindi remain manual follow-up.

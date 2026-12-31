@@ -1,5 +1,20 @@
 # Changelog
 
+## [Unreleased] — Hindi localization
+### Added
+- English/Hindi language selector in the popup. The choice is stored in `pause_settings_v1.language`; old settings default to English.
+- Central localization module `pause-ext/i18n.js` (`VorrowI18n`): `MESSAGES.en`, `MESSAGES.hi`, `normalizeLanguage()`, `t()`, `has()`, `keys()`, and `applyToDocument()`.
+- Hindi coverage for popup controls, settings, onboarding, reflection panel, focus curtain, after-check, weekly cards, Insights, Trends, follow-up, encrypted export/import messages, errors, confirmations, tooltips, and accessibility labels.
+- Hindi date and follow-up answer formatting in `weekly.js`; localized passphrase/envelope reasons in `export.js` without changing the export shape.
+- Hindi wrapping, Devanagari font fallback, and flexible button/row rules in `popup.html` and `styles.css`.
+- `tests/i18n.test.js` covering English and Hindi dictionaries, fallback behavior, settings persistence, dynamic DOM updates, long-text layout rules, Unicode export/import round-trip, and unchanged privacy/manifest boundaries.
+### Changed
+- Content scripts (`manifest.json`, `manifest.firefox.json`) load `i18n.js` before `settings.js` and `content.js`.
+- Popup loads `i18n.js` before `popup.js`.
+### Unchanged
+- Permissions stay `["storage"]` only. No external dependencies, no translation service, no new storage keys, and no export envelope changes.
+- Coach system prompt and payload fields stay unchanged. Local Coach status text is localized; remote model replies depend on the model.
+
 ## [2.2.1] — Stabilization Pass (2026-12-30)
 ### Fixed
 - `VOR-DOC-002`: updated `study/QA.md` from `2.2.0` / plaintext JSON+CSV steps to `2.2.1` / encrypted export & import steps.
